@@ -1,0 +1,51 @@
+name: Bug report · Signaler un problème
+description: Something doesn't work as expected. · Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. English or French, as you prefer.
+        Merci de prendre le temps de le signaler. En français ou en anglais, comme vous préférez.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: What happened? · Que s'est-il passé ?
+      description: What you did, what you expected, what you saw. · Ce que vous avez fait, ce que vous attendiez, ce que vous avez vu.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Steps to reproduce · Étapes pour le reproduire
+      placeholder: |
+        1. Hover the pill of desktop 2…
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Top Dock version · Version de Top Dock
+      description: Menu bar icon › Settings… › General, at the bottom. · Icône de la barre de menus › Préférences… › Général, tout en bas.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version · Version de macOS
+      placeholder: "macOS 27.1"
+    validations:
+      required: true
+  - type: input
+    id: ecrans
+    attributes:
+      label: Displays · Écrans
+      description: How many, and their resolution if you know it. · Combien, et leur résolution si vous la connaissez.
+      placeholder: "MacBook + one external display, 2560 × 1440"
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Report (optional) · Rapport (facultatif)
+      description: |
+        Right after the problem, choose “Save a Report” in the menu bar icon, then drop the file from ~/Library/Logs/Top Dock here. It contains identifiers (displays, desktops, windows, apps), your display names, Mac model and language, the settings you changed and the names of your window groups, never a window title: read it first.
+        Juste après le problème, choisissez « Enregistrer un rapport » dans l'icône de la barre de menus, puis déposez ici le fichier de ~/Library/Logs/Top Dock. Il contient des identifiants (écrans, bureaux, fenêtres, apps), le nom de vos écrans, le modèle et la langue du Mac, les préférences changées et le nom de vos groupes de fenêtres, jamais un titre de fenêtre : relisez-le avant.

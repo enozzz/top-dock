@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem · Problème de sécurité
+    url: https://github.com/enozzz/top-dock/security/advisories/new
+    about: Report it privately, not in a public issue. · Signalez-le en privé, pas dans une issue publique.

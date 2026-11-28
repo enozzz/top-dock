@@ -1,0 +1,140 @@
+name: TopDock
+options:
+  bundleIdPrefix: io.github.enozzz
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  # Langue de développement : les textes de l'interface sont écrits en français.
+  developmentLanguage: fr
+
+# Signature : Config/Signature.xcconfig (ad hoc par défaut, certificat local facultatif).
+# Il inclut Config/Sparkle.xcconfig (adresse de l'appcast et clé publique, vides par défaut).
+configFiles:
+  Debug: Config/Signature.xcconfig
+  Release: Config/Signature.xcconfig
+
+packages:
+  # Version épinglée : le Package.resolved vit dans le projet généré (ignoré par git).
+  # Pour monter de version : changer ce numéro, `make generate`, puis `make test`.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.0
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # Seule source de la version (CFBundleShortVersionString) et du numéro de build (CFBundleVersion).
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # SwiftLint doit pouvoir lire les sources depuis la phase de script.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # Modules C : ISS (Vendor) et les déclarations des API privées de SkyLight.
+    SWIFT_INCLUDE_PATHS: $(SRCROOT)/Vendor/ISS/include $(SRCROOT)/Modules/SkyLightPrive
+    FRAMEWORK_SEARCH_PATHS: $(SDKROOT)/System/Library/PrivateFrameworks
+    # SkyLight en liaison faible (ses fonctions sont en weak_import) : absent ou changé par une version
+    # de macOS, Top Dock se lance quand même, sans bureaux (Modules/SkyLightPrive/SkyLightPrive.h).
+    OTHER_LDFLAGS: -weak_framework SkyLight
+
+targets:
+  ISS:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Vendor/ISS
+        excludes: [LICENSE, README.md, include/module.modulemap]
+    settings:
+      base:
+        PRODUCT_NAME: ISS
+        SKIP_INSTALL: YES
+
+  TopDock:
+    type: application
+    platform: macOS
+    sources:
+      - path: TopDock
+    dependencies:
+      - target: ISS
+      - sdk: ApplicationServices.framework
+      - sdk: IOKit.framework
+      - package: Sparkle
+    info:
+      path: TopDock/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Top Dock
+        CFBundleName: Top Dock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # App de barre de menus : pas d'icône dans le Dock ni de menu d'app.
+        LSUIElement: true
+        NSPrincipalClass: NSApplication
+        NSHumanReadableCopyright: © 2026 enozzz
+        # Sparkle : vides tant que la publication n'est pas configurée (Config/Sparkle.xcconfig) ;
+        # Top Dock ne démarre alors pas Sparkle.
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        # Vérification automatique active d'emblée (désactivable dans les Réglages) : Sparkle ne pose
+        # pas sa question au deuxième lancement.
+        SUEnableAutomaticChecks: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.enozzz.topdock
+        PRODUCT_NAME: TopDock
+        # Textes de l'interface dans TopDock/Resources/Localizable.xcstrings (français en source),
+        # extraits du code par une compilation dans Xcode ou par `xcodebuild -exportLocalizations`.
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        # Aucun entitlement avec une équipe : Hardened Runtime (Config/Signature.xcconfig) sans exception,
+        # pas de bac à sable, pas d'Apple Events (rien n'envoie d'événement Apple à une autre app).
+        # Accessibilité et Enregistrement de l'écran ne passent pas par des entitlements. Sans équipe
+        # (ad hoc), seulement disable-library-validation, sinon Sparkle n'est pas chargé : vide dès que
+        # DEVELOPMENT_TEAM est renseigné.
+        CODE_SIGN_ENTITLEMENTS: $(TOPDOCK_DROITS_$(DEVELOPMENT_TEAM))
+      configs:
+        Release:
+          # Xcode ajoute sinon com.apple.security.get-task-allow aux builds signés Apple Development,
+          # que la notarisation refuse.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+    postCompileScripts:
+      - name: SwiftLint
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          if command -v swiftlint >/dev/null; then
+            swiftlint lint --quiet --config "$SRCROOT/.swiftlint.yml" "$SRCROOT/TopDock" "$SRCROOT/TopDockTests"
+          else
+            echo "warning: SwiftLint n'est pas installé (brew install swiftlint)"
+          fi
+
+  TopDockTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TopDockTests
+    dependencies:
+      - target: TopDock
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.enozzz.topdock.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/TopDock.app/Contents/MacOS/TopDock
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  TopDock:
+    build:
+      targets:
+        TopDock: all
+        TopDockTests: [test]
+    test:
+      targets:
+        - TopDockTests
+    run:
+      config: Debug
+    archive:
+      config: Release

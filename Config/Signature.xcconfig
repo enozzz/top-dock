@@ -1,0 +1,15 @@
+// Signature par défaut : ad hoc, tant qu'aucun certificat n'est configuré.
+// Pour signer avec un certificat Apple Development ou Developer ID, copier
+// Signature.local.xcconfig.exemple en Signature.local.xcconfig (ignoré par git) et le remplir.
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+// Sans équipe (ad hoc), la validation des bibliothèques du Hardened Runtime refuserait Sparkle au
+// lancement : l'app reçoit alors sa seule exception (CODE_SIGN_ENTITLEMENTS de la cible TopDock,
+// project.yml, lit TOPDOCK_DROITS_<équipe>). Avec une équipe, la variable n'existe pas : aucun entitlement.
+TOPDOCK_DROITS_ = Config/sans-equipe.entitlements
+
+#include "Sparkle.xcconfig"
+
+#include? "Signature.local.xcconfig"

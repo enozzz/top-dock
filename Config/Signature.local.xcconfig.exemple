@@ -1,0 +1,4 @@
+// Signature locale stable : les autorisations macOS (Accessibilité, Enregistrement de l'écran)
+// restent valables d'une compilation à l'autre.
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = ABCDE12345

@@ -1,0 +1,111 @@
+import Carbon.HIToolbox
+import XCTest
+@testable import TopDock
+
+/// Module Actions : table geste → action, clic du milieu, raccourcis.
+@MainActor
+final class ActionsTests: XCTestCase {
+    func testTable_defautLeComportementDAvant_etRetablir() {
+        var reglages = Reglages.standard
+        XCTAssertEqual(reglages.actionLogo(.clic), .premierPlan)
+        XCTAssertEqual(reglages.actionLogo(.optionClic), .premierPlan)
+        XCTAssertEqual(reglages.actionLogo(.clicMilieu), .rien)
+        XCTAssertEqual(reglages.actionPastille(.clic), .allerAuBureau)
+        XCTAssertTrue(reglages.raccourcis.isEmpty, "aucun raccourci par défaut")
+        reglages.actionClicMilieuLogo = .fermerFenetre
+        reglages.raccourcis["reglages"] = Reglages.Raccourci(
+            code: UInt32(kVK_ANSI_Comma),
+            modificateurs: UInt32(cmdKey)
+        )
+        XCTAssertEqual(
+            Module.actions.reinitialiser(reglages),
+            .standard,
+            "rétablir remet la table et efface les raccourcis"
+        )
+    }
+
+    func testTouches_nomLisiblePourToutesLesTouches() {
+        typealias Raccourci = Reglages.Raccourci
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_ANSI_K)) { _ in "k" }, "K", "lettre : celle de la disposition")
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_ANSI_A)) { _ in "q" }, "Q", "pas celle du clavier américain")
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_F1)) { _ in nil }, "F1")
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_Return)) { _ in nil }, "↩")
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_Space)) { _ in nil }, "Espace")
+        XCTAssertEqual(Raccourci.touche(UInt32(kVK_ANSI_1)) { _ in "&" }, "1", "chiffre : gravé sur le clavier")
+        XCTAssertEqual(Raccourci.touche(9999) { _ in nil }, "#9999", "touche inconnue : son numéro")
+        XCTAssertEqual(Raccourci.touche(110) { _ in "\u{10}" }, "#110", "caractère de contrôle : invisible")
+        XCTAssertEqual(Raccourci.touche(27) { _ in "ß" }, "ß", "pas de « SS »")
+    }
+
+    func testDispositionClavier_lettreLue() throws {
+        let lettre = try XCTUnwrap(DispositionClavier.caractere(UInt32(kVK_ANSI_K)))
+        XCTAssertFalse(lettre.isEmpty)
+        XCTAssertNil(DispositionClavier.caractere(UInt32.max))
+    }
+
+    func testRaccourcis_texteValideEtConflits() {
+        let un = Reglages.Raccourci(code: UInt32(kVK_ANSI_1), modificateurs: UInt32(controlKey | optionKey))
+        XCTAssertEqual(un.texte, "⌃⌥1")
+        XCTAssertTrue(un.valide)
+        XCTAssertFalse(Reglages.Raccourci(code: UInt32(kVK_ANSI_1), modificateurs: UInt32(shiftKey)).valide)
+        var reglages = Reglages.standard
+        reglages.raccourcis = [
+            "bureau1": un,
+            "bureau2": un,
+            "reglages": Reglages.Raccourci(code: 1, modificateurs: UInt32(cmdKey)),
+        ]
+        XCTAssertEqual(reglages.raccourcisEnConflit, ["bureau1", "bureau2"])
+        XCTAssertEqual(Reglages.ActionRaccourci.bureau3.numeroBureau, 3)
+        XCTAssertNil(Reglages.ActionRaccourci.reglages.numeroBureau)
+    }
+
+    func testClicDuMilieu_intercepteEtRendu() {
+        XCTAssertEqual(EvenementClic(.otherMouseDown), .appui(.milieu))
+        XCTAssertEqual(EvenementClic(.otherMouseUp), .relache(.milieu))
+    }
+
+    private func monter(_ modifier: (inout Reglages) -> Void) -> Montage {
+        let mt = Montage()
+        mt.index.fenetresParBureau = [1: [Fenetre(id: 10, pid: 4, bundle: "a")]]
+        var reglages = mt.barres.reglages
+        modifier(&reglages)
+        mt.barres.reglages = reglages
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        return mt
+    }
+
+    private func centreLogo(_ mt: Montage) throws -> CGPoint {
+        let barre = try XCTUnwrap(mt.barres.barres["A"])
+        let cadre = try XCTUnwrap(barre.panel.vue.cadreLogo(10, bureau: 1))
+        let origine = mt.barres.origineHaut(barre)
+        return CGPoint(x: origine.x + cadre.midX, y: origine.y + cadre.midY)
+    }
+
+    func testClicDuMilieuSurUnLogo_actionReglee() throws {
+        let mt = monter { $0.actionClicMilieuLogo = .fermerFenetre }
+        try mt.barres.cliquerMilieu(en: centreLogo(mt))
+        XCTAssertEqual(mt.actions.fermees.map(\.id), [10])
+    }
+
+    func testOptionClic_masquerLApp_etRienNeFaitRien() {
+        let mt = monter {
+            $0.actionOptionClicLogo = .masquerApp
+            $0.actionClicPastille = .rien
+        }
+        mt.barres.geste.optionEvenement = true
+        mt.barres.cliquerLogoGeste(identifiant: "A", index: 0, fenetre: 10)
+        XCTAssertEqual(mt.actions.masquees, [4])
+        mt.barres.geste.optionEvenement = false
+        let demandes = mt.demandes
+        mt.barres.cliquerPastilleGeste(identifiant: "A", index: 1)
+        XCTAssertEqual(mt.demandes, demandes, "« Rien » : pas de changement de bureau")
+    }
+
+    func testRaccourciAllerAuBureau_ecranSousLaSouris() throws {
+        let mt = monter { _ in }
+        try mt.sourisSurLaBarre("A")
+        mt.barres.allerAuBureau(numero: 2)
+        XCTAssertEqual(mt.bascule.demandes.last?.0, 2)
+        XCTAssertEqual(mt.bascule.demandes.last?.1, "A")
+    }
+}

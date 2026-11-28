@@ -1,0 +1,9 @@
+// Mises à jour Sparkle : adresse de l'appcast et clé publique EdDSA, copiées dans l'Info.plist
+// (SUFeedURL, SUPublicEDKey). Vides par défaut : Top Dock fonctionne alors sans mises à jour
+// (ni menu « Rechercher les mises à jour… » ni section « Mises à jour » dans les Réglages).
+//
+// Une publication signée les passe à xcodebuild (SPARKLE_PUBLIC_ED_KEY et SPARKLE_FEED_URL). Pour un essai
+// local, les définir dans Signature.local.xcconfig ; dans un .xcconfig, « // » ouvre un commentaire :
+// écrire l'adresse sous la forme https:/$()/exemple.org/appcast.xml.
+SPARKLE_FEED_URL =
+SPARKLE_PUBLIC_ED_KEY =

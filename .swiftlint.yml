@@ -1,0 +1,44 @@
+included:
+  - TopDock
+  - TopDockTests
+excluded:
+  - build
+  - DerivedData
+
+opt_in_rules:
+  - closure_spacing
+  - empty_count
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - weak_delegate
+
+disabled_rules:
+  - trailing_comma # géré par SwiftFormat
+  - modifier_order # idem (modifierOrder)
+
+line_length:
+  warning: 120
+  error: 160
+  ignores_comments: true
+  ignores_urls: true
+
+identifier_name:
+  min_length: 2
+  excluded: [x, y, id]
+
+type_body_length:
+  warning: 300
+file_length:
+  warning: 500
+
+analyzer_rules:
+  - unused_import
+
+opening_brace:
+  ignore_multiline_statement_conditions: true

@@ -1,0 +1,20 @@
+name: Idea · Idée
+description: Suggest an improvement or a new feature. · Proposer une amélioration ou une nouvelle fonction.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Top Dock is a permanent indicator of your desktops and their windows, and a place to organize them. It doesn't try to replace the Dock.
+        Top Dock est un indicateur permanent de vos bureaux et de leurs fenêtres, et un endroit pour les ranger. Il ne cherche pas à remplacer le Dock.
+  - type: textarea
+    id: besoin
+    attributes:
+      label: What would you like to do? · Que voudriez-vous pouvoir faire ?
+      description: The situation and the need, before the solution. · La situation et le besoin, avant la solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: How could Top Dock help? · Comment Top Dock pourrait-il aider ?
