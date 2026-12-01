@@ -3,7 +3,7 @@
 <h1 align="center">Top Dock</h1>
 
 <p align="center">
-Your desktops and their windows, always in sight, right in the middle of the menu bar.
+Your desktops (Spaces) and their windows, always in sight, right in the middle of the Mac menu bar.
 </p>
 
 <p align="center">
@@ -14,14 +14,15 @@ Your desktops and their windows, always in sight, right in the middle of the men
 <a href="https://github.com/sponsors/enozzz"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor Top Dock"></a>
 </p>
 
-<p align="center"><a href="README.fr.md">Lire en français</a></p>
+<p align="center"><a href="https://enozzz.github.io/top-dock/">Website</a> · <a href="README.fr.md">Lire en français</a></p>
 
 <p align="center"><img src="docs/images/barre-au-repos.png" width="589" alt="Top Dock in the menu bar: three desktop pills with their window icons, two icons grouped in orange, and the shelf of apps without windows at the end"></p>
 
-Top Dock is a small, free and open-source menu bar app for macOS. It shows one pill per desktop (Space)
-on each display, with an icon for each of its windows, so you always know where everything is. Hover a
-pill to peek at a desktop, click to go there, and tidy up your windows and desktops without leaving the
-bar.
+Top Dock is a small, free and open-source menu bar app for macOS: an indicator and switcher for Spaces,
+the virtual desktops of macOS, that also shows your windows. One pill per desktop (Space) on each
+display, with an icon for each of its windows, so you always know which Space you're on and where
+everything is. Hover a pill to peek at a desktop, click to go there, and tidy up your windows and
+desktops without leaving the bar.
 
 Top Dock doesn't replace the Dock: it fills the gap between the Dock, which shows your apps, and Mission
 Control, which you have to open. It is especially handy with the Dock hidden.
@@ -69,9 +70,20 @@ Control, which you have to open. It is especially handy with the Dock hidden.
 **Fits your setup**
 
 - Hides automatically like the Dock if you want, with settings per display and a performance mode.
+- No need to disable System Integrity Protection (SIP): Top Dock works with it turned on.
 - Works with VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast.
 - Available in English, French, Spanish, German and Italian.
 - Light on resources: about 0.2 % of CPU when idle.
+
+## Top Dock and similar apps
+
+- **Space indicators** such as WhichSpace or Spaceman show the current Space, or every Space, in the menu
+  bar. Top Dock also shows the windows on each one, switches Spaces on hover and lets you organize
+  windows and desktops from the bar.
+- **Window switchers** such as AltTab show your windows when you press a shortcut. Top Dock keeps them in
+  sight, desktop by desktop.
+- **Window managers** such as Rectangle or yabai place and resize windows. Top Dock doesn't: it
+  complements them rather than replacing them.
 
 ## Install
 
@@ -127,8 +139,9 @@ are in `~/Library/Preferences/io.github.enozzz.topdock.plist` and its reports in
 - **Moving a window to another desktop** works by dragging the window itself, by its title bar, onto a
   pill. It needs the “Move left a Space” and “Move right a Space” shortcuts (Control-Left Arrow and
   Control-Right Arrow, on by default) in System Settings › Keyboard › Keyboard Shortcuts… › Mission
-  Control. Dropping an icon on a pill doesn't move anything: macOS doesn't let an app move another
-  app's windows between desktops without turning off System Integrity Protection.
+  Control. Dropping an icon on a pill doesn't move anything: macOS offers no reliable way, on every
+  version, for an app to move another app's windows between desktops without turning off System
+  Integrity Protection.
 - **The order of desktops** can't be changed from the bar, for the same reason: use Mission Control.
 - Previews of a desktop that isn't shown display the last known image, marked with a clock.
 - A window closed while minimized or in full screen stays in its group until Top Dock is relaunched.

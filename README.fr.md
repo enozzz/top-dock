@@ -3,7 +3,7 @@
 <h1 align="center">Top Dock</h1>
 
 <p align="center">
-Vos bureaux et leurs fenêtres, toujours en vue, au centre de la barre de menus.
+Vos bureaux (Spaces) et leurs fenêtres, toujours en vue, au centre de la barre de menus du Mac.
 </p>
 
 <p align="center">
@@ -14,13 +14,14 @@ Vos bureaux et leurs fenêtres, toujours en vue, au centre de la barre de menus.
 <a href="https://github.com/sponsors/enozzz"><img src="https://img.shields.io/badge/soutenir-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white" alt="Soutenir Top Dock"></a>
 </p>
 
-<p align="center"><a href="README.md">Read in English</a></p>
+<p align="center"><a href="https://enozzz.github.io/top-dock/">Site web</a> · <a href="README.md">Read in English</a></p>
 
 <p align="center"><img src="docs/images/barre-au-repos.png" width="589" alt="Top Dock dans la barre de menus : trois pastilles de bureaux avec les logos de leurs fenêtres, dont deux groupés en orange, et l'étagère des apps sans fenêtre au bout"></p>
 
-Top Dock est une petite app de barre de menus pour macOS, gratuite et open source. Elle montre une
-pastille par bureau (Space) sur chaque écran, avec un logo pour chacune de ses fenêtres : on sait
-toujours où tout se trouve. On survole une pastille pour jeter un œil à un bureau, on clique pour y
+Top Dock est une petite app de barre de menus pour macOS, gratuite et open source : un indicateur de
+bureaux virtuels (Spaces) qui permet aussi d'en changer et montre leurs fenêtres. Une pastille par
+bureau sur chaque écran, avec un logo pour chacune de ses fenêtres : on sait toujours sur quel bureau
+on est et où tout se trouve. On survole une pastille pour jeter un œil à un bureau, on clique pour y
 aller, et on range ses fenêtres et ses bureaux sans quitter la barre.
 
 Top Dock ne remplace pas le Dock : il comble le vide entre le Dock, qui montre les apps, et Mission
@@ -72,10 +73,22 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
 **S'adapte à votre Mac**
 
 - Masquage automatique comme le Dock si vous le voulez, préférences par écran et mode performance.
+- Pas besoin de désactiver la protection de l'intégrité du système (SIP) : Top Dock fonctionne avec
+  elle activée.
 - Fonctionne avec VoiceOver, « Réduire les animations », « Réduire la transparence » et « Augmenter le
   contraste ».
 - En français, anglais, espagnol, allemand et italien.
 - Sobre : environ 0,2 % de processeur au repos.
+
+## Top Dock et les apps voisines
+
+- **Les indicateurs de bureau** comme WhichSpace ou Spaceman affichent le bureau actuel, ou chaque
+  bureau, dans la barre de menus. Top Dock montre aussi les fenêtres de chacun, change de bureau au
+  survol et permet de ranger fenêtres et bureaux depuis la barre.
+- **Les sélecteurs de fenêtres** comme AltTab montrent vos fenêtres quand on appuie sur un raccourci.
+  Top Dock les garde en vue, bureau par bureau.
+- **Les gestionnaires de fenêtres** comme Rectangle ou yabai placent et redimensionnent les fenêtres.
+  Top Dock ne le fait pas : il les complète plutôt qu'il ne les remplace.
 
 ## Installer
 
@@ -136,9 +149,9 @@ rapports dans `~/Library/Logs/Top Dock` (dans le Finder, **Aller › Aller au do
 - **Changer une fenêtre de bureau** se fait en glissant la fenêtre elle-même, par sa barre de titre, sur
   une pastille. Il faut les raccourcis « Déplacer d’un Space vers la gauche / la droite » (Ctrl + flèche
   gauche et Ctrl + flèche droite, actifs par défaut) de Réglages Système › Clavier › Raccourcis
-  clavier… › Mission Control. Un logo lâché sur une pastille ne déplace rien : macOS ne permet pas à
-  une app de changer de bureau les fenêtres d'une autre sans désactiver la protection de l'intégrité du
-  système (SIP).
+  clavier… › Mission Control. Un logo lâché sur une pastille ne déplace rien : macOS n'offre aucun
+  moyen fiable, sur toutes ses versions, pour qu'une app change de bureau les fenêtres d'une autre sans
+  désactiver la protection de l'intégrité du système (SIP).
 - **L'ordre des bureaux** ne se change pas depuis la barre, pour la même raison : utilisez Mission
   Control.
 - Les aperçus d'un bureau non affiché montrent la dernière image connue, marquée d'une horloge.

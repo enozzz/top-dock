@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top Dock: your Spaces and their windows in the Mac menu bar</title>
+<meta name="description" content="Top Dock is a free, open-source macOS menu bar app that shows all your Spaces (virtual desktops) and their windows. Switch Spaces instantly on hover, preview windows and organize them without opening Mission Control.">
+<link rel="canonical" href="https://enozzz.github.io/top-dock/">
+<link rel="icon" href="images/icone.png">
+<link rel="apple-touch-icon" href="images/icone.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Top Dock">
+<meta property="og:url" content="https://enozzz.github.io/top-dock/">
+<meta property="og:title" content="Top Dock: your Spaces and their windows in the Mac menu bar">
+<meta property="og:description" content="A free, open-source macOS menu bar app: see every Space and its windows at a glance, switch on hover, preview and organize windows without leaving the bar.">
+<meta property="og:image" content="https://enozzz.github.io/top-dock/images/image-de-partage.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Top Dock in the menu bar, with window previews under the bar">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Top Dock",
+  "description": "A free, open-source macOS menu bar app that shows all your Spaces (virtual desktops) and their windows. Switch Spaces instantly on hover, preview windows and organize them without opening Mission Control.",
+  "url": "https://enozzz.github.io/top-dock/",
+  "downloadUrl": "https://github.com/enozzz/top-dock/releases",
+  "operatingSystem": "macOS 14 or later",
+  "applicationCategory": "UtilitiesApplication",
+  "isAccessibleForFree": true,
+  "license": "https://opensource.org/licenses/MIT",
+  "inLanguage": ["en", "fr", "es", "de", "it"],
+  "image": "https://enozzz.github.io/top-dock/images/icone.png",
+  "screenshot": "https://enozzz.github.io/top-dock/images/apercus-des-fenetres.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+  :root {
+    --fond: #f6f6f9; --carte: #ffffff; --texte: #1d1d1f; --doux: #5f6070; --trait: #e3e3ea;
+    --accent: #4f53e6; --accent-fond: #ececff; --code: #f0f0f4; --sur-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fond: #121216; --carte: #1c1c22; --texte: #f2f2f5; --doux: #a3a3b2; --trait: #2e2e38;
+      --accent: #8d90ff; --accent-fond: #25254a; --code: #24242c; --sur-accent: #121216;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fond: #121216; --carte: #1c1c22; --texte: #f2f2f5; --doux: #a3a3b2; --trait: #2e2e38;
+    --accent: #8d90ff; --accent-fond: #25254a; --code: #24242c; --sur-accent: #121216;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte);
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 0 16px 64px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 20px 0; }
+  nav .marque { display: flex; gap: 10px; align-items: center; font-weight: 600; white-space: nowrap; }
+  nav .marque img { width: 28px; height: 28px; }
+  nav .liens { display: flex; gap: 16px; align-items: center; font-size: 15px; white-space: nowrap; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button.langue {
+    border: 1px solid var(--trait); background: var(--carte); color: var(--texte); border-radius: 8px;
+    padding: 4px 10px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  header { text-align: center; padding: 40px 0 24px; }
+  header img.icone { width: 128px; height: 128px; }
+  h1 { font-size: clamp(36px, 7vw, 56px); line-height: 1.05; margin: 16px 0 12px; letter-spacing: -0.02em; }
+  header p.accroche { font-size: clamp(18px, 3vw, 22px); color: var(--doux); max-width: 640px; margin: 0 auto 28px; }
+  .boutons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .bouton {
+    display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 600;
+    background: var(--accent); color: var(--sur-accent);
+  }
+  .bouton.second { background: var(--accent-fond); color: var(--accent); }
+  .bouton:hover { text-decoration: none; filter: brightness(1.05); }
+  .petit { font-size: 14px; color: var(--doux); margin-top: 12px; }
+  .scene, .capture img {
+    display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--trait);
+  }
+  .scene { margin: 40px auto 8px; }
+  .capture { margin: 0 0 32px; }
+  .capture figcaption { margin-top: 10px; text-align: center; font-size: 14px; color: var(--doux); }
+  .legende { text-align: center; font-size: 14px; color: var(--doux); }
+  section { margin-top: 64px; }
+  h2 { font-size: 30px; letter-spacing: -0.01em; margin: 0 0 20px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 20px; }
+  .carte h3 { margin: 0 0 8px; font-size: 18px; }
+  .carte p { margin: 0; color: var(--doux); font-size: 16px; }
+  ul.points { padding-left: 20px; } ul.points li { margin: 6px 0; }
+  pre {
+    background: var(--code); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 14px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; }
+  footer { margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--trait); color: var(--doux); font-size: 14px; }
+  [data-l] { display: none; }
+  html[lang="en"] [data-l="en"], html[lang="fr"] [data-l="fr"] { display: revert; }
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <div class="marque"><img src="images/icone.png" alt="">Top Dock</div>
+    <div class="liens">
+      <a href="#install"><span data-l="en">Install</span><span data-l="fr">Installer</span></a>
+      <a href="#privacy"><span data-l="en">Privacy</span><span data-l="fr">Vie privée</span></a>
+      <a href="https://github.com/enozzz/top-dock">GitHub</a>
+      <button class="langue" id="langue" type="button" lang="fr" aria-label="FR, lire en français">FR</button>
+    </div>
+  </nav>
+
+  <header>
+    <img class="icone" src="images/icone.png" width="128" height="128" alt="Top Dock icon">
+    <h1>Top Dock</h1>
+    <p class="accroche" data-l="en">Your desktops (Spaces) and their windows, always in sight, right in the Mac menu bar. See where everything is at a glance, switch on hover, then tidy up without leaving the bar.</p>
+    <p class="accroche" data-l="fr">Vos bureaux (Spaces) et leurs fenêtres, toujours en vue, au centre de la barre de menus du Mac. On voit où tout se trouve d'un coup d'œil, on change de bureau au survol, puis on range sans quitter la barre.</p>
+    <div class="boutons">
+      <a class="bouton" href="#install"><span data-l="en">Get Top Dock</span><span data-l="fr">Obtenir Top Dock</span></a>
+      <a class="bouton second" href="https://github.com/enozzz/top-dock"><span data-l="en">Source code</span><span data-l="fr">Code source</span></a>
+    </div>
+    <p class="petit" data-l="en">Free and open source (MIT) · macOS 14 or later · English, Français, Español, Deutsch, Italiano</p>
+    <p class="petit" data-l="fr">Gratuit et open source (MIT) · macOS 14 ou plus · English, Français, Español, Deutsch, Italiano</p>
+
+    <img class="scene" src="images/barre-au-repos.png" width="1178" height="150" alt="Top Dock in the Mac menu bar: three desktop pills with the icons of their windows, two of them grouped in orange, and the shelf of apps without windows at the end">
+    <p class="legende" data-l="en">One pill per desktop, with the icons of its windows. Hover to look, click to stay.</p>
+    <p class="legende" data-l="fr">Une pastille par bureau, avec les logos de ses fenêtres. Survolez pour regarder, cliquez pour y rester.</p>
+  </header>
+
+  <section>
+    <h2 data-l="en">Find your way</h2><h2 data-l="fr">Se repérer</h2>
+    <div class="grille">
+      <div class="carte">
+        <h3 data-l="en">Every desktop at a glance</h3><h3 data-l="fr">Tous les bureaux d'un coup d'œil</h3>
+        <p data-l="en">A pill per desktop on each display, numbered like Mission Control, with an icon for each window. The bar sits in the free space between the menus and the icons on the right.</p>
+        <p data-l="fr">Une pastille par bureau sur chaque écran, numérotée comme Mission Control, avec un logo par fenêtre. La barre se place dans l'espace libre entre les menus et les icônes de droite.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Switch instantly</h3><h3 data-l="fr">Changer de bureau aussitôt</h3>
+        <p data-l="en">Hover a pill to see its desktop right away, leave the bar to go back, click to stay. Click an icon to bring its window to the front.</p>
+        <p data-l="fr">Survolez une pastille pour voir son bureau, quittez la barre pour revenir, cliquez pour y rester. Un clic sur un logo amène sa fenêtre devant.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Window previews</h3><h3 data-l="fr">Aperçus des fenêtres</h3>
+        <p data-l="en">Hover an icon to see thumbnails of the app's windows, even on other desktops; pause on one to see it at full size.</p>
+        <p data-l="fr">Survolez un logo pour voir les miniatures des fenêtres de l'app, même sur d'autres bureaux ; une pause sur l'une la montre en taille réelle.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-l="en">Peek before you go</h2><h2 data-l="fr">Jeter un œil avant d'y aller</h2>
+    <figure class="capture">
+      <img src="images/loupe-et-titre.png" width="1358" height="260" loading="lazy" alt="The pill under the pointer magnified like the Dock, with the title of the window under its icon">
+      <figcaption data-l="en">Magnification like the Dock, with the title of the window under the pointer.</figcaption>
+      <figcaption data-l="fr">Une loupe comme celle du Dock, avec le titre de la fenêtre sous la souris.</figcaption>
+    </figure>
+    <figure class="capture">
+      <img src="images/apercus-des-fenetres.png" width="1600" height="515" loading="lazy" alt="Thumbnails of three TextEdit windows under the bar, one of them on another desktop">
+      <figcaption data-l="en">Window previews, even for windows on other desktops; pause on one to see it at full size.</figcaption>
+      <figcaption data-l="fr">Les aperçus des fenêtres, même sur d'autres bureaux ; une pause sur l'une la montre en taille réelle.</figcaption>
+    </figure>
+    <figure class="capture">
+      <img src="images/bureaux-en-miniature.png" width="1600" height="406" loading="lazy" alt="Three desktops in miniature side by side under the bar, each with its own wallpaper and windows">
+      <figcaption data-l="en">Or whole desktops in miniature, side by side, like in Mission Control.</figcaption>
+      <figcaption data-l="fr">Ou des bureaux entiers en miniature, côte à côte, comme dans Mission Control.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2 data-l="en">Organize your space</h2><h2 data-l="fr">Ranger son espace</h2>
+    <div class="grille">
+      <div class="carte">
+        <h3 data-l="en">Groups, like iOS folders</h3><h3 data-l="fr">Des groupes, comme les dossiers d'iOS</h3>
+        <p data-l="en">Drop an icon on another to group their windows. One click brings the whole group forward; rename it and give it a color.</p>
+        <p data-l="fr">Lâchez un logo sur un autre pour grouper leurs fenêtres. Un clic amène tout le groupe devant ; renommez-le et donnez-lui une couleur.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Close, duplicate, move</h3><h3 data-l="fr">Fermer, dupliquer, déplacer</h3>
+        <p data-l="en">Drag an icon onto the trash and hold until its ring fills to close its window, or onto “Duplicate” for a new one. Drag a real window onto a pill to carry it to that desktop.</p>
+        <p data-l="fr">Glissez un logo sur la poubelle et maintenez-le jusqu'à ce que son anneau se remplisse pour fermer sa fenêtre, ou sur « Dupliquer » pour en ouvrir une. Glissez une vraie fenêtre sur une pastille pour l'emporter sur ce bureau.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Create and close desktops</h3><h3 data-l="fr">Créer et fermer des bureaux</h3>
+        <p data-l="en">A “+” appears when you hover the bar; right-click a pill to close its desktop. ⌘-click to select several windows or desktops at once.</p>
+        <p data-l="fr">Un « + » apparaît au survol de la barre ; clic droit sur une pastille pour fermer son bureau. ⌘ + clic pour en choisir plusieurs d'un coup.</p>
+      </div>
+    </div>
+    <ul class="points">
+      <li data-l="en">VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast are respected.</li>
+      <li data-l="fr">VoiceOver, « Réduire les animations », « Réduire la transparence » et « Augmenter le contraste » sont respectés.</li>
+      <li data-l="en">Light on resources: about 0.2 % CPU and 20 MB of memory when idle.</li>
+      <li data-l="fr">Sobre : environ 0,2 % de processeur et 20 Mo de mémoire au repos.</li>
+      <li data-l="en">Top Dock doesn't replace the Dock: it adds to it.</li>
+      <li data-l="fr">Top Dock ne remplace pas le Dock : il s'ajoute à lui.</li>
+    </ul>
+  </section>
+
+  <section id="privacy">
+    <h2 data-l="en">Your privacy</h2><h2 data-l="fr">Votre vie privée</h2>
+    <div class="grille">
+      <div class="carte">
+        <h3 data-l="en">Nothing leaves your Mac</h3><h3 data-l="fr">Rien ne quitte votre Mac</h3>
+        <p data-l="en">No account, no analytics, no tracking. This version makes no network request at all.</p>
+        <p data-l="fr">Pas de compte, pas de statistiques, pas de pistage. Cette version ne fait aucune requête réseau.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Accessibility</h3><h3 data-l="fr">Accessibilité</h3>
+        <p data-l="en">Used to switch desktops, measure the menu bar, focus and close windows, and catch clicks on the bar itself. Keys are only watched for Esc, during a drag or a selection in the bar; Top Dock checks how long ago a key was pressed, never which one.</p>
+        <p data-l="fr">Pour changer de bureau, mesurer la barre de menus, donner le focus, fermer des fenêtres et recevoir les clics sur la barre. Le clavier n'est écouté que pour Échap, pendant un glisser ou une sélection dans la barre ; Top Dock regarde depuis quand une touche a été pressée, jamais laquelle.</p>
+      </div>
+      <div class="carte">
+        <h3 data-l="en">Screen Recording</h3><h3 data-l="fr">Enregistrement de l'écran</h3>
+        <p data-l="en">Used only for window previews and titles. Captures stay in memory, are never saved to disk, and are dropped a few minutes later. Without it, Top Dock still works.</p>
+        <p data-l="fr">Seulement pour les aperçus et les titres des fenêtres. Les captures restent en mémoire, ne sont jamais écrites sur le disque et sont oubliées quelques minutes plus tard. Sans elle, Top Dock fonctionne quand même.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2 data-l="en">Install</h2><h2 data-l="fr">Installer</h2>
+    <p data-l="en">Top Dock is in beta. Download <code>TopDock.dmg</code> from the <a href="https://github.com/enozzz/top-dock/releases">Releases page</a> (macOS 14 or later, Apple silicon or Intel). It isn't notarized by Apple yet: the first time, allow it in System Settings › Privacy &amp; Security › Open Anyway, as the <a href="https://github.com/enozzz/top-dock#install">README</a> explains step by step.</p>
+    <p data-l="fr">Top Dock est en bêta. Téléchargez <code>TopDock.dmg</code> depuis la <a href="https://github.com/enozzz/top-dock/releases">page des versions</a> (macOS 14 ou plus, puce Apple ou Intel). Il n'est pas encore notarisé par Apple : la première fois, autorisez-le dans Réglages Système › Confidentialité et sécurité › Ouvrir quand même, comme le <a href="https://github.com/enozzz/top-dock/blob/main/README.fr.md#installer">README</a> l'explique pas à pas.</p>
+    <p data-l="en">Or build it from source with Xcode 26 or later:</p>
+    <p data-l="fr">Ou compilez-le avec Xcode 26 ou plus :</p>
+    <pre><code>brew install xcodegen
+git clone https://github.com/enozzz/top-dock.git &amp;&amp; cd top-dock
+make install</code></pre>
+    <p data-l="en">macOS then asks for the two permissions above; Top Dock explains each one first.</p>
+    <p data-l="fr">macOS demande ensuite les deux autorisations ci-dessus ; Top Dock explique chacune avant.</p>
+  </section>
+
+  <footer>
+    <span data-l="en">Top Dock is free software under the MIT license.</span>
+    <span data-l="fr">Top Dock est un logiciel libre sous licence MIT.</span>
+    · <a href="https://github.com/enozzz/top-dock">GitHub</a>
+  </footer>
+</main>
+<script>
+  (function () {
+    var racine = document.documentElement;
+    var choisie = null;
+    try { choisie = localStorage.getItem("langue"); } catch (e) {}
+    var langue = choisie || ((navigator.language || "en").toLowerCase().indexOf("fr") === 0 ? "fr" : "en");
+    var bouton = document.getElementById("langue");
+    function appliquer(l) {
+      racine.lang = l;
+      var vers = l === "fr" ? "en" : "fr";
+      bouton.textContent = vers.toUpperCase();
+      bouton.lang = vers;
+      bouton.setAttribute("aria-label", vers === "fr" ? "FR, lire en français" : "EN, read in English");
+    }
+    appliquer(langue);
+    bouton.addEventListener("click", function () {
+      langue = racine.lang === "fr" ? "en" : "fr";
+      try { localStorage.setItem("langue", langue); } catch (e) {}
+      appliquer(langue);
+    });
+  })();
+</script>
+</body>
+</html>
