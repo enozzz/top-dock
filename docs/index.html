@@ -18,22 +18,110 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Top Dock in the menu bar, above two Spaces shown in miniature">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Top Dock summary for language models">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Top Dock",
-  "description": "A free, open-source macOS menu bar app that shows all your Spaces (virtual desktops) and their windows. Switch Spaces instantly on hover, preview windows and organize them without opening Mission Control.",
-  "url": "https://enozzz.github.io/top-dock/",
-  "downloadUrl": "https://github.com/enozzz/top-dock/releases",
-  "operatingSystem": "macOS 14 or later",
-  "applicationCategory": "UtilitiesApplication",
-  "isAccessibleForFree": true,
-  "license": "https://opensource.org/licenses/MIT",
-  "inLanguage": ["en", "fr", "es", "de", "it"],
-  "image": "https://enozzz.github.io/top-dock/images/icone.png",
-  "screenshot": "https://enozzz.github.io/top-dock/images/apercus-des-fenetres.png",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://enozzz.github.io/top-dock/#app",
+      "name": "Top Dock",
+      "alternateName": "TopDock",
+      "description": "A free, open-source macOS menu bar app that shows all your Spaces (virtual desktops) and their windows. Switch Spaces instantly on hover, preview windows and organize them without opening Mission Control.",
+      "url": "https://enozzz.github.io/top-dock/",
+      "downloadUrl": "https://github.com/enozzz/top-dock/releases",
+      "operatingSystem": "macOS 14 or later",
+      "softwareRequirements": "macOS 14 Sonoma or later, on Apple silicon or Intel",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Menu bar indicator and switcher for Spaces (virtual desktops)",
+      "featureList": [
+        "One pill per Space (virtual desktop) on each display, with an icon for each window",
+        "Switch Spaces instantly on hover, without the sliding animation",
+        "Previews of an app's windows, optionally those on other Spaces, and Spaces in miniature",
+        "Move a window to another Space by dragging it onto a pill",
+        "Close, duplicate and group windows from the bar",
+        "Create and close Spaces from the menu bar, through Mission Control, which opens for a moment",
+        "Auto-hide, many settings per display and performance mode",
+        "Works with System Integrity Protection (SIP) turned on",
+        "VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast",
+        "No account, no analytics, no tracking"
+      ],
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/licenses/MIT",
+      "inLanguage": ["en", "fr", "es", "de", "it"],
+      "image": "https://enozzz.github.io/top-dock/images/icone.png",
+      "screenshot": [
+        "https://enozzz.github.io/top-dock/images/barre-au-repos.png",
+        "https://enozzz.github.io/top-dock/images/loupe-et-titre.png",
+        "https://enozzz.github.io/top-dock/images/apercus-des-fenetres.png",
+        "https://enozzz.github.io/top-dock/images/bureaux-en-miniature.png"
+      ],
+      "author": { "@type": "Person", "name": "enozzz", "url": "https://github.com/enozzz" },
+      "sameAs": ["https://github.com/enozzz/top-dock"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Top Dock source code",
+      "codeRepository": "https://github.com/enozzz/top-dock",
+      "programmingLanguage": "Swift",
+      "runtimePlatform": "macOS",
+      "license": "https://opensource.org/licenses/MIT",
+      "targetProduct": { "@id": "https://enozzz.github.io/top-dock/#app" }
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How can I see which Space I'm on on a Mac?",
+          "acceptedAnswer": { "@type": "Answer", "text": "macOS only shows your Spaces (virtual desktops) when you open Mission Control. Top Dock keeps them in the menu bar: one numbered pill per Space on each display, the current one highlighted, with an icon for each of its windows." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a taskbar for the Mac, like on Windows?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Not built in: the Dock shows apps, not the windows of each desktop. Top Dock can serve as one, organized by desktop: it shows the windows of every Space in the menu bar, and a click on an icon of the Space you're on brings its window to the front; on another Space's pill, the click takes you to that Space. It doesn't replace the Dock, it adds to it." }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I switch Spaces on a Mac without the sliding animation?",
+          "acceptedAnswer": { "@type": "Answer", "text": "With Top Dock, hover a pill: its Space appears at once, without the animation. Leave the bar to go back where you were, or click to stay." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I see the windows of another Space without going there?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Hover its pill: the Space appears at once, and leaving the bar brings you back. Without switching at all, previews can show an app's windows from every Space (Settings › Previews › Take from › All desktops on this display), or whole Spaces in miniature, side by side. A window on a Space that isn't shown appears as its last image, marked with a clock. Previews need the Screen Recording permission." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Top Dock need System Integrity Protection (SIP) turned off?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No, Top Dock works with SIP turned on. That's also why dropping an icon on a pill doesn't move its window: drag the window itself, by its title bar, onto the pill." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Top Dock free? Does it collect data?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Top Dock is free and open source under the MIT license, and its code is on GitHub. It has no account and no analytics, and this version makes no network request at all. It isn't notarized by Apple yet, as that needs a paid developer account, so the first launch needs one extra step: System Settings › Privacy & Security › Open Anyway." }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Macs does Top Dock run on? Does it work with several displays?",
+          "acceptedAnswer": { "@type": "Answer", "text": "macOS 14 Sonoma or later, on Apple silicon and Intel Macs. With macOS's “Displays have separate Spaces” (the default), each display gets its own bar with its own Spaces, and many settings can differ per display. On MacBooks with a notch, the bar goes to one side of the notch; this has only been tried with a simulated notch so far." }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Top Dock different from WhichSpace, Spaceman, AltTab or yabai?",
+          "acceptedAnswer": { "@type": "Answer", "text": "WhichSpace and Spaceman show the current Space, or every Space, in the menu bar; Top Dock also shows the windows on each one, switches on hover and lets you organize windows and Spaces from the bar. AltTab shows windows when you press a shortcut; Top Dock keeps them in sight, Space by Space. Rectangle and yabai place and resize windows; Top Dock doesn't: it complements them rather than replacing them." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Top Dock create, close or reorder Spaces?",
+          "acceptedAnswer": { "@type": "Answer", "text": "It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, through Mission Control, which opens for a moment. The order of Spaces can't be changed from the bar: use Mission Control." }
+        }
+      ]
+    }
+  ]
 }
 </script>
 <style>
@@ -62,6 +150,7 @@
   nav .marque { display: flex; gap: 10px; align-items: center; font-weight: 600; white-space: nowrap; }
   nav .marque img { width: 28px; height: 28px; }
   nav .liens { display: flex; gap: 16px; align-items: center; font-size: 15px; white-space: nowrap; }
+  @media (max-width: 360px) { nav .liens { gap: 12px; } }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   button.langue {
@@ -94,6 +183,8 @@
   .carte h3 { margin: 0 0 8px; font-size: 18px; }
   .carte p { margin: 0; color: var(--doux); font-size: 16px; }
   ul.points { padding-left: 20px; } ul.points li { margin: 6px 0; }
+  .faq h3 { font-size: 18px; margin: 28px 0 6px; }
+  .faq p { margin: 0; max-width: 760px; }
   pre {
     background: var(--code); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 14px;
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -111,6 +202,7 @@
     <div class="liens">
       <a href="#install"><span data-l="en">Install</span><span data-l="fr">Installer</span></a>
       <a href="#privacy"><span data-l="en">Privacy</span><span data-l="fr">Vie privée</span></a>
+      <a href="#faq">FAQ</a>
       <a href="https://github.com/enozzz/top-dock">GitHub</a>
       <button class="langue" id="langue" type="button" lang="fr" aria-label="FR, lire en français">FR</button>
     </div>
@@ -148,8 +240,8 @@
       </div>
       <div class="carte">
         <h3 data-l="en">Window previews</h3><h3 data-l="fr">Aperçus des fenêtres</h3>
-        <p data-l="en">Hover an icon to see thumbnails of the app's windows, even on other desktops; pause on one to see it at full size.</p>
-        <p data-l="fr">Survolez un logo pour voir les miniatures des fenêtres de l'app, même sur d'autres bureaux ; une pause sur l'une la montre en taille réelle.</p>
+        <p data-l="en">Hover an icon to see thumbnails of the app's windows, and optionally those on other desktops; pause on one to see it at full size.</p>
+        <p data-l="fr">Survolez un logo pour voir les miniatures des fenêtres de l'app, et au choix celles des autres bureaux ; une pause sur l'une la montre en taille réelle.</p>
       </div>
     </div>
   </section>
@@ -163,8 +255,8 @@
     </figure>
     <figure class="capture">
       <img src="images/apercus-des-fenetres.png" width="1600" height="515" loading="lazy" alt="Thumbnails of three TextEdit windows under the bar, one of them on another desktop">
-      <figcaption data-l="en">Window previews, even for windows on other desktops; pause on one to see it at full size.</figcaption>
-      <figcaption data-l="fr">Les aperçus des fenêtres, même sur d'autres bureaux ; une pause sur l'une la montre en taille réelle.</figcaption>
+      <figcaption data-l="en">Window previews, optionally with the windows on other desktops; pause on one to see it at full size.</figcaption>
+      <figcaption data-l="fr">Les aperçus des fenêtres, au choix avec celles des autres bureaux ; une pause sur l'une la montre en taille réelle.</figcaption>
     </figure>
     <figure class="capture">
       <img src="images/bureaux-en-miniature.png" width="1600" height="406" loading="lazy" alt="Three desktops in miniature side by side under the bar, each with its own wallpaper and windows">
@@ -234,6 +326,55 @@ git clone https://github.com/enozzz/top-dock.git &amp;&amp; cd top-dock
 make install</code></pre>
     <p data-l="en">macOS then asks for the two permissions above; Top Dock explains each one first.</p>
     <p data-l="fr">macOS demande ensuite les deux autorisations ci-dessus ; Top Dock explique chacune avant.</p>
+  </section>
+
+  <section id="faq" class="faq">
+    <h2 data-l="en">Frequently asked questions</h2><h2 data-l="fr">Questions fréquentes</h2>
+
+    <h3 data-l="en">How can I see which Space I'm on on a Mac?</h3>
+    <h3 data-l="fr">Comment savoir sur quel bureau (Space) on est sur Mac ?</h3>
+    <p data-l="en">macOS only shows your Spaces (virtual desktops) when you open Mission Control. Top Dock keeps them in the menu bar: one numbered pill per Space on each display, the current one highlighted, with an icon for each of its windows.</p>
+    <p data-l="fr">macOS ne montre vos bureaux (Spaces) que dans Mission Control. Top Dock les garde dans la barre de menus : une pastille numérotée par bureau sur chaque écran, celle du bureau affiché mise en valeur, avec un logo pour chacune de ses fenêtres.</p>
+
+    <h3 data-l="en">Is there a taskbar for the Mac, like on Windows?</h3>
+    <h3 data-l="fr">Existe-t-il une barre des tâches sur Mac, comme sur Windows ?</h3>
+    <p data-l="en">Not built in: the Dock shows apps, not the windows of each desktop. Top Dock can serve as one, organized by desktop: it shows the windows of every Space in the menu bar, and a click on an icon of the Space you're on brings its window to the front; on another Space's pill, the click takes you to that Space. It doesn't replace the Dock, it adds to it.</p>
+    <p data-l="fr">Pas d'origine : le Dock montre les apps, pas les fenêtres de chaque bureau. Top Dock peut en tenir lieu, rangée par bureau : il montre les fenêtres de chaque bureau dans la barre de menus, et un clic sur un logo du bureau où vous êtes amène sa fenêtre devant ; sur la pastille d'un autre bureau, le clic vous emmène sur ce bureau. Il ne remplace pas le Dock, il s'y ajoute.</p>
+
+    <h3 data-l="en">How do I switch Spaces on a Mac without the sliding animation?</h3>
+    <h3 data-l="fr">Comment changer de bureau sur Mac sans l'animation de glissement ?</h3>
+    <p data-l="en">With Top Dock, hover a pill: its Space appears at once, without the animation. Leave the bar to go back where you were, or click to stay.</p>
+    <p data-l="fr">Avec Top Dock, survolez une pastille : son bureau apparaît aussitôt, sans l'animation. Quittez la barre pour revenir où vous étiez, ou cliquez pour y rester.</p>
+
+    <h3 data-l="en">Can I see the windows of another Space without going there?</h3>
+    <h3 data-l="fr">Peut-on voir les fenêtres d'un autre bureau sans y aller ?</h3>
+    <p data-l="en">Yes. Hover its pill: the Space appears at once, and leaving the bar brings you back. Without switching at all, previews can show an app's windows from every Space (Settings › Previews › Take from › All desktops on this display), or whole Spaces in miniature, side by side. A window on a Space that isn't shown appears as its last image, marked with a clock. Previews need the Screen Recording permission.</p>
+    <p data-l="fr">Oui. Survolez sa pastille : le bureau apparaît aussitôt, et quitter la barre vous ramène. Sans changer de bureau du tout, les aperçus peuvent montrer les fenêtres d'une app sur tous les bureaux (Préférences › Aperçus › Prendre sur › Tous les bureaux de cet écran), ou des bureaux entiers en miniature, côte à côte. La fenêtre d'un bureau qui n'est pas affiché apparaît avec sa dernière image connue, marquée d'une horloge. Les aperçus demandent l'autorisation d'enregistrement de l'écran.</p>
+
+    <h3 data-l="en">Does Top Dock need System Integrity Protection (SIP) turned off?</h3>
+    <h3 data-l="fr">Faut-il désactiver la protection de l'intégrité du système (SIP) ?</h3>
+    <p data-l="en">No, Top Dock works with SIP turned on. That's also why dropping an icon on a pill doesn't move its window: drag the window itself, by its title bar, onto the pill.</p>
+    <p data-l="fr">Non, Top Dock fonctionne avec la SIP activée. C'est aussi pour cela que lâcher un logo sur une pastille ne déplace pas sa fenêtre : glissez la fenêtre elle-même, par sa barre de titre, sur la pastille.</p>
+
+    <h3 data-l="en">Is Top Dock free? Does it collect data?</h3>
+    <h3 data-l="fr">Top Dock est-il gratuit ? Collecte-t-il des données ?</h3>
+    <p data-l="en">Top Dock is free and open source under the MIT license, and its code is on GitHub. It has no account and no analytics, and this version makes no network request at all. It isn't notarized by Apple yet, as that needs a paid developer account, so the first launch needs one extra step: System Settings › Privacy &amp; Security › Open Anyway.</p>
+    <p data-l="fr">Top Dock est gratuit et open source sous licence MIT, et son code est sur GitHub. Il n'a ni compte ni statistiques, et cette version ne fait aucune requête réseau. Il n'est pas encore notarisé par Apple, ce qui demande un compte de développeur payant : le premier lancement demande donc une étape de plus, Réglages Système › Confidentialité et sécurité › Ouvrir quand même.</p>
+
+    <h3 data-l="en">Which Macs does Top Dock run on? Does it work with several displays?</h3>
+    <h3 data-l="fr">Sur quels Mac fonctionne Top Dock ? Et avec plusieurs écrans ?</h3>
+    <p data-l="en">macOS 14 Sonoma or later, on Apple silicon and Intel Macs. With macOS's “Displays have separate Spaces” (the default), each display gets its own bar with its own Spaces, and many settings can differ per display. On MacBooks with a notch, the bar goes to one side of the notch; this has only been tried with a simulated notch so far.</p>
+    <p data-l="fr">macOS 14 Sonoma ou plus, sur les Mac à puce Apple et Intel. Avec le réglage de macOS qui donne à chaque écran ses propres bureaux (activé par défaut), chaque écran a sa barre avec ses bureaux, et beaucoup de préférences peuvent différer d'un écran à l'autre. Sur les MacBook à encoche, la barre se place d'un côté de l'encoche ; ce cas n'a encore été essayé qu'avec une encoche simulée.</p>
+
+    <h3 data-l="en">How is Top Dock different from WhichSpace, Spaceman, AltTab or yabai?</h3>
+    <h3 data-l="fr">Qu'est-ce qui distingue Top Dock de WhichSpace, Spaceman, AltTab ou yabai ?</h3>
+    <p data-l="en">WhichSpace and Spaceman show the current Space, or every Space, in the menu bar; Top Dock also shows the windows on each one, switches on hover and lets you organize windows and Spaces from the bar. AltTab shows windows when you press a shortcut; Top Dock keeps them in sight, Space by Space. Rectangle and yabai place and resize windows; Top Dock doesn't: it complements them rather than replacing them.</p>
+    <p data-l="fr">WhichSpace et Spaceman montrent le bureau courant, ou tous les bureaux, dans la barre de menus ; Top Dock montre aussi les fenêtres de chacun, change de bureau au survol et permet de ranger fenêtres et bureaux depuis la barre. AltTab montre les fenêtres quand on appuie sur un raccourci ; Top Dock les garde en vue, bureau par bureau. Rectangle et yabai placent et redimensionnent les fenêtres ; Top Dock ne le fait pas : il les complète plutôt qu'il ne les remplace.</p>
+
+    <h3 data-l="en">Can Top Dock create, close or reorder Spaces?</h3>
+    <h3 data-l="fr">Top Dock peut-il créer, fermer ou réordonner les bureaux ?</h3>
+    <p data-l="en">It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, through Mission Control, which opens for a moment. The order of Spaces can't be changed from the bar: use Mission Control.</p>
+    <p data-l="fr">Il crée un bureau avec le « + » qui apparaît au survol de la barre, et en ferme un d'un clic droit sur sa pastille, en passant par Mission Control, qui s'ouvre un instant. L'ordre des bureaux ne se change pas depuis la barre : utilisez Mission Control.</p>
   </section>
 
   <footer>

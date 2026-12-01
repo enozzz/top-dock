@@ -1,0 +1,56 @@
+# Top Dock
+
+> Top Dock is a free, open-source (MIT) menu bar app for macOS 14 or later that shows every Space (virtual desktop) and its windows, right in the middle of the menu bar: one numbered pill per Space, with an icon for each of its windows. Hover a pill to see that Space at once, without the sliding animation; leave the bar to go back, click to stay. It works with System Integrity Protection (SIP) turned on.
+
+Top Dock is in beta. It runs on Apple silicon and Intel Macs, in English, French, Spanish, German and Italian. It doesn't replace the Dock: the Dock shows apps, Mission Control has to be opened, and Top Dock keeps every desktop and its windows in sight between the two. It can serve as a Windows-style taskbar, organized by desktop.
+
+**What it does**
+
+- See where everything is: one pill per Space, numbered like in Mission Control, with an icon per window (most recent first, or grouped by app); the current Space is highlighted. Optional shelf of open apps without windows, and the Spaces of the other displays.
+- Switch instantly: hover a pill to show its Space without the sliding animation, leave the bar to go back, click to stay. Click an icon of the Space you're on to bring its window to the front; on another Space's pill, a click takes you to that Space (a setting makes every icon bring its own window).
+- Previews: hover an icon to see thumbnails of that app's windows, and optionally those on other Spaces (Settings › Previews › Take from); pause on one to see it at full size. Optionally, whole Spaces in miniature, side by side, like in Mission Control. A window on a Space that isn't shown appears as its last image, marked with a clock.
+- Organize without leaving the bar: drag a window by its title bar onto a pill to move it to that Space; drag an icon onto the trash and hold until its ring fills to close its window, or onto "Duplicate" to open a new one; drop an icon onto another to group windows like folders on iOS (one click brings the whole group forward); create a Space with the "+" that appears on hover, close one with a right-click on its pill (both through Mission Control, which opens for a moment); select several windows or Spaces with Command-click and Shift-click.
+- Fits your setup: magnification like the Dock with the title of the window under the pointer, auto-hide like the Dock, many settings per display, performance mode, VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast. About 0.2 % of CPU when idle. Liquid Glass background on macOS 26 or later.
+- Several displays: with macOS's "Displays have separate Spaces" (the default), each display gets its own bar with its own Spaces; otherwise, a single bar on the main display.
+
+**Install**
+
+1. Download TopDock.dmg from the latest version on https://github.com/enozzz/top-dock/releases (requires macOS 14 Sonoma or later).
+2. Drag TopDock into Applications and open it.
+3. The beta isn't notarized by Apple yet (notarization needs a paid developer account), so macOS refuses the first launch: close the alert without moving the app to the Trash, open System Settings › Privacy & Security, click Open Anyway next to the message about Top Dock, then confirm. On macOS 14, Control-click the app and choose Open instead.
+4. Allow the two permissions it asks for: Accessibility (switch Spaces, focus and close windows, receive clicks on the bar) and Screen Recording (window previews and titles only; optional). After allowing Screen Recording, click Relaunch Top Dock when it offers to.
+
+It can also be built from source with Xcode 26 or later and XcodeGen: `brew install xcodegen`, clone the repository, then `make install`.
+
+**Privacy**
+
+No account, no analytics, no tracking: this version makes no network request at all. Window captures for previews stay in memory and are never written to disk. Keys are only watched for Esc while dragging or selecting in the bar, and Top Dock checks how long ago a key was pressed, never which one.
+
+**Limitations**
+
+- Creating and closing Spaces goes through Mission Control, which opens for a moment.
+- Moving a window to another Space works by dragging the window itself onto a pill. It needs the "Move left a Space" and "Move right a Space" shortcuts (Control-Left and Control-Right Arrow, on by default) in System Settings › Keyboard › Keyboard Shortcuts › Mission Control.
+- Dropping an icon on a pill doesn't move its window, and the order of Spaces can't be changed from the bar: macOS offers no reliable way to do either on every version without turning off SIP.
+- When the menu bar is too crowded, the bar shrinks, down to the current Space's pill, or hides.
+- On MacBooks with a notch, the bar goes to one side of the notch; this has only been tried with a simulated notch so far.
+- There are no automatic updates yet: watch the releases on GitHub.
+
+**Compared with similar apps**
+
+- WhichSpace and Spaceman show the current Space, or every Space, in the menu bar. Top Dock also shows the windows on each Space, switches on hover and organizes windows and Spaces from the bar.
+- AltTab shows windows when a shortcut is pressed. Top Dock keeps them in sight, Space by Space.
+- Rectangle and yabai place and resize windows. Top Dock doesn't: it complements them rather than replacing them.
+
+## Links
+
+- [Website](https://enozzz.github.io/top-dock/): features, screenshots, privacy, install and frequently asked questions.
+- [README](https://raw.githubusercontent.com/enozzz/top-dock/main/README.md): full documentation in English (Markdown).
+- [README in French](https://raw.githubusercontent.com/enozzz/top-dock/main/README.fr.md): the same documentation in French.
+- [Releases](https://github.com/enozzz/top-dock/releases): downloads (TopDock.dmg) and release notes.
+- [Source code](https://github.com/enozzz/top-dock): Swift 6, AppKit and Core Animation, MIT license.
+- [Issues](https://github.com/enozzz/top-dock/issues): bug reports and ideas, in English or French.
+
+## Optional
+
+- [License](https://raw.githubusercontent.com/enozzz/top-dock/main/LICENSE): MIT.
+- [Contributing](https://raw.githubusercontent.com/enozzz/top-dock/main/CONTRIBUTING.md): rules for proposing a change.
