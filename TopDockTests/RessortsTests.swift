@@ -113,6 +113,33 @@ final class RessortsTests: XCTestCase {
         XCTAssertEqual(rouges.last, 149, "fond dessiné jusqu'à \(rouges.last ?? -1) au lieu de 149")
     }
 
+    /// Un rayon marqué glisse avec le cadre (même ressort additif) ; les autres restent un ressort de couleur.
+    func testRayonGlissant_glisseCommeLeCadre() throws {
+        let marque = calque(ressorts)
+        marque.marquerRayonGlissant()
+        let autre = calque(ressorts)
+        changerCalques(anime: true) {
+            marque.cornerRadius = 12
+            autre.cornerRadius = 12
+        }
+        let glissement = try XCTUnwrap(glissements(marque).first)
+        XCTAssertTrue(glissement.isAdditive)
+        XCTAssertEqual(glissement.keyPath, "cornerRadius")
+        XCTAssertEqual((glissement.fromValue as? NSNumber)?.doubleValue, -12)
+        XCTAssertEqual(glissement.duration, 0.3, "la durée des cadres")
+        let couleur = try XCTUnwrap(autre.animation(forKey: "cornerRadius") as? CASpringAnimation)
+        XCTAssertFalse(couleur.isAdditive)
+    }
+
+    /// « Réduire les animations » : un rayon marqué saute avec le cadre, sans fondu.
+    func testRayonGlissant_animationsReduites_saute() {
+        ressorts.animationsReduites = true
+        let marque = calque(ressorts)
+        marque.marquerRayonGlissant()
+        changerCalques(anime: true) { marque.cornerRadius = 12 }
+        XCTAssertEqual(marque.animationKeys() ?? [], [])
+    }
+
     func testAnimationsReduites_pasDeGlissementMaisUnFonduCourt() throws {
         ressorts.animationsReduites = true
         let calque = calque(ressorts)

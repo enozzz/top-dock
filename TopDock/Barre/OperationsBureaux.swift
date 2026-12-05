@@ -26,16 +26,16 @@ struct SourceCreation: Equatable, Sendable {
     let numeroEcran: Int
 }
 
-/// Création et fermeture d'un bureau depuis la barre : une opération à la fois, vérifiée d'après les
+/// Création, fermeture et rangement d'un bureau depuis la barre : une opération à la fois, vérifiée d'après les
 /// bureaux que lit macOS, un message clair en cas d'échec et une annonce VoiceOver en cas de réussite.
-/// Le pilotage de Mission Control est derrière `GestionBureaux`.
+/// Le pont de SkyLight et le pilotage de Mission Control sont derrière `GestionBureaux`.
 @MainActor
 final class OperationsBureaux {
     /// macOS ne crée pas plus de 16 bureaux par écran.
     static let limite = 16
 
-    private let gestion: GestionBureaux?
-    private let espaces: SourceEspaces
+    let gestion: GestionBureaux?
+    let espaces: SourceEspaces
     /// Une opération est en cours : les autres demandes sont ignorées (un double clic sur « + » ne
     /// crée qu'un bureau).
     private(set) var enCours = false
@@ -47,9 +47,12 @@ final class OperationsBureaux {
         enCours || reservee
     }
 
-    /// Réserve la prochaine opération, dès la demande (deux clics rapprochés n'en lancent qu'une).
+    /// Réserve la prochaine opération, dès la demande (deux clics rapprochés n'en lancent qu'une). Le guet d'un
+    /// échec précédent s'arrête aussitôt : il ne terminera pas l'opération qui va commencer.
     func reserver() {
         reservee = true
+        guet?.cancel()
+        guet = nil
     }
 
     /// Fin de la tâche qui avait réservé (même si l'opération n'a pas eu lieu).
@@ -123,6 +126,21 @@ final class OperationsBureaux {
         return "Création et fermeture des bureaux : \(etat)\(gestion.autorise ? "" : ", sans Accessibilité")"
     }
 
+    /// Les bureaux se rangent maintenant (pont de SkyLight en jeu) : sinon ni geste ni menu pour les ranger.
+    var rangementPossible: Bool {
+        gestion?.rangementPossible == true
+    }
+
+    /// macOS a refusé les rangements du pont : coupé pour la session (sinon, ce macOS ne sait pas ranger).
+    var rangementCoupe: Bool {
+        gestion?.rangementCoupe == true
+    }
+
+    /// Les fenêtres d'un bureau fermé iront sur le bureau affiché de son écran, et non sur son voisin.
+    var fenetresVersBureauAffiche: Bool {
+        gestion?.fenetresVersBureauAffiche == true
+    }
+
     /// Seize bureaux sur l'écran : plus de création.
     func limiteAtteinte(ecran: String) -> Bool {
         (espaces.lire().strictementPour(ecran)?.numerotes.count ?? 0) >= Self.limite
@@ -162,7 +180,7 @@ final class OperationsBureaux {
             annoncerCreation(cree, ecran: ecran, depuis: source)
         } else if let echec {
             signalerEchec(echec, ecran: source?.ecran ?? ecran)
-            if echec == .pasDeChangement {
+            if echec == .pasDeChangement || echec == .pontSansEffet {
                 guetter(ecran: ecran, depuis: source, avant: avant)
             }
         }
@@ -308,9 +326,58 @@ final class OperationsBureaux {
         )
     }
 
+    // MARK: - Ranger
+
+    /// Range les bureaux du bloc pour que l'écran ait l'ordre `final` (tous ses bureaux, plein écran compris, ordre
+    /// de SkyLight), sans changer le bureau affiché, après l'arrivée sur `arrivee` (retour au bureau de départ d'un
+    /// survol, attendu sans l'exiger : le Dock range mal un bureau en plein changement). Un déplacement par bureau du
+    /// bloc, dans l'ordre, chacun juste après celui qui le précède dans `final` et confirmé par la lecture avant le
+    /// suivant ; le premier qui échoue arrête la suite, sans revenir sur ceux déjà faits. `remettre` : aussitôt
+    /// fini, avant tout message (vrai : rangé), pour que la bulle soit placée sous la barre redisposée ; encore une
+    /// fois, vrai, si l'ordre final arrive en retard (la bulle est alors retirée). Vrai si tout est rangé.
+    @discardableResult
+    func ranger(
+        bloc: [UInt64],
+        vers final: [UInt64],
+        ecran: String,
+        apres arrivee: UInt64? = nil,
+        remettre: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) async -> Bool {
+        guard let gestion, !enCours else { return false }
+        reservee = false
+        enCours = true
+        guet?.cancel()
+        if let arrivee, await !attendre({ [espaces] in espaces.lire().strictementPour(ecran)?.actif == arrivee }) {
+            journal("rangement sur l'écran \(ecran) avant l'arrivée sur le bureau \(arrivee)")
+        }
+        let issue = await rangerUnParUn(bloc, vers: final, ecran: ecran, gestion: gestion)
+        enCours = false
+        remettre(issue == nil)
+        guard let issue else {
+            annoncerRangement(bloc, ecran: ecran)
+            return true
+        }
+        signalerEchecRangement(
+            issue.erreur,
+            ecran: ecran,
+            coupe: !gestion.rangementPossible,
+            partiel: issue.partiel
+        )
+        if issue.erreur == .pontSansEffet, let bureau = issue.bureau, let attendu = issue.attendu {
+            guet = guetterRangement(
+                bloc,
+                ecran: ecran,
+                echec: (bureau, attendu),
+                final: final,
+                remettre: remettre
+            )
+        }
+        return false
+    }
+
     // MARK: - Messages
 
-    private func signalerEchec(_ erreur: ErreurBureaux, ecran: String) {
+    func signalerEchec(_ erreur: ErreurBureaux, ecran: String) {
         // Barres masquées pendant l'opération : rien n'est signalé.
         guard erreur != .annulee, !Task.isCancelled else { return }
         journal("échec sur l'écran \(ecran) : \(erreur.detail)")

@@ -7878,6 +7878,35 @@
         }
       }
     },
+    "Cette version de macOS ne laisse pas Top Dock ranger les bureaux. Utilisez Mission Control." : {
+      "comment" : "Bubble: this macOS version cannot reorder desktops (Spaces) from Top Dock",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese macOS-Version lässt Top Dock die Schreibtische nicht anordnen. Verwenden Sie Mission Control."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of macOS doesn't let Top Dock arrange desktops. Use Mission Control."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de macOS no permite que Top Dock ordene los escritorios. Usa Mission Control."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa versione di macOS non consente a Top Dock di riordinare le scrivanie. Usa Mission Control."
+          }
+        }
+      }
+    },
     "Changer de bureau au survol : seul le clic y va" : {
       "localizations" : {
         "de" : {
@@ -12035,34 +12064,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trascina un'icona nella sua pillola"
-          }
-        }
-      }
-    },
-    "Glissez une icône : elle reste dans sa pastille, où des cibles apparaissent. Lâchée sur la poubelle, tout à droite, elle ferme sa fenêtre (⌥ : toutes celles de l'app sur ce bureau) ; sur une autre icône, après un court arrêt dessus, elle forme un groupe avec elle (ou rejoint son groupe) ; sur « Dupliquer », tout à gauche, elle ouvre une nouvelle fenêtre de l'app. La poubelle, « Dupliquer » et les ciseaux s'arment après un maintien : un anneau se remplit (presque aussitôt si le curseur s'arrête sur la cible), puis relâchez ; lâchée avant, ou en passant vite, rien ne se passe. Lâchée ailleurs, l'icône revient à sa place ; Échap annule." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziehen Sie ein Symbol: Es bleibt in seiner Kapsel, in der Ziele erscheinen. Auf dem Papierkorb ganz rechts abgelegt, schließt es sein Fenster (⌥: alle Fenster der App auf diesem Schreibtisch); auf einem anderen Symbol bildet es nach kurzem Verweilen eine Gruppe mit ihm (oder tritt seiner Gruppe bei); auf „Duplizieren“ ganz links öffnet es ein neues Fenster der App. Papierkorb, „Duplizieren“ und Schere werden nach kurzem Halten scharf: Ein Ring füllt sich (fast sofort, wenn der Zeiger auf dem Ziel stehen bleibt), dann loslassen; vorher losgelassen oder schnell darübergezogen, passiert nichts. Anderswo abgelegt, kehrt das Symbol an seinen Platz zurück; Esc bricht ab."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag an icon: it stays within its pill, where targets appear. Dropped on the trash, at the far right, it closes its window (⌥: all of the app's windows on this desktop); on another icon, after a short pause over it, it forms a group with it (or joins its group); on “Duplicate”, at the far left, it opens a new window of the app. The trash, “Duplicate” and the scissors arm after a hold: a ring fills up (almost at once if the pointer stops on the target), then release; dropped earlier, or passing quickly, nothing happens. Dropped elsewhere, the icon returns to its place; Esc cancels."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastre un icono: permanece en su pastilla, donde aparecen destinos. Soltado en la papelera, a la derecha del todo, cierra su ventana (⌥: todas las de la app en este escritorio); sobre otro icono, tras una breve pausa encima, forma un grupo con él (o se une a su grupo); sobre «Duplicar», a la izquierda del todo, abre una nueva ventana de la app. La papelera, «Duplicar» y las tijeras se activan tras mantener: un anillo se llena (casi al instante si el puntero se detiene en el destino) y luego suelte; si lo suelta antes, o pasa deprisa, no ocurre nada. Soltado en otro sitio, el icono vuelve a su lugar; Esc cancela."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascina un'icona: resta nella sua pillola, dove compaiono dei bersagli. Rilasciata sul cestino, tutto a destra, chiude la sua finestra (⌥: tutte quelle dell'app su questa scrivania); su un'altra icona, dopo una breve sosta sopra, forma un gruppo con essa (o entra nel suo gruppo); su «Duplica», tutto a sinistra, apre una nuova finestra dell'app. Il cestino, «Duplica» e le forbici si attivano dopo una pressione prolungata: un anello si riempie (quasi subito se il puntatore si ferma sul bersaglio), poi rilascia; rilasciata prima, o passando in fretta, non succede nulla. Rilasciata altrove, l'icona torna al suo posto; Esc annulla."
           }
         }
       }
@@ -19079,34 +19080,6 @@
         }
       }
     },
-    "Pour changer une fenêtre de bureau, glissez la fenêtre elle-même sur une pastille (Bureaux)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um ein Fenster auf einen anderen Schreibtisch zu bringen, ziehen Sie das Fenster selbst auf eine Kapsel (Schreibtische)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To move a window to another desktop, drag the window itself onto a pill (Desktops)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para cambiar una ventana de escritorio, arrastre la propia ventana sobre una pastilla (Escritorios)."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per spostare una finestra su un'altra scrivania, trascina la finestra stessa su una pillola (Scrivanie)."
-          }
-        }
-      }
-    },
     "Pour les aperçus des fenêtres au survol d'une icône, et le titre des fenêtres des autres bureaux dans les menus et la bulle de la loupe. Sans elle, pas d'aperçus, et Top Dock affiche le nom de l'app à la place des titres. macOS redemande régulièrement l'accord pour les captures." : {
       "localizations" : {
         "de" : {
@@ -22385,30 +22358,30 @@
         }
       }
     },
-    "Tenez une pastille par son numéro ou par le fond à côté de ses icônes, et emmenez-la de côté : tout Top Dock suit la souris. Lâché, il reste là, et sa position est retenue (pour cet écran s'il y en a plusieurs) : page « Position dans la barre », « Position choisie ». Pour le recentrer, choisissez-y cet écran dans « S'applique à », puis « Automatique ». Échap annule ; lâché tout près de son départ, il y revient." : {
+    "Tenez une pastille non sélectionnée par son numéro ou par le fond à côté de ses icônes, et emmenez-la de côté : tout Top Dock suit la souris. Lâché, il reste là, et sa position est retenue (pour cet écran s'il y en a plusieurs) : page « Position dans la barre », « Position choisie ». Pour le recentrer, choisissez-y cet écran dans « S'applique à », puis « Automatique ». Échap annule ; lâché tout près de son départ, il y revient." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halten Sie eine Kapsel an ihrer Nummer oder am Hintergrund neben ihren Symbolen fest und ziehen Sie sie zur Seite: Das ganze Top Dock folgt der Maus. Losgelassen bleibt es dort, und seine Position wird gemerkt (für diesen Bildschirm, wenn es mehrere gibt): Seite „Position in der Leiste“, „Eigene Position“. Um es wieder zu zentrieren, wählen Sie dort diesen Bildschirm unter „Gilt für“ und dann „Automatisch“. Esc bricht ab; nah am Ausgangspunkt losgelassen, springt es dorthin zurück."
+            "value" : "Halten Sie eine nicht ausgewählte Kapsel an ihrer Nummer oder am Hintergrund neben ihren Symbolen fest und ziehen Sie sie zur Seite: Das ganze Top Dock folgt der Maus. Losgelassen bleibt es dort, und seine Position wird gemerkt (für diesen Bildschirm, wenn es mehrere gibt): Seite „Position in der Leiste“, „Eigene Position“. Um es wieder zu zentrieren, wählen Sie dort diesen Bildschirm unter „Gilt für“ und dann „Automatisch“. Esc bricht ab; nah am Ausgangspunkt losgelassen, springt es dorthin zurück."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold a pill by its number or by the background next to its icons, and drag it sideways: all of Top Dock follows the pointer. Once released, it stays there and its position is kept (for this display if there are several): “Position in the bar” page, “Custom position”. To center it again, choose this display under “Applies to” there, then “Automatic”. Esc cancels; released close to where it started, it snaps back."
+            "value" : "Hold a pill that is not selected by its number or by the background next to its icons, and drag it sideways: all of Top Dock follows the pointer. Once released, it stays there and its position is kept (for this display if there are several): “Position in the bar” page, “Custom position”. To center it again, choose this display under “Applies to” there, then “Automatic”. Esc cancels; released close to where it started, it snaps back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sujeta una pastilla por su número o por el fondo junto a sus iconos y llévala hacia un lado: todo Top Dock sigue al puntero. Al soltarlo, se queda ahí y su posición se guarda (para esta pantalla si hay varias): página «Posición en la barra», «Posición elegida». Para centrarlo de nuevo, elige allí esta pantalla en «Se aplica a» y luego «Automático». Esc cancela; si lo sueltas cerca de donde empezó, vuelve allí."
+            "value" : "Sujeta una pastilla no seleccionada por su número o por el fondo junto a sus iconos y llévala hacia un lado: todo Top Dock sigue al puntero. Al soltarlo, se queda ahí y su posición se guarda (para esta pantalla si hay varias): página «Posición en la barra», «Posición elegida». Para centrarlo de nuevo, elige allí esta pantalla en «Se aplica a» y luego «Automático». Esc cancela; si lo sueltas cerca de donde empezó, vuelve allí."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tieni una pastiglia per il suo numero o per lo sfondo accanto alle sue icone e spostala di lato: tutto Top Dock segue il puntatore. Rilasciato, resta lì e la sua posizione viene memorizzata (per questo schermo se ce ne sono più di uno): pagina «Posizione nella barra», «Posizione scelta». Per centrarlo di nuovo, scegli lì questo schermo in «Si applica a», poi «Automatico». Esc annulla; rilasciato vicino al punto di partenza, ci ritorna."
+            "value" : "Tieni una pillola non selezionata per il suo numero o per lo sfondo accanto alle sue icone e spostala di lato: tutto Top Dock segue il puntatore. Rilasciato, resta lì e la sua posizione viene memorizzata (per questo schermo se ce ne sono più di uno): pagina «Posizione nella barra», «Posizione scelta». Per centrarlo di nuovo, scegli lì questo schermo in «Si applica a», poi «Automatico». Esc annulla; rilasciato vicino al punto di partenza, ci ritorna."
           }
         }
       }
@@ -25406,34 +25379,6 @@
         }
       }
     },
-    "⌘ + clic sur des icônes ou des pastilles pour en choisir plusieurs (⇧ + clic pour étendre) : glissez une icône choisie sur sa poubelle pour fermer toutes les fenêtres choisies ; clic droit pour les fermer ou les grouper (bureaux choisis : clic droit › « Fermer N bureaux »). Échap vide la sélection." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘-Klick auf Symbole oder Kapseln, um mehrere auszuwählen (⇧-Klick zum Erweitern): Ziehen Sie ein ausgewähltes Symbol auf seinen Papierkorb, um alle ausgewählten Fenster zu schließen; Rechtsklick, um sie zu schließen oder zu gruppieren (ausgewählte Schreibtische: Rechtsklick › „N Schreibtische schließen“). Esc leert die Auswahl."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘-click icons or pills to choose several (⇧-click to extend): drag a chosen icon onto its trash to close all chosen windows; right-click to close or group them (chosen desktops: right-click › “Close N Desktops”). Esc clears the selection."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘ + clic en iconos o pastillas para elegir varios (⇧ + clic para ampliar): arrastre un icono elegido a su papelera para cerrar todas las ventanas elegidas; clic derecho para cerrarlas o agruparlas (escritorios elegidos: clic derecho › «Cerrar N escritorios»). Esc vacía la selección."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘ + clic su icone o pillole per sceglierne diverse (⇧ + clic per estendere): trascina un'icona scelta sul suo cestino per chiudere tutte le finestre scelte; clic destro per chiuderle o raggrupparle (scrivanie scelte: clic destro › «Chiudi N scrivanie»). Esc svuota la selezione."
-          }
-        }
-      }
-    },
     "⌘ + clic, ou l'action « Sélectionner », pour choisir plusieurs fenêtres ou bureaux" : {
       "comment" : "VoiceOver help of the bar; « Sélectionner » is the name of the VoiceOver action",
       "localizations" : {
@@ -25572,6 +25517,1537 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'ordine riparte dall'uso recente, poi resta fisso. Non è una preferenza: «Ripristina» non lo modifica."
+          }
+        }
+      }
+    },
+    "Déplacer vers %@" : {
+      "comment" : "Drop caption: send the dragged window to a desktop",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach %@ verschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta in %@"
+          }
+        }
+      }
+    },
+    "Déplacer vers" : {
+      "comment" : "Menu: submenu listing the desktops where the window can be sent",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschieben nach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move To"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta in"
+          }
+        }
+      }
+    },
+    "Déplacer le groupe vers" : {
+      "comment" : "Menu: submenu listing the desktops where the whole group can be sent",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe verschieben nach"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Group To"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover el grupo a"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta il gruppo in"
+          }
+        }
+      }
+    },
+    "Déplacer %lld fenêtres vers" : {
+      "comment" : "Menu: submenu listing the desktops where the selected windows can be sent; plural variations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ verschieben nach"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %#@p1@ To"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Window"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Windows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %#@p1@ a"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventana"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventanas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %#@p1@ vers"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtres"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %#@p1@ in"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestra"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestre"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld fenêtres déplacées vers %@" : {
+      "comment" : "VoiceOver: windows sent to a desktop; count, then the desktop (Bureau 3)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ nach %2$@ verschoben"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ to %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg window moved"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg windows moved"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ a %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventana movida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventanas movidas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ vers %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtre déplacée"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtres déplacées"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ in %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestra spostata"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestre spostate"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld fenêtres n'ont pas pu changer de bureau" : {
+      "comment" : "Bubble: windows that could not be sent to another desktop; plural variations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster konnte nicht verschoben werden"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster konnten nicht verschoben werden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Could not move %arg window"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Could not move %arg windows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "No se pudo mover %arg ventana"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "No se pudieron mover %arg ventanas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtre n'a pas pu changer de bureau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtres n'ont pas pu changer de bureau"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Impossibile spostare %arg finestra"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Impossibile spostare %arg finestre"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Changer une fenêtre de bureau" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Fenster auf einen anderen Schreibtisch bringen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving a window to another desktop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar una ventana de escritorio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spostare una finestra su un'altra scrivania"
+          }
+        }
+      }
+    },
+    "Glissez une icône : elle reste dans sa pastille, où des cibles apparaissent (sauf vers la pastille d'un autre bureau, voir plus bas). Lâchée sur la poubelle, tout à droite, elle ferme sa fenêtre (⌥ : toutes celles de l'app sur ce bureau) ; sur une autre icône, après un court arrêt dessus, elle forme un groupe avec elle (ou rejoint son groupe) ; sur « Dupliquer », tout à gauche, elle ouvre une nouvelle fenêtre de l'app. La poubelle, « Dupliquer » et les ciseaux s'arment après un maintien : un anneau se remplit (presque aussitôt si le curseur s'arrête sur la cible), puis relâchez ; lâchée avant, ou en passant vite, rien ne se passe. Lâchée ailleurs, l'icône revient à sa place ; Échap annule." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen Sie ein Symbol: Es bleibt in seiner Kapsel, in der Ziele erscheinen (außer zur Kapsel eines anderen Schreibtischs, siehe unten). Auf dem Papierkorb ganz rechts abgelegt, schließt es sein Fenster (⌥: alle Fenster der App auf diesem Schreibtisch); auf einem anderen Symbol bildet es nach kurzem Verweilen eine Gruppe mit ihm (oder tritt seiner Gruppe bei); auf „Duplizieren“ ganz links öffnet es ein neues Fenster der App. Papierkorb, „Duplizieren“ und Schere werden nach kurzem Halten scharf: Ein Ring füllt sich (fast sofort, wenn der Zeiger auf dem Ziel stehen bleibt), dann loslassen; vorher losgelassen oder schnell darübergezogen, passiert nichts. Anderswo abgelegt, kehrt das Symbol an seinen Platz zurück; Esc bricht ab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag an icon: it stays within its pill, where targets appear (except toward another desktop's pill, see below). Dropped on the trash, at the far right, it closes its window (⌥: all of the app's windows on this desktop); on another icon, after a short pause over it, it forms a group with it (or joins its group); on “Duplicate”, at the far left, it opens a new window of the app. The trash, “Duplicate” and the scissors arm after a hold: a ring fills up (almost at once if the pointer stops on the target), then release; dropped earlier, or passing quickly, nothing happens. Dropped elsewhere, the icon returns to its place; Esc cancels."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastre un icono: permanece en su pastilla, donde aparecen destinos (salvo hacia la pastilla de otro escritorio, ver más abajo). Soltado en la papelera, a la derecha del todo, cierra su ventana (⌥: todas las de la app en este escritorio); sobre otro icono, tras una breve pausa encima, forma un grupo con él (o se une a su grupo); sobre «Duplicar», a la izquierda del todo, abre una nueva ventana de la app. La papelera, «Duplicar» y las tijeras se activan tras mantener: un anillo se llena (casi al instante si el puntero se detiene en el destino) y luego suelte; si lo suelta antes, o pasa deprisa, no ocurre nada. Soltado en otro sitio, el icono vuelve a su lugar; Esc cancela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina un'icona: resta nella sua pillola, dove compaiono dei bersagli (tranne verso la pillola di un'altra scrivania, vedi sotto). Rilasciata sul cestino, tutto a destra, chiude la sua finestra (⌥: tutte quelle dell'app su questa scrivania); su un'altra icona, dopo una breve sosta sopra, forma un gruppo con essa (o entra nel suo gruppo); su «Duplica», tutto a sinistra, apre una nuova finestra dell'app. Il cestino, «Duplica» e le forbici si attivano dopo una pressione prolungata: un anello si riempie (quasi subito se il puntatore si ferma sul bersaglio), poi rilascia; rilasciata prima, o passando in fretta, non succede nulla. Rilasciata altrove, l'icona torna al suo posto; Esc annulla."
+          }
+        }
+      }
+    },
+    "⌘ + clic sur des icônes ou des pastilles pour en choisir plusieurs (⇧ + clic pour étendre) : glissez une icône choisie sur sa poubelle pour fermer toutes les fenêtres choisies, ou une pastille choisie de côté, par son numéro, pour ranger les bureaux choisis ; clic droit pour les fermer, les grouper ou les déplacer vers un autre bureau (bureaux choisis : clic droit › « Fermer N bureaux », ou « Déplacer N bureaux à gauche » ou « … à droite » s'ils se suivent). Échap vide la sélection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-Klick auf Symbole oder Kapseln, um mehrere auszuwählen (⇧-Klick zum Erweitern): Ziehen Sie ein ausgewähltes Symbol auf seinen Papierkorb, um alle ausgewählten Fenster zu schließen, oder eine ausgewählte Kapsel an ihrer Nummer zur Seite, um die ausgewählten Schreibtische zu verschieben; Rechtsklick, um sie zu schließen, zu gruppieren oder auf einen anderen Schreibtisch zu verschieben (ausgewählte Schreibtische: Rechtsklick › „N Schreibtische schließen“ oder, wenn sie nebeneinanderliegen, „N Schreibtische nach links verschieben“ oder „… nach rechts verschieben“). Esc leert die Auswahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-click icons or pills to choose several (⇧-click to extend): drag a chosen icon onto its trash to close all chosen windows, or a chosen pill sideways, by its number, to move the chosen desktops; right-click to close, group or move them to another desktop (chosen desktops: right-click › “Close N Desktops”, or “Move N Desktops Left” or “… Right” if they are next to each other). Esc clears the selection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ + clic en iconos o pastillas para elegir varios (⇧ + clic para ampliar): arrastra un icono elegido a su papelera para cerrar todas las ventanas elegidas, o una pastilla elegida hacia un lado, por su número, para mover los escritorios elegidos; clic derecho para cerrarlas, agruparlas o moverlas a otro escritorio (escritorios elegidos: clic derecho › «Cerrar N escritorios», o «Mover N escritorios a la izquierda» o «… a la derecha» si están juntos). Esc vacía la selección."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ + clic su icone o pillole per sceglierne diverse (⇧ + clic per estendere): trascina un'icona scelta sul suo cestino per chiudere tutte le finestre scelte, o una pillola scelta di lato, dal suo numero, per spostare le scrivanie scelte; clic destro per chiuderle, raggrupparle o spostarle su un'altra scrivania (scrivanie scelte: clic destro › «Chiudi N scrivanie», o «Sposta N scrivanie a sinistra» o «… a destra» se sono adiacenti). Esc svuota la selezione."
+          }
+        }
+      }
+    },
+    "Glissez une icône sur la pastille d'un autre bureau, de cet écran ou d'un autre : la pastille s'éclaire, et l'icône lâchée y envoie sa fenêtre (une icône groupée, tout son groupe ; une icône choisie, toute la sélection), sans quitter le bureau affiché. Le clic droit fait de même : « Déplacer vers » sur une icône, « Déplacer le groupe vers » sur une icône groupée, « Déplacer N fenêtres vers » sur une sélection. Une fenêtre réduite, en plein écran ou sur tous les bureaux ne part pas ainsi. Il faut macOS 26.4 ou plus récent ; si macOS refuse, glissez la fenêtre elle-même sur une pastille : elle y va, et vous avec." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag an icon onto the pill of another desktop, on this display or another: the pill lights up, and the dropped icon sends its window there (a grouped icon, its whole group; a chosen icon, the whole selection), without leaving the desktop you are on. Right-click does the same: “Move To” on an icon, “Move Group To” on a grouped icon, “Move N Windows To” on a selection. A minimized or full-screen window, or one on all desktops, doesn't move this way. Requires macOS 26.4 or later; if macOS refuses, drag the window itself onto a pill: it goes there, and you with it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen Sie ein Symbol auf die Kapsel eines anderen Schreibtischs, auf diesem oder einem anderen Bildschirm: Die Kapsel leuchtet auf, und das losgelassene Symbol schickt sein Fenster dorthin (ein gruppiertes Symbol seine ganze Gruppe, ein ausgewähltes Symbol die ganze Auswahl), ohne den angezeigten Schreibtisch zu verlassen. Ein Rechtsklick tut dasselbe: „Verschieben nach“ auf einem Symbol, „Gruppe verschieben nach“ auf einem gruppierten Symbol, „N Fenster verschieben nach“ auf einer Auswahl. Ein minimiertes Fenster, ein Vollbildfenster oder eines auf allen Schreibtischen wird so nicht verschoben. Erfordert macOS 26.4 oder neuer; lehnt macOS ab, ziehen Sie das Fenster selbst auf eine Kapsel: Es geht dorthin, und Sie mit ihm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastre un icono sobre la pastilla de otro escritorio, de esta pantalla o de otra: la pastilla se ilumina y el icono soltado envía allí su ventana (un icono agrupado, todo su grupo; un icono elegido, toda la selección), sin salir del escritorio mostrado. El clic derecho hace lo mismo: «Mover a» en un icono, «Mover el grupo a» en un icono agrupado, «Mover N ventanas a» en una selección. Una ventana minimizada, a pantalla completa o en todos los escritorios no se mueve así. Requiere macOS 26.4 o posterior; si macOS lo rechaza, arrastre la propia ventana sobre una pastilla: irá allí, y usted con ella."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina un'icona sulla pillola di un'altra scrivania, di questo schermo o di un altro: la pillola si illumina e l'icona rilasciata vi invia la sua finestra (un'icona raggruppata, tutto il suo gruppo; un'icona scelta, tutta la selezione), senza lasciare la scrivania mostrata. Il clic destro fa lo stesso: «Sposta in» su un'icona, «Sposta il gruppo in» su un'icona raggruppata, «Sposta N finestre in» su una selezione. Una finestra ridotta a icona, a tutto schermo o su tutte le scrivanie non si sposta così. Richiede macOS 26.4 o successivo; se macOS rifiuta, trascina la finestra stessa su una pillola: ci va, e tu con lei."
+          }
+        }
+      }
+    },
+    "Déplacer %@ vers %@" : {
+      "comment" : "Drop caption: send the dragged group (its name) to a desktop (Bureau 3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ to %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ nach %2$@ verschieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %1$@ a %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Déplacer %lld fenêtres vers %@" : {
+      "comment" : "Drop caption: send the dragged windows to a desktop (Bureau 3); plural variations",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %#@p1@ vers %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtres"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %#@p1@ to %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg window"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg windows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ nach %2$@ verschieben"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %#@p1@ a %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventana"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventanas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %#@p1@ in %2$@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestra"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestre"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Déplacer la fenêtre vers" : {
+      "comment" : "Menu: submenu listing the desktops where this window of a group can be sent (it leaves its group)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Window To"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster verschieben nach"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover la ventana a"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta la finestra in"
+          }
+        }
+      }
+    },
+    "Fenêtre réduite, en plein écran ou sur tous les bureaux" : {
+      "comment" : "Menu tooltip: why the window cannot be sent to another desktop",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window minimized, in full screen, or on all desktops"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster minimiert, im Vollbild oder auf allen Schreibtischen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventana minimizada, a pantalla completa o en todos los escritorios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestra ridotta a icona, a tutto schermo o su tutte le scrivanie"
+          }
+        }
+      }
+    },
+    "macOS refuse cet envoi. Glissez la fenêtre elle-même sur une pastille." : {
+      "comment" : "Bubble: macOS ignores requests to send windows to another desktop; drag the real window instead",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS refuses this move. Drag the window itself onto a pill."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lehnt das Verschieben ab. Ziehen Sie das Fenster selbst auf eine Kapsel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS rechaza este envío. Arrastre la propia ventana sobre una pastilla."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS rifiuta questo spostamento. Trascina la finestra stessa su una pillola."
+          }
+        }
+      }
+    },
+    "macOS n'a pas répondu. Réessayez." : {
+      "comment" : "Bubble: a desktop operation had no effect",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat nicht reagiert. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS didn't respond. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no respondió. Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha risposto. Riprova."
+          }
+        }
+      }
+    },
+    "Ranger les bureaux" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtische anordnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arranging desktops"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar los escritorios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordinare le scrivanie"
+          }
+        }
+      }
+    },
+    "Déplacer le bureau à gauche" : {
+      "comment" : "Desktop pill menu and VoiceOver action: move this desktop (Space) one place to the left",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch nach links verschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Desktop Left"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover escritorio a la izquierda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta scrivania a sinistra"
+          }
+        }
+      }
+    },
+    "Déplacer le bureau à droite" : {
+      "comment" : "Desktop pill menu and VoiceOver action: move this desktop (Space) one place to the right",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch nach rechts verschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Desktop Right"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover escritorio a la derecha"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta scrivania a destra"
+          }
+        }
+      }
+    },
+    "Bureau déplacé, maintenant bureau %lld" : {
+      "comment" : "VoiceOver: a desktop (Space) was moved; its new number among the desktops of the display",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch verschoben, jetzt Schreibtisch %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop moved, now Desktop %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritorio movido, ahora escritorio %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivania spostata, ora scrivania %lld"
+          }
+        }
+      }
+    },
+    "macOS refuse de ranger les bureaux depuis Top Dock. Utilisez Mission Control." : {
+      "comment" : "Bubble: macOS keeps ignoring requests to reorder desktops (Spaces); the feature is turned off",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lässt Top Dock die Schreibtische nicht anordnen. Verwenden Sie Mission Control."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS won't let Top Dock arrange desktops. Use Mission Control."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no permite que Top Dock ordene los escritorios. Usa Mission Control."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non consente a Top Dock di riordinare le scrivanie. Usa Mission Control."
+          }
+        }
+      }
+    },
+    "Déplacer %lld bureaux à gauche" : {
+      "comment" : "Selection menu and VoiceOver action: move the N selected desktops (Spaces) one place left",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ nach links verschieben"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Schreibtisch"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Schreibtische"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %#@p1@ Left"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Desktop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Desktops"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %#@p1@ a la izquierda"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg escritorio"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg escritorios"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %#@p1@ à gauche"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bureau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bureaux"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %#@p1@ a sinistra"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scrivania"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scrivanie"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Déplacer %lld bureaux à droite" : {
+      "comment" : "Selection menu and VoiceOver action: move the N selected desktops (Spaces) one place right",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@p1@ nach rechts verschieben"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Schreibtisch"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Schreibtische"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %#@p1@ Right"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Desktop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Desktops"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover %#@p1@ a la derecha"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg escritorio"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg escritorios"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %#@p1@ à droite"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bureau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bureaux"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta %#@p1@ a destra"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scrivania"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scrivanie"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Les bureaux sélectionnés ne se suivent pas : glissez l'une de leurs pastilles par son numéro pour les réunir." : {
+      "comment" : "Tooltip of the grayed « Move N desktops » menu items: the selected desktops are not adjacent",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Schreibtische liegen nicht nebeneinander: Ziehen Sie eine ihrer Kapseln an ihrer Nummer, um sie zusammenzuführen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected desktops are not next to each other: drag one of their pills by its number to bring them together."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los escritorios seleccionados no están juntos: arrastra una de sus pastillas por su número para juntarlos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le scrivanie selezionate non sono adiacenti: trascina una delle loro pillole dal suo numero per riunirle."
+          }
+        }
+      }
+    },
+    "Les bureaux sélectionnés ne se suivent pas." : {
+      "comment" : "Tooltip of the grayed « Move N desktops » menu items, when drag and drop is turned off",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Schreibtische liegen nicht nebeneinander."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected desktops are not next to each other."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los escritorios seleccionados no están juntos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le scrivanie selezionate non sono adiacenti."
+          }
+        }
+      }
+    },
+    "Bureaux déplacés, maintenant bureaux %lld à %lld" : {
+      "comment" : "VoiceOver: several desktops (Spaces) were moved together; their new numbers, first to last",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtische verschoben, jetzt Schreibtische %1$lld bis %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktops moved, now Desktops %1$lld to %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritorios movidos, ahora escritorios del %1$lld al %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivanie spostate, ora scrivanie da %1$lld a %2$lld"
+          }
+        }
+      }
+    },
+    "Bureaux déplacés, maintenant bureaux %lld et %lld" : {
+      "comment" : "VoiceOver: two desktops (Spaces) were moved together; their new numbers",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtische verschoben, jetzt Schreibtische %1$lld und %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktops moved, now Desktops %1$lld and %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritorios movidos, ahora escritorios %1$lld y %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivanie spostate, ora scrivanie %1$lld e %2$lld"
+          }
+        }
+      }
+    },
+    "⌘ + glissez une pastille vers la gauche ou la droite, par son numéro ou par une de ses icônes : elle suit la souris, les autres s'écartent, et son bureau prend la place où vous la lâchez parmi ceux de son écran, sans changer le bureau affiché ; l'ordre change aussi dans Mission Control, qui peut rester ouvert pendant le geste. Une pastille sélectionnée (⌘ + clic) se glisse aussi sans ⌘, par son numéro ou le fond à côté de ses icônes, et emmène les autres pastilles sélectionnées de son écran, réunies dans leur ordre ; elles restent sélectionnées. Le clic droit range une pastille, ou des pastilles sélectionnées qui se suivent, d'une place à la fois. Échap annule ; lâchée sous la barre, elle revient. Le geste demande le glisser-déposer (Organiser). Il faut macOS 26.4 ou plus récent ; si macOS refuse, rangez les bureaux dans Mission Control." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen Sie eine Kapsel mit gedrückter ⌘-Taste nach links oder rechts, an ihrer Nummer oder an einem ihrer Symbole: Sie folgt der Maus, die anderen weichen aus, und ihr Schreibtisch nimmt unter den Schreibtischen ihres Bildschirms den Platz ein, an dem Sie sie loslassen, ohne den angezeigten Schreibtisch zu wechseln; die Reihenfolge ändert sich auch in Mission Control, das während der Geste geöffnet bleiben kann. Eine ausgewählte Kapsel (⌘-Klick) lässt sich auch ohne ⌘ ziehen, an ihrer Nummer oder am Hintergrund neben ihren Symbolen, und nimmt die anderen ausgewählten Kapseln ihres Bildschirms mit, in ihrer Reihenfolge zusammengeführt; sie bleiben ausgewählt. Das Kontextmenü verschiebt eine Kapsel oder ausgewählte, nebeneinanderliegende Kapseln jeweils um einen Platz. Esc bricht ab; unterhalb der Leiste losgelassen, kehrt sie zurück. Die Geste erfordert Ziehen und Ablegen (Organisieren). Erfordert macOS 26.4 oder neuer; wenn macOS ablehnt, ordnen Sie die Schreibtische in Mission Control an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-drag a pill to the left or right, by its number or by one of its icons: it follows the pointer, the others make room, and its desktop takes the place where you release it among the desktops of its display, without changing the desktop shown; the order changes in Mission Control too, which can stay open during the gesture. A selected pill (⌘-click) can also be dragged without ⌘, by its number or by the background next to its icons, and brings along the other selected pills of its display, gathered in their order; they stay selected. The right-click menu moves a pill, or selected pills that are next to each other, one place at a time. Esc cancels; released below the bar, it goes back. The gesture needs drag and drop (Organize). Requires macOS 26.4 or later; if macOS refuses, arrange your desktops in Mission Control."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ + arrastra una pastilla hacia la izquierda o la derecha, por su número o por uno de sus iconos: sigue al puntero, las demás se apartan y su escritorio ocupa el lugar donde la sueltas entre los de su pantalla, sin cambiar el escritorio mostrado; el orden también cambia en Mission Control, que puede quedarse abierto durante el gesto. Una pastilla seleccionada (⌘ + clic) también se arrastra sin ⌘, por su número o por el fondo junto a sus iconos, y lleva consigo las demás pastillas seleccionadas de su pantalla, juntas en su orden; siguen seleccionadas. El clic derecho mueve una pastilla, o pastillas seleccionadas que están juntas, un lugar cada vez. Esc cancela; si la sueltas debajo de la barra, vuelve a su sitio. El gesto necesita arrastrar y soltar (Organizar). Requiere macOS 26.4 o posterior; si macOS lo rechaza, ordena los escritorios en Mission Control."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ + trascina una pillola a sinistra o a destra, dal suo numero o da una delle sue icone: segue il puntatore, le altre si scostano e la sua scrivania prende il posto in cui la rilasci tra quelle del suo schermo, senza cambiare la scrivania mostrata; l'ordine cambia anche in Mission Control, che può restare aperto durante il gesto. Una pillola selezionata (⌘ + clic) si trascina anche senza ⌘, dal suo numero o dallo sfondo accanto alle sue icone, e porta con sé le altre pillole selezionate del suo schermo, riunite nel loro ordine; restano selezionate. Il clic destro sposta una pillola, o pillole selezionate adiacenti, di un posto alla volta. Esc annulla; rilasciata sotto la barra, torna al suo posto. Il gesto richiede il trascinamento (Organizza). Richiede macOS 26.4 o successivo; se macOS rifiuta, riordina le scrivanie in Mission Control."
+          }
+        }
+      }
+    },
+    "macOS n'a pas répondu : une partie seulement des bureaux a été déplacée. Réessayez." : {
+      "comment" : "Bubble: reordering several desktops (Spaces) stopped midway; some of them were moved",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat nicht reagiert: Nur ein Teil der Schreibtische wurde verschoben. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS didn't respond: only some of the desktops were moved. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no respondió: solo se movió una parte de los escritorios. Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha risposto: solo una parte delle scrivanie è stata spostata. Riprova."
           }
         }
       }

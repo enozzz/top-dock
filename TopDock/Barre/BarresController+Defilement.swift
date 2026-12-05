@@ -11,7 +11,7 @@ extension BarresController {
     func defilementPermis(_ identifiant: String) -> Bool {
         (survol == nil || survol?.ecran == identifiant) && reglages.extensionAuSurvol && !gesteEnCours
             && !tirageEnCours && !menuOuvert && selection.contenu.fenetres.isEmpty
-            && !glissementFenetreEnCours() && !operationExclusive
+            && !glissementFenetreEnCours() && !operationExclusive && !survolSousMissionControl
     }
 
     /// La souris a quitté une barre défilée sans survol en cours : personne d'autre ne la ramène au repos.

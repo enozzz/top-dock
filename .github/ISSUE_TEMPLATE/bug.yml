@@ -26,7 +26,7 @@ body:
     attributes:
       label: Top Dock version · Version de Top Dock
       description: Menu bar icon › Settings… › General, at the bottom. · Icône de la barre de menus › Préférences… › Général, tout en bas.
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input

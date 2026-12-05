@@ -42,6 +42,12 @@ final class BarreVue: NSView {
     var loupe = Loupe()
     /// Pastille gardée étendue tant que les aperçus sont ouverts sous elle (`nil` : aucune).
     var pastilleTenue: Int?
+    /// Des pastilles de l'écran sont emmenées avec ⌘ pour ranger leurs bureaux : aucune pastille de l'écran ne porte
+    /// le trait qui la sépare des bureaux d'un autre écran, qu'elle emporterait en glissant (`marquerEtagere`).
+    var rangementEnCours = false
+    /// Bureaux sélectionnés emmenés ensemble avec ⌘, dans leur ordre (vide : aucun) : un seul cadre de sélection
+    /// les entoure, serrés ou non, jusqu'à ce qu'ils aient fini de glisser (`marquerSelection`).
+    var blocRange: [UInt64] = []
     /// Place à prévoir de chaque côté de la fenêtre pour la loupe, gardée pour la rangée qui l'a donnée
     /// (`debordementsLoupe`).
     var debordementsMemorises: DebordementsLoupe?
@@ -95,7 +101,7 @@ final class BarreVue: NSView {
     var demandeCibles: DemandeCibles?
     private(set) var pastilles: [UInt64: CalquesPastille] = [:]
     /// Cadres de la sélection, un par série de pastilles contiguës (clé : la première), voir `CadresSelection`.
-    var cadresBureaux: [UInt64: (bureaux: [UInt64], calque: CALayer)] = [:]
+    var cadresBureaux: [UInt64: (bureaux: [UInt64], contour: CalquesContour)] = [:]
     private(set) var ordre: [UInt64] = []
     var zones: [ClosedRange<CGFloat>] = []
     var survolee: Int?

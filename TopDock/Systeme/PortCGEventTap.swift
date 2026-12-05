@@ -50,23 +50,39 @@ final class PortCGEventTap: PortInterception, @unchecked Sendable {
     /// le fil de l'interception, seulement pour un appui dans une zone de pastille.
     @Sendable
     static func decrire(_ numero: Int, en point: CGPoint, nos: Set<Int>) -> FenetreSous {
-        let seule = numero > 0 ? decrireSeule(numero) : .inconnue
-        // Mission Control montre sa bande des bureaux en haut de l'écran : jamais avalé. Sa détection lit
-        // toute la liste des fenêtres (jusqu'à 30 ms) : seulement si l'appui serait avalé, ou si la
-        // fenêtre est inconnue (aucun numéro, ou le curseur d'un enregistrement de l'écran).
-        guard doitLireLaListe(seule) else { return seule }
-        return decrireSous(
-            seule: seule,
+        decrire(
+            numero,
+            description: numero > 0 ? descriptionSeule(numero) : nil,
             en: point,
-            parmi: fenetresAffichees(),
-            ecrans: bornesEcrans(),
             nous: (ProcessInfo.processInfo.processIdentifier, nos)
-        )
+        ) {
+            (fenetresAffichees(), bornesEcrans())
+        }
     }
 
-    /// La liste des fenêtres est lue pour un appui qui serait avalé, ou quand la fenêtre est inconnue. Pur.
-    nonisolated static func doitLireLaListe(_ seule: FenetreSous) -> Bool {
-        seule.acceptee || seule == .inconnue
+    /// Suite pure de `decrire` : `fenetre`, la description de la fenêtre `numero` ; `lireListe` (fenêtres
+    /// affichées de l'avant vers l'arrière, bornes des écrans) n'est appelée que si elle est nécessaire.
+    nonisolated static func decrire(
+        _ numero: Int,
+        description fenetre: FenetreVisible?,
+        en point: CGPoint,
+        nous: (pid: pid_t, fenetres: Set<Int>),
+        lireListe: () -> (fenetres: [FenetreVisible], ecrans: [CGRect])
+    ) -> FenetreSous {
+        let seule = numero > 0 ? decrireDescription(fenetre) ?? .autre("fenêtre \(numero) sans description") : .inconnue
+        // Mission Control montre sa bande des bureaux en haut de l'écran, sous la barre : un appui hors de la barre
+        // n'est jamais avalé. Sa détection lit toute la liste des fenêtres (jusqu'à 30 ms) : seulement si l'appui
+        // serait avalé, si la fenêtre est inconnue (aucun numéro, ou le curseur d'un enregistrement de l'écran),
+        // ou si c'est une fenêtre de Mission Control (la barre est peut-être devant elle).
+        guard doitLireLaListe(seule, fenetre: fenetre) else { return seule }
+        let (liste, ecrans) = lireListe()
+        return decrireSous(seule: seule, en: point, parmi: liste, ecrans: ecrans, nous: nous)
+    }
+
+    /// La liste des fenêtres est lue pour un appui qui serait avalé, quand la fenêtre est inconnue, ou quand
+    /// c'est une fenêtre de Mission Control (`fenetre`, sa description). Pur.
+    nonisolated static func doitLireLaListe(_ seule: FenetreSous, fenetre: FenetreVisible?) -> Bool {
+        seule.acceptee || seule == .inconnue || fenetre?.deMissionControl == true
     }
 
     /// Suite de `decrire` une fois la liste lue (de l'avant vers l'arrière) ; `nous` : notre processus et
@@ -79,7 +95,10 @@ final class PortCGEventTap: PortInterception, @unchecked Sendable {
         nous: (pid: pid_t, fenetres: Set<Int>)
     ) -> FenetreSous {
         if missionControlActif(liste, ecrans: ecrans) {
-            return .autre("Mission Control")
+            // La barre reste devant Mission Control (couche plus haute) : un appui sur elle lui revient, comme
+            // ailleurs ; ailleurs, c'est la bande des bureaux de Mission Control.
+            let devant = fenetreAuPoint(point, parmi: liste, notrePid: nous.pid, nos: nous.fenetres)
+            return devant == .notre ? .notreDevantMissionControl : .autre("Mission Control")
         }
         guard seule == .inconnue else { return seule }
         // Constaté : à y = 0 (et avec des clics simulés), macOS ne donne aucune
@@ -87,18 +106,17 @@ final class PortCGEventTap: PortInterception, @unchecked Sendable {
         return fenetreAuPoint(point, parmi: liste, notrePid: nous.pid, nos: nous.fenetres)
     }
 
-    /// Ce qu'est la fenêtre `numero` d'après sa seule description (rapide).
-    private static func decrireSeule(_ numero: Int) -> FenetreSous {
-        let sansDescription = FenetreSous.autre("fenêtre \(numero) sans description")
-        guard let id = CGWindowID(exactly: numero) else { return sansDescription }
+    /// Description de la seule fenêtre `numero` (rapide) ; `nil` sans description.
+    private static func descriptionSeule(_ numero: Int) -> FenetreVisible? {
+        guard let id = CGWindowID(exactly: numero) else { return nil }
         let pointeurs = [UnsafeRawPointer(bitPattern: UInt(id))]
         let tableau = pointeurs.withUnsafeBufferPointer { tampon in
             CFArrayCreate(nil, UnsafeMutablePointer(mutating: tampon.baseAddress), 1, nil)
         }
         guard let tableau, let infos = CGWindowListCreateDescriptionFromArray(tableau) as? [[String: Any]] else {
-            return sansDescription
+            return nil
         }
-        return decrireDescription(infos.compactMap(FenetreVisible.init).first) ?? sansDescription
+        return infos.compactMap(FenetreVisible.init).first
     }
 
     /// Ce qu'est une fenêtre d'après sa description ; `nil` sans description. Le curseur que le Window
@@ -238,6 +256,12 @@ struct FenetreVisible: Equatable {
     /// jamais les clics : la fenêtre sous lui compte.
     var estCurseur: Bool {
         couche == Self.coucheCurseur && proprietaire == "Window Server"
+    }
+
+    /// Une fenêtre de Mission Control : de WindowManager en couche 19 (macOS 27), du Dock en couche 18 ou 20
+    /// (jusqu'à macOS 26 ; la couche 20 est aussi celle de la barre du Dock).
+    var deMissionControl: Bool {
+        (proprietaire == "WindowManager" && couche == 19) || (proprietaire == "Dock" && (couche == 18 || couche == 20))
     }
 
     /// Pour le diagnostic.

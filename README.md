@@ -59,12 +59,16 @@ Control, which you have to open. It is especially handy with the Dock hidden.
 
 **Organize**
 
-- Drag a window by its title bar onto a pill to carry it to that desktop.
+- Drag a window by its title bar onto a pill to carry it to that desktop. Or drop its icon, a group or
+  a selection onto another desktop's pill to send the windows there while you stay where you are; a
+  right-click offers “Move To” as well (macOS 26.4 or later).
 - Drag an icon onto the trash and hold until its ring fills to close its window, or onto “Duplicate”
   to open a new one.
 - Drop an icon onto another to group their windows, like folders on iOS: one click brings the whole
   group to the front. Groups can be renamed and colored.
 - Create a desktop with the “+” that appears on hover, close one with a right-click on its pill.
+- Reorder desktops: ⌘-drag a pill, or right-click it › “Move Desktop Left” or “Move Desktop Right”
+  (macOS 26.4 or later). Selected pills move together, and can be dragged by their number without ⌘.
 - ⌘-click and ⇧-click to select several windows or desktops and act on them at once.
 
 **Fits your setup**
@@ -133,16 +137,18 @@ are in `~/Library/Preferences/io.github.enozzz.topdock.plist` and its reports in
 
 ## Known limitations
 
-- **Creating and closing desktops** goes through Mission Control, which opens for a moment. If it
-  doesn't respond as expected on a version of macOS, these actions are grayed out (**Try Again** in
-  Settings › Desktops).
-- **Moving a window to another desktop** works by dragging the window itself, by its title bar, onto a
-  pill. It needs the “Move left a Space” and “Move right a Space” shortcuts (Control-Left Arrow and
-  Control-Right Arrow, on by default) in System Settings › Keyboard › Keyboard Shortcuts… › Mission
-  Control. Dropping an icon on a pill doesn't move anything: macOS offers no reliable way, on every
-  version, for an app to move another app's windows between desktops without turning off System
-  Integrity Protection.
-- **The order of desktops** can't be changed from the bar, for the same reason: use Mission Control.
+- **Creating and closing desktops** happens directly when macOS allows it (recent versions), without
+  opening Mission Control. Otherwise, or if macOS refuses, it goes through Mission Control, which opens
+  for a moment; if Mission Control doesn't respond as expected on a version of macOS, these actions are
+  grayed out (**Try Again** in Settings › Desktops).
+- **Moving a window to another desktop** by dropping its icon on a pill, or with “Move To”, needs macOS
+  26.4 or later, which lets an app do it without turning off System Integrity Protection; on earlier
+  versions, the icon stays in its pill. Dragging the window itself, by its title bar, onto a pill works
+  everywhere. It needs the “Move left a Space” and “Move right a Space” shortcuts (Control-Left Arrow
+  and Control-Right Arrow, on by default) in System Settings › Keyboard › Keyboard Shortcuts… › Mission
+  Control.
+- **Reordering desktops** from the bar needs macOS 26.4 or later; on earlier versions, or if macOS
+  refuses, use Mission Control.
 - Previews of a desktop that isn't shown display the last known image, marked with a clock.
 - A window closed while minimized or in full screen stays in its group until Top Dock is relaunched.
 - **MacBooks with a notch**: the bar goes to one side of the notch, but this has only been tried with a
@@ -191,6 +197,8 @@ Top Dock is free software under the [MIT license](LICENSE).
 - Instant desktop switching uses the C library of
   [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher) by jurplel, under the MIT
   license ([Vendor/ISS](Vendor/ISS)).
+- Sending a window to another desktop is adapted from [WhichSpace](https://github.com/gechr/WhichSpace)
+  by George Christou, under the MIT license.
 - Update support comes from [Sparkle](https://sparkle-project.org), under the MIT license; it stays
   inactive until signed releases are available.
 

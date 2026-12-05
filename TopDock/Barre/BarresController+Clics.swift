@@ -173,7 +173,7 @@ extension BarresController {
             .filter { barres[$0]?.visible == true && barres[$0]?.panel.vue.enGlissement == true }
             .map { "Animation (barre) \($0) : glissement en cours" }
         lignes.append(ligneDisposition())
-        lignes += [ligneDeplacement()].compactMap(\.self)
+        lignes += [ligneDeplacement(), ligneRangement()].compactMap(\.self)
         lignes.append("Mode performance : \(reglages.modePerformance ? "actif" : "coupé")")
         lignes += lignesRattachement()
         lignes += lignesPlace() + lignesEcrans() + lignesZones() + lignesFondu() + lignesPosition()
@@ -182,6 +182,7 @@ extension BarresController {
         lignes += lignesRangee()
         lignes.append("Curseur en arrière-plan : \(curseurArrierePlan ? "autorisé" : "REFUSÉ")")
         lignes += [dependances.basculeEmportee?.ligneDiagnostic, operationsBureaux.ligneDiagnostic].compactMap(\.self)
+        lignes += [ligneEnvoi].compactMap(\.self)
         lignes += lignesGlissement()
         lignes.append(ligneSelection())
         lignes += lignesCadresSelection()

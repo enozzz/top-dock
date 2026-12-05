@@ -98,6 +98,12 @@ extension BarresController {
     /// pastille). Bureau en miniature (réglage) : la pastille suffit, le logo passe sa fenêtre devant.
     func survolerLogo(identifiant: String, index: Int?, fenetre id: CGWindowID?) {
         guard let apercus, !tirageEnCours else { return }
+        // Mission Control montre déjà chaque bureau et ses fenêtres ; la pastille tenue sous les aperçus changerait le
+        // cadre de la barre (`BarresController+MissionControl`).
+        guard !survolSousMissionControl else {
+            apercus.survoler(nil, loupe: false)
+            return
+        }
         let courant = pastilleCourante(identifiant, index)
         // L'étagère n'a pas d'aperçus : ses icônes sont des apps sans fenêtre.
         if let index, let contenu = barres[identifiant]?.contenus[safe: index],

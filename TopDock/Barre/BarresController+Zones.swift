@@ -383,6 +383,12 @@ extension BarresController {
             }
             return
         }
+        // Mission Control cache la barre de menus : rien à y dégager, et la fenêtre de la barre, coupée, y bondirait
+        // (`BarresController+MissionControl`). La souris qui sort de la zone puis y revient réessaie.
+        guard !dependances.fenetres.missionControlAffiche() else {
+            noter(.survol, "zone \(zone.cote.rawValue) de \(zone.ecran) gardée : Mission Control affiché")
+            return
+        }
         etatZones.degagees[zone.ecran] = zone.cote
         noter(.survol, "zone \(zone.cote.rawValue) de \(zone.ecran) dégagée")
         rafraichir()

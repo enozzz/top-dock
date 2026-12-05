@@ -126,6 +126,7 @@ extension BarresController {
     /// s'élargit vers la droite et les suivantes s'écartent).
     func revelerGardeesPastille(identifiant: String, index: Int) {
         guard [reglages.gardeesCourant, reglages.gardeesAutres].contains(.auSurvolPastille),
+              !survolSousMissionControl,
               var barre = barres[identifiant], barre.visible, let ancien = barre.contenus[safe: index],
               !ancien.horsRangee, let disposition = barre.disposition,
               disposition.pastilles.count == barre.contenus.count,

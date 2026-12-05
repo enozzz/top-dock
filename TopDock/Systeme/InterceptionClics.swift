@@ -87,6 +87,9 @@ struct ZonesClic: Sendable, Equatable {
 enum FenetreSous: Sendable, Equatable {
     /// La fenêtre d'une barre visible.
     case notre
+    /// La fenêtre d'une barre visible, devant Mission Control ouvert (diagnostic : macOS donne alors une fenêtre de
+    /// Mission Control, ou aucune, sous la souris).
+    case notreDevantMissionControl
     /// La barre de menus de macOS : le clic tout en haut de l'écran peut lui revenir et non à la barre.
     case barreDeMenus
     /// Aucune fenêtre trouvée : macOS n'a donné aucun numéro (constaté à y = 0 et
@@ -99,7 +102,7 @@ enum FenetreSous: Sendable, Equatable {
     /// Un appui sur cette fenêtre peut être avalé.
     var acceptee: Bool {
         switch self {
-        case .barreDeMenus, .notre: true
+        case .barreDeMenus, .notre, .notreDevantMissionControl: true
         case .autre, .inconnue: false
         }
     }
@@ -107,6 +110,7 @@ enum FenetreSous: Sendable, Equatable {
     var description: String {
         switch self {
         case .notre: "notre barre"
+        case .notreDevantMissionControl: "notre barre, devant Mission Control"
         case .barreDeMenus: "barre de menus"
         case .inconnue: "inconnue"
         case let .autre(texte): "autre : \(texte)"
@@ -161,6 +165,8 @@ struct FiltreClics: Sendable {
     }
 
     private var avales: Set<BoutonClic> = []
+    /// Vrai dès qu'un glissement de l'appui avalé en cours a été avalé : l'appui est alors bien arrivé à la barre.
+    private var glissementAvale = false
     private(set) var dernierAppui: AppuiVu?
 
     /// Le bord haut compte : la souris collée en haut de l'écran est exactement à `minY`.
@@ -187,16 +193,32 @@ struct FiltreClics: Sendable {
             // Un appui laissé passer oublie un relâchement manqué (interception coupée entre-temps).
             if avale {
                 avales.insert(bouton)
+                glissementAvale = false
             } else {
                 avales.remove(bouton)
             }
             return avale
         case let .relache(bouton):
-            return avales.remove(bouton) != nil
+            let avale = avales.remove(bouton) != nil
+            if avales.isEmpty {
+                glissementAvale = false
+            }
+            return avale
         case .glisse:
             // Glissement d'un appui avalé : avalé aussi (aucune app ne voit un glissement sans appui).
-            return avales.contains(.gauche)
+            let avale = avales.contains(.gauche)
+            glissementAvale = glissementAvale || avale
+            return avale
         }
+    }
+
+    /// Interception coupée par macOS (délai dépassé) avant tout glissement : l'appui en cours a pu passer quand même
+    /// à la fenêtre dessous ; ses glissements et son relâchement passent aussi, pour qu'elle ne garde pas un appui
+    /// sans fin (le filet du geste voit le relâchement côté barre). Coupée en plein glissement, l'appui était déjà
+    /// à la barre : la fenêtre dessous ne l'a jamais vu, et le relâchement reste avalé pour finir le geste.
+    mutating func oublierAvales() {
+        guard !glissementAvale else { return }
+        avales.removeAll()
     }
 }
 
@@ -241,6 +263,17 @@ final class EtatInterception: @unchecked Sendable {
         verrou.withLock { filtre.dernierAppui }
     }
 
+    /// macOS a coupé l'interception : elle est relancée aussitôt ; coupée pour un délai dépassé, elle oublie les
+    /// appuis avalés (`FiltreClics.oublierAvales`). Faux pour tout autre événement.
+    private func relancerSiCoupee(_ type: CGEventType) -> Bool {
+        guard type == .tapDisabledByTimeout || type == .tapDisabledByUserInput else { return false }
+        if type == .tapDisabledByTimeout {
+            verrou.withLock { filtre.oublierAvales() }
+        }
+        port?.activer()
+        return true
+    }
+
     /// Vrai si l'événement est avalé. Une coupure par macOS relance aussitôt l'interception.
     /// `controle` : touche Ctrl enfoncée (Ctrl + clic vaut clic droit). `modificateurs` : ⌘ et ⇧ à
     /// l'appui gauche, rendus avec lui (un ⌘ + clic sur une pastille est avalé comme les autres : il
@@ -254,8 +287,7 @@ final class EtatInterception: @unchecked Sendable {
         modificateurs: ModificateursClic = [],
         option: Bool = false
     ) -> Bool {
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            port?.activer()
+        if relancerSiCoupee(type) {
             return false
         }
         guard let evenement = EvenementClic(type) else { return false }

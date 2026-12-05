@@ -46,7 +46,7 @@ extension BarresController {
         let menu = NSMenu()
         menu.autoenablesItems = false
         if fenetre == nil {
-            ajouterActionsBureaux(menu)
+            ajouterActionsBureaux(menu, identifiant: identifiant)
         } else {
             ajouterActionsFenetres(menu, identifiant: identifiant)
         }
@@ -69,8 +69,13 @@ extension BarresController {
         let choisies = fenetresSelectionnees
         let raison: String? = dependances.depot == nil ? MenusContextuels.sansAccessibilite
             : operationExclusive ? Self.autreOperation : nil
-        // « Grouper N fenêtres », séparateur, « Fermer N fenêtres », séparateur, « Tout désélectionner ».
+        // « Grouper N fenêtres », « Déplacer N fenêtres vers ▸ », séparateur, « Fermer N fenêtres »,
+        // séparateur, « Tout désélectionner ».
         ajouterGrouper(menu, choisies: choisies, identifiant: identifiant)
+        let titre = Self.texteDeplacerFenetresVers(choisies.count)
+        if let deplacer = elementDeplacerVers(choisies.map(\.id), titre: titre, ecran: identifiant, selection: true) {
+            menu.addItem(deplacer)
+        }
         if !menu.items.isEmpty {
             menu.addItem(.separator())
         }
@@ -82,8 +87,9 @@ extension BarresController {
         ajouterToutDeselectionner(menu)
     }
 
-    private func ajouterActionsBureaux(_ menu: NSMenu) {
+    private func ajouterActionsBureaux(_ menu: NSMenu, identifiant: String) {
         let choisis = selection.contenu.bureaux
+        ajouterDeplacerBureaux(menu, identifiant: identifiant)
         let titre = String(localized: "Fermer \(choisis.count) bureaux")
         let fermer = selection.menu.ajouter(menu, titre) { [weak self] in
             self?.fermerBureauxSelection(choisis)
@@ -92,6 +98,27 @@ extension BarresController {
         fermer.isEnabled = refus == nil
         fermer.toolTip = refus
         ajouterToutDeselectionner(menu)
+    }
+
+    /// « Déplacer N bureaux à gauche » et « … à droite », puis un séparateur : les pastilles sélectionnées de
+    /// l'écran (au moins deux, pas toutes) d'une place, grisés au bout de la rangée et pendant une opération, ou si
+    /// elles ne se suivent pas (l'infobulle le dit, et le geste qui les réunit s'il est possible). Absents sans
+    /// pont. Le nombre dit lesquels : ceux de cet écran, même si la sélection en compte sur un autre.
+    private func ajouterDeplacerBureaux(_ menu: NSMenu, identifiant: String) {
+        let cotes = rangementBlocOffert(ecran: identifiant)
+        let disperses = cotes == nil && operationsBureaux.rangementPossible && blocDisperse(ecran: identifiant)
+        guard cotes != nil || disperses else { return }
+        let nombre = pastillesSelectionnees(ecran: identifiant).count
+        for cote in [CoteRangement.gauche, .droite] {
+            let element = selection.menu.ajouter(menu, Self.texteDeplacerBureaux(nombre, vers: cote)) { [weak self] in
+                self?.rangerSelection(identifiant: identifiant, vers: cote)
+            }
+            let possible = cote == .gauche ? cotes?.gauche : cotes?.droite
+            element.isEnabled = possible == true && !operationExclusive
+            element.toolTip = disperses ? Self.aideBureauxDisperses(geste: depotDisponible)
+                : operationExclusive ? Self.autreOperation : nil
+        }
+        menu.addItem(.separator())
     }
 
     /// « Tout désélectionner », avec ⎋ affiché : Échap fait la même chose sur la barre.

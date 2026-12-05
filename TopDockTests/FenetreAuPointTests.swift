@@ -63,7 +63,7 @@ final class FenetreAuPointTests: XCTestCase {
     private func pendantUneCapture(_ liste: [FenetreVisible]) -> FenetreSous {
         let seule = PortCGEventTap.decrireDescription(curseur) ?? .autre("?")
         // Le curseur décrit seul ne suffit pas : la liste est lue pour voir dessous.
-        guard PortCGEventTap.doitLireLaListe(seule) else { return seule }
+        guard PortCGEventTap.doitLireLaListe(seule, fenetre: curseur) else { return seule }
         return PortCGEventTap.decrireSous(
             seule: seule,
             en: point,

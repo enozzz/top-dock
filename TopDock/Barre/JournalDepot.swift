@@ -32,12 +32,15 @@ struct JournalDepot: Equatable {
         }
     }
 
-    /// Le rangement part : sa fin sera notée.
-    mutating func lancer() {
+    /// Le rangement (ou un envoi vers un autre bureau) part : sa fin sera notée.
+    mutating func lancer(
+        _ etape: String = "rangement lancé",
+        horsDepot: String = "rangement lancé hors d'un dépôt (menu de la sélection)"
+    ) {
         if ouvert {
-            noter("rangement lancé")
+            noter(etape)
         } else {
-            commencer("rangement lancé hors d'un dépôt (menu de la sélection)")
+            commencer(horsDepot)
             ouvert = false
         }
         finAttendue = true

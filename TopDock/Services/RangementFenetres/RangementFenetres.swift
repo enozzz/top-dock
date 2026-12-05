@@ -14,9 +14,8 @@ struct BilanRangement: Equatable, Sendable {
     }
 }
 
-/// Fermer des fenêtres depuis la barre, sur leur bureau. Une fenêtre ne change pas de bureau par la
-/// barre : aucune API ne déplace la fenêtre d'une autre app vers un autre bureau sans désactiver SIP, et
-/// imiter la saisie de sa barre de titre s'est montré trop irrégulier.
+/// Fermer des fenêtres depuis la barre, sur leur bureau (l'accessibilité ne voit que celles du bureau
+/// affiché). L'envoi d'une fenêtre sur un autre bureau passe ailleurs (`DeplacementFenetres`).
 @MainActor
 protocol ServiceRangementFenetres: AnyObject {
     /// Un rangement est en cours.

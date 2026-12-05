@@ -16,6 +16,11 @@ final class MenusContextuels: NSObject {
     var nouveauBureau: (() -> Void)?
     /// « Fermer le bureau » : l'identifiant du bureau, jamais un rang (les pastilles ont pu changer).
     var fermerBureau: ((UInt64) -> Void)?
+    /// « Déplacer à gauche » et « Déplacer à droite » : l'identifiant du bureau et le côté.
+    var rangerBureau: ((UInt64, CoteRangement) -> Void)?
+    /// « Déplacer vers ▸ » pour le logo de cette fenêtre (les fenêtres qu'il représente) ; `nil` : pas
+    /// proposé (macOS ne le permet pas).
+    var deplacerVers: ((Fenetre) -> NSMenuItem?)?
     /// Menus des apps, pour « Nouvelle fenêtre » (sans eux, l'élément n'est pas proposé).
     var menusApps: MenusApps?
     /// Heure courante (remplacée dans les tests), pour le cache des menus des apps.
@@ -70,6 +75,18 @@ final class MenusContextuels: NSObject {
         }
         let missionControl = String(localized: "Ouvrir Mission Control", comment: "Button or menu item")
         ajouter(menu, missionControl) { [actions] in actions.ouvrirMissionControl() }
+        if let cotes = offre?.rangement {
+            menu.addItem(.separator())
+            let bureau = contenu.bureau
+            let occupe = offre?.occupe == true
+            for (cote, possible) in [(CoteRangement.gauche, cotes.gauche), (.droite, cotes.droite)] {
+                let titre = cote == .gauche ? BarresController.texteDeplacerAGauche
+                    : BarresController.texteDeplacerADroite
+                let element = ajouter(menu, titre) { [weak self] in self?.rangerBureau?(bureau, cote) }
+                element.isEnabled = possible && !occupe
+                element.toolTip = occupe ? BarresController.autreOperation : nil
+            }
+        }
         if let offre {
             menu.addItem(.separator())
             let bureau = contenu.bureau
@@ -93,8 +110,9 @@ final class MenusContextuels: NSObject {
         )
     }
 
-    /// Menu de l'app : afficher la fenêtre, nouvelle fenêtre, fermer la fenêtre, masquer l'app, quitter
-    /// l'app. Top Dock ne force rien : une app qui refuse de fermer affiche sa propre demande.
+    /// Menu de l'app : afficher la fenêtre, nouvelle fenêtre, la déplacer vers un autre bureau, fermer la
+    /// fenêtre, masquer l'app, quitter l'app. Top Dock ne force rien : une app qui refuse de fermer affiche sa propre
+    /// demande.
     /// « Nouvelle fenêtre » est lu hors du fil principal dès l'ouverture du menu (grisé en attendant),
     /// puis prend le vrai titre de l'élément trouvé quand ce n'est pas une fenêtre (« Nouvelle note ») ;
     /// grisé si l'app n'a ni élément de menu pour cela ni ⌘N. Les fenêtres secondaires rattachées au
@@ -116,6 +134,9 @@ final class MenusContextuels: NSObject {
                 nouvelleFenetre?(fenetre, moyen)
             }
             lireNouvelleFenetre(fenetre, dans: menusApps, element: element)
+        }
+        if let deplacer = deplacerVers?(fenetre) {
+            menu.addItem(deplacer)
         }
         ajouter(menu, String(localized: "Fermer la fenêtre", comment: "Menu")) { [weak self] in
             self?.actions.fermer(fenetre)
@@ -245,6 +266,8 @@ struct OffreBureaux: Equatable {
     var indisponible = false
     /// Une autre opération est en cours (rangement, bureau créé ou fermé) : grisés le temps qu'elle finisse.
     var occupe = false
+    /// « Déplacer à gauche » et « Déplacer à droite » (pont seulement) ; `nil` : pas proposés.
+    var rangement: CotesRangement?
 
     static let infobulleIndisponible = String(
         localized: "Indisponible sur cette version de macOS ; utilisez Mission Control",

@@ -69,15 +69,15 @@ final class BarresSelectionAccessibiliteTests: BancSelection {
     func testRepere_plusEpaisAvecAugmenterLeContraste() throws {
         let mt = try monterSelection()
         try cliquer(pastille(mt, "A", 1), .commande)
-        let standard = try XCTUnwrap(try vue(mt).repere(bureau: 2)?.borderWidth)
+        let standard = try XCTUnwrap(try vue(mt).contour(bureau: 2)?.style?.epaisseur)
         mt.apparence.couleurs = Couleurs.palette(
             sombre: true,
             accessibilite: AccessibiliteAffichage(transparenceReduite: true, contrasteAugmente: true)
         )
         mt.barres.colorer()
-        let contraste = try XCTUnwrap(try vue(mt).repere(bureau: 2)?.borderWidth)
+        let contraste = try XCTUnwrap(try vue(mt).contour(bureau: 2)?.style?.epaisseur)
         XCTAssertGreaterThan(contraste, standard)
-        XCTAssertNotNil(try vue(mt).repere(bureau: 2)?.backgroundColor, "fond teinté")
+        XCTAssertNotNil(try vue(mt).contour(bureau: 2)?.style?.remplissage, "fond teinté")
     }
 
     func testRepereDUnLogo_suitSonCadre_sansAllerDansLeFantome() throws {

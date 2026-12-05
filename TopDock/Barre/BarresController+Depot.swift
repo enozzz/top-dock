@@ -3,7 +3,8 @@ import AppKit
 // MARK: - Dépôt
 
 extension BarresController {
-    /// Dépôt du logo au relâchement, d'après la cible sous le centre du fantôme (borné à sa pastille).
+    /// Dépôt du logo au relâchement, d'après la cible sous le centre du fantôme (borné à sa pastille, sauf
+    /// sur la pastille d'un autre bureau).
     func deposer(_ prise: PriseGeste, en point: CGPoint) {
         // Un logo pas encore armé (pas d'arrêt au-dessus de lui) n'est pas une cible.
         let cible = cibleAuRelachement(prise, en: point)
@@ -25,6 +26,10 @@ extension BarresController {
         }
         if cible == .cible(.poubelle) {
             jeter(prise, fenetre: fenetre, ecran: ecran, index: index, bureau: bureau)
+            return
+        }
+        if case let .bureau(barre, vise) = cible {
+            deposerSurBureau(prise, fenetre: fenetre, vers: (barre, vise))
             return
         }
         // Ordre personnalisé : lâché à une nouvelle place, il y reste (le rafraîchissement l'y pose).
@@ -70,7 +75,7 @@ extension BarresController {
                 }
                 self.ajouterAuGroupe(entrantes, groupe: id)
             }
-        case .aucune, .cible(.poubelle):
+        case .aucune, .bureau, .cible(.poubelle):
             return {}
         }
     }
@@ -155,7 +160,7 @@ extension BarresController {
 
     /// Fin du geste au dépôt : le fantôme part (`animer`) ; l'objet pris reste caché (il disparaît),
     /// puis revient à la fin de la fermeture s'il est encore là.
-    private func terminerDepot(_ prise: PriseGeste, animer: (FantomeGeste) -> Void) {
+    func terminerDepot(_ prise: PriseGeste, animer: (FantomeGeste) -> Void) {
         geste.prisePrecedente = prise
         if let fantome = geste.fantome {
             animer(fantome)

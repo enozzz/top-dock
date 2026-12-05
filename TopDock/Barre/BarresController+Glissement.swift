@@ -235,10 +235,12 @@ extension BarresController {
     /// Loupe permise : réglage actif, aucune fenêtre glissée sur les barres, aucun logo tenu par un geste
     /// (sinon, un mouvement reçu pendant le geste rouvrait la loupe, les logos
     /// grossissaient et s'écartaient sous le fantôme alors que les zones visées restaient au repos ;
-    /// « aucun logo survolé » avec le fantôme sur le logo) et aucune barre emmenée.
+    /// « aucun logo survolé » avec le fantôme sur le logo), aucune barre emmenée et aucune pastille qui se
+    /// range.
     func loupeAutorisee(_ identifiant: String) -> Bool {
         reglages(de: identifiant).loupe && !glissementFenetreEnCours() && geste.prise == nil
-            && geste.deplacement == nil
+            && geste.deplacement == nil && geste.rangement == nil && !geste.decideur.rangePastille
+            && !survolSousMissionControl
     }
 
     /// Pastille de la loupe reprise après un geste (celle du bureau affiché).

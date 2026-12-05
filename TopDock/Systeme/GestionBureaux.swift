@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Échec de la création ou de la fermeture d'un bureau.
+/// Échec de la création, de la fermeture ou du rangement d'un bureau.
 enum ErreurBureaux: Error, Equatable, Sendable {
     case sansAccessibilite
     /// Mission Control n'a pas montré son arbre d'accessibilité.
@@ -26,6 +26,8 @@ enum ErreurBureaux: Error, Equatable, Sendable {
     case bureauAffiche
     /// Mission Control a répondu, mais les bureaux de l'écran n'ont pas changé.
     case pasDeChangement
+    /// Le pont de SkyLight n'a rien changé à temps, sans Mission Control en secours.
+    case pontSansEffet
     /// Opération interrompue (barres masquées) : rien n'est signalé.
     case annulee
 
@@ -41,6 +43,8 @@ enum ErreurBureaux: Error, Equatable, Sendable {
         case .boutonIntrouvable, .bureauIntrouvable, .ecranIntrouvable, .missionControlMuet, .pasDeChangement,
              .refus:
             String(localized: "Mission Control n'a pas répondu. Réessayez.")
+        case .pontSansEffet:
+            String(localized: "macOS n'a pas répondu. Réessayez.", comment: "Bubble: a desktop operation had no effect")
         case .dernierBureau:
             String(localized: "Le dernier bureau d'un écran ne peut pas être fermé.")
         case .pleinEcran:
@@ -66,12 +70,13 @@ enum ErreurBureaux: Error, Equatable, Sendable {
     }
 }
 
-/// Création et fermeture des bureaux. Sans désactiver SIP, seul Mission Control sait le faire :
-/// il est piloté par l'accessibilité, comme `hs.spaces.addSpaceToScreen` et `hs.spaces.removeSpace`
-/// de Hammerspoon.
+/// Création et fermeture des bureaux : par le pont de SkyLight quand macOS le permet (`GestionParPont`),
+/// sinon par Mission Control, piloté par l'accessibilité, comme `hs.spaces.addSpaceToScreen` et
+/// `hs.spaces.removeSpace` de Hammerspoon (`GestionMissionControl`).
 @MainActor
 protocol GestionBureaux: AnyObject {
-    /// Autorisation Accessibilité accordée (sans elle, rien n'est possible).
+    /// Créer et fermer est permis : Accessibilité accordée (Mission Control en a besoin, et changer de bureau
+    /// avant ou après l'opération aussi).
     var autorise: Bool { get }
     /// Ce que l'on sait de la voie : constaté à la première tentative, puis gardé (pour cette version de
     /// macOS quand elle est indisponible).
@@ -86,8 +91,32 @@ protocol GestionBureaux: AnyObject {
     /// Ferme le bureau au rang `rang` parmi les `nombre` bureaux de l'écran (plein écran compris, dans
     /// l'ordre de Mission Control). Mission Control doit en montrer exactement `nombre` : sinon rien
     /// n'est fermé (le rang ne désignerait peut-être pas le bon). macOS déplace ses fenêtres sur un
-    /// bureau voisin.
+    /// bureau voisin (Mission Control) ou sur le bureau affiché de l'écran (pont).
     func fermer(rang: Int, nombre: Int, ecran: String) async throws(ErreurBureaux)
+    /// Ligne de `--diagnostic` sur la voie prise par les opérations, s'il y a plus d'une voie.
+    var ligneVoie: String? { get }
+    /// Les fenêtres d'un bureau fermé iront sur le bureau affiché de son écran (pont), et non sur son voisin
+    /// (Mission Control).
+    var fenetresVersBureauAffiche: Bool { get }
+    /// Les bureaux peuvent être rangés maintenant : seul le pont le fait, sans secours.
+    var rangementPossible: Bool { get }
+    /// Le pont savait ranger sur ce macOS, mais il est coupé pour la session (macOS a refusé ses demandes).
+    var rangementCoupe: Bool { get }
+    /// Met le bureau au rang `rang` (à partir de 0) parmi tous les bureaux de l'écran `ecran`, plein écran
+    /// compris, dans l'ordre que lit SkyLight. Le bureau affiché ne change pas.
+    func ranger(_ bureau: UInt64, rang: Int, ecran: String) async throws(ErreurBureaux)
+    /// Un rangement compté en échec (ordre pas vu à temps) est arrivé ensuite : le pont a bien répondu.
+    func noterRangementTardif()
+}
+
+extension GestionBureaux {
+    var ligneVoie: String? {
+        nil
+    }
+
+    var fenetresVersBureauAffiche: Bool {
+        false
+    }
 }
 
 /// Écran visé dans Mission Control.

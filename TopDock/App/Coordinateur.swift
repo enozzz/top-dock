@@ -113,13 +113,7 @@ final class Coordinateur {
             ecrans: ecrans,
             fenetres: fenetres,
             actions: actions,
-            focaliseur: Focaliseur(
-                espaces: espaces,
-                fenetres: fenetres,
-                actions: actions,
-                accessibilite: adaptateurs.accessibilite,
-                monPid: ProcessInfo.processInfo.processIdentifier
-            ),
+            focaliseur: adaptateurs.focaliseur,
             interception: adaptateurs.interception,
             captures: adaptateurs.captures,
             glissements: adaptateurs.glissements,
@@ -128,6 +122,7 @@ final class Coordinateur {
             menusApps: adaptateurs.menusApps,
             depot: .systeme(espaces: espaces, bascule: basculeBureau, actions: actions),
             groupes: groupes,
+            deplacement: adaptateurs.deplacement,
             focus: SuiviFocusAX(),
             apps: apps,
             appsOuvertes: AppsOuvertesNSWorkspace(),
@@ -341,8 +336,8 @@ extension Coordinateur {
     /// Lignes de `--diagnostic` de l'app en marche (aussi jointes à un rapport).
     var lignesEtat: [String] {
         let clavier = "Clavier : \(miseEnPage.clavierAilleurs ? "sur un autre Mac" : "sur ce Mac")"
-        return barres.lignesDiagnostic() + miseEnPage.lignesSonde + lignesFocus
-            + [suiviBarreMenus.ligneDiagnostic, clavier]
+        return barres.lignesDiagnostic() + [adaptateurs.gestionBureaux?.ligneVoie].compactMap(\.self)
+            + miseEnPage.lignesSonde + lignesFocus + [suiviBarreMenus.ligneDiagnostic, clavier]
     }
 
     /// Écrans en veille : plus aucun filet ni service jusqu'au réveil (installé une seule fois).

@@ -21,6 +21,11 @@ final class AccessibiliteBarre {
     var selectionne: (UInt64, CGWindowID?) -> Bool = { _, _ in false }
     /// Actions « Sélectionner » (vrai) et « Désélectionner » (faux) : (bureau, fenêtre, choisir).
     var basculerSelection: ((UInt64, CGWindowID?, Bool) -> Bool)?
+    /// « Déplacer à gauche » et « Déplacer à droite » possibles pour un bureau : la pastille seule, puis le bloc
+    /// sélectionné dont elle fait partie (`CotesRangement.bloc`) ; vide : rien (pont absent ou écarté).
+    var rangement: (UInt64) -> [CotesRangement] = { _ in [] }
+    /// Range un bureau, ou son bloc sélectionné (vrai), d'une place vers un côté ; vrai si le rangement est lancé.
+    var ranger: ((UInt64, CoteRangement, Bool) -> Bool)?
     /// Nom du groupe d'une fenêtre (« dans le groupe X »), `nil` hors d'un groupe.
     var groupe: (CGWindowID) -> String? = { _ in nil }
     /// Actions « Mettre le groupe au premier plan » et « Dissoudre le groupe » : (fenêtre, action).

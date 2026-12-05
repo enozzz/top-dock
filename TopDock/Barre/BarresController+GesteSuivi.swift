@@ -88,6 +88,7 @@ extension BarresController {
     /// où la disposition reste figée).
     func fermerCibles() {
         annulerAttenteLogo()
+        viserPastille(.aucune)
         // Groupe éclairé et halo éteints même si les cibles ne se sont pas ouvertes (pas de disposition).
         for barre in barres.values {
             barre.panel.vue.eteindreReperesGeste()
@@ -120,7 +121,10 @@ extension BarresController {
     /// Logos de la pastille redisposés pendant le geste (une fenêtre fermée) : la géométrie est relue, la
     /// cible et son délai repartent de zéro.
     func actualiserGeometrieGeste(ecran identifiant: String) {
-        guard let prise = geste.prise, prise.ecran == identifiant, let fenetre = prise.fenetre else { return }
+        guard let prise = geste.prise, prise.ecran == identifiant, let fenetre = prise.fenetre else {
+            actualiserZonesBureaux(ecran: identifiant)
+            return
+        }
         geste.geometrie = geometrieGeste(prise, fenetre: fenetre)
         annulerAttenteLogo()
         if geste.cible.receveur {
@@ -162,10 +166,14 @@ extension BarresController {
         return ids.contains(fenetre.id) ? ids : [fenetre.id]
     }
 
-    /// Centre du fantôme pour une souris en `point` : la souris, bornée au cadre de la pastille d'origine.
+    /// Centre du fantôme pour une souris en `point` : la souris, bornée au cadre de la pastille d'origine ;
+    /// au-dessus de la pastille d'un autre bureau (où l'envoyer), la souris elle-même.
     func pointFantome(_ point: CGPoint) -> CGPoint {
-        guard let pastille = geste.geometrie?.pastille else { return point }
-        return ChoixCible.borner(point, dans: pastille)
+        guard let geometrie = geste.geometrie else { return point }
+        if bureauVise(point, geometrie: geometrie) != nil {
+            return point
+        }
+        return ChoixCible.borner(point, dans: geometrie.pastille)
     }
 
     func suivreGeste(_ point: CGPoint) {
@@ -192,6 +200,14 @@ extension BarresController {
                 chargerCible(nil, point: point, geometrie: nil)
             }
             return .aucune
+        }
+        if let zone = bureauVise(point, geometrie: geometrie) {
+            // La pastille d'un autre bureau : cible aussitôt (seul le relâchement envoie), et rien ne charge.
+            annulerAttenteLogo()
+            if armer {
+                chargerCible(nil, point: point, geometrie: geometrie)
+            }
+            return .bureau(barre: zone.barre, bureau: zone.bureau)
         }
         let brute = ChoixCible.cible(en: pointFantome(point), geometrie: geometrie)
         if case let .cible(genre) = brute, genre.demandeMaintien {
@@ -254,7 +270,7 @@ extension BarresController {
             switch receveur {
             case let .groupe(_, nom): geste.annoncer(Self.texteEntrer(nom))
             case let .logo(id): geste.annoncer(etiquetteGrouper(avec: id, prise: prise))
-            case .aucune, .cible: break
+            case .aucune, .bureau, .cible: break
             }
         }
     }
@@ -285,7 +301,8 @@ extension BarresController {
         geste.option = option
         let nombre = fenetresPrises(fenetre, ecran: ecran, index: index).count
         geste.fantome?.montrerNombre(nombre > 1 ? nombre : nil)
-        if geste.cible == .cible(.poubelle) {
+        // L'étiquette dit combien de fenêtres partent : sur la poubelle ou sur la pastille d'un autre bureau.
+        if geste.cible == .cible(.poubelle) || geste.cible.bureauVise != nil {
             montrer(geste.cible, prise: prise)
         }
     }
@@ -295,6 +312,7 @@ extension BarresController {
     func montrer(_ cible: CibleDepot, prise: PriseGeste) {
         let vue = barres[prise.ecran]?.panel.vue
         let bureau = prise.bureau
+        viserPastille(cible)
         switch cible {
         case let .cible(genre):
             vue?.allumerCible(genre, bureau: bureau)
@@ -313,6 +331,13 @@ extension BarresController {
             vue?.mettreEnEvidence(logo: nil, bureau: bureau)
             vue?.eclairerGroupe(id, bureau: bureau)
             geste.fantome?.montrerEtiquette(Self.texteEntrer(nom), estompe: false)
+        case let .bureau(_, vise):
+            vue?.allumerCible(nil, bureau: bureau)
+            vue?.mettreEnEvidence(logo: nil, bureau: bureau)
+            vue?.eclairerGroupe(nil, bureau: bureau)
+            let texte = etiquetteEnvoi(prise, vers: vise)
+            geste.fantome?.montrerEtiquette(texte, estompe: false)
+            geste.annoncer(texte)
         case .aucune:
             vue?.allumerCible(nil, bureau: bureau)
             vue?.mettreEnEvidence(logo: nil, bureau: bureau)

@@ -72,11 +72,12 @@ extension BarresController {
         etendre(identifiant: identifiant, ancre: index)
     }
 
-    /// Entrée sur la pastille `index`, bureau d'un autre écran : en « clic seulement », rien.
+    /// Entrée sur la pastille `index`, bureau d'un autre écran : en « clic seulement », ou sous Mission Control,
+    /// rien.
     private func entrerAutreEcran(identifiant: String, index: Int, differee: Bool) {
         guard let barre = barres[identifiant], let contenu = barre.contenus[safe: index],
               let ecran = contenu.ecranAutre, reglages(de: identifiant).survol == .basculeInstantanee,
-              entreePermise(barre, bureau: contenu.bureau)
+              !survolSousMissionControl, entreePermise(barre, bureau: contenu.bureau)
         else {
             oublierPastilleSurvolee()
             return

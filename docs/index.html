@@ -39,9 +39,10 @@
         "One pill per Space (virtual desktop) on each display, with an icon for each window",
         "Switch Spaces instantly on hover, without the sliding animation",
         "Previews of an app's windows, optionally those on other Spaces, and Spaces in miniature",
-        "Move a window to another Space by dragging it onto a pill",
+        "Move a window to another Space by dragging it, or its icon (macOS 26.4 or later), onto a pill",
         "Close, duplicate and group windows from the bar",
-        "Create and close Spaces from the menu bar, through Mission Control, which opens for a moment",
+        "Create and close Spaces from the menu bar, directly when macOS allows it, otherwise through Mission Control, which opens for a moment",
+        "Reorder Spaces by ⌘-dragging their pills or from their menu (macOS 26.4 or later)",
         "Auto-hide, many settings per display and performance mode",
         "Works with System Integrity Protection (SIP) turned on",
         "VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast",
@@ -97,7 +98,7 @@
         {
           "@type": "Question",
           "name": "Does Top Dock need System Integrity Protection (SIP) turned off?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No, Top Dock works with SIP turned on. That's also why dropping an icon on a pill doesn't move its window: drag the window itself, by its title bar, onto the pill." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No, Top Dock works with SIP turned on. To move a window to another Space, drop its icon onto that Space's pill (macOS 26.4 or later), or drag the window itself, by its title bar, onto the pill." }
         },
         {
           "@type": "Question",
@@ -117,7 +118,7 @@
         {
           "@type": "Question",
           "name": "Can Top Dock create, close or reorder Spaces?",
-          "acceptedAnswer": { "@type": "Answer", "text": "It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, through Mission Control, which opens for a moment. The order of Spaces can't be changed from the bar: use Mission Control." }
+          "acceptedAnswer": { "@type": "Answer", "text": "It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, directly when macOS allows it, otherwise through Mission Control, which opens for a moment. To reorder Spaces, ⌘-drag a pill, or right-click it › “Move Desktop Left” or “Move Desktop Right” (macOS 26.4 or later; before, or if macOS refuses, use Mission Control)." }
         }
       ]
     }
@@ -275,13 +276,13 @@
       </div>
       <div class="carte">
         <h3 data-l="en">Close, duplicate, move</h3><h3 data-l="fr">Fermer, dupliquer, déplacer</h3>
-        <p data-l="en">Drag an icon onto the trash and hold until its ring fills to close its window, or onto “Duplicate” for a new one. Drag a real window onto a pill to carry it to that desktop.</p>
-        <p data-l="fr">Glissez un logo sur la poubelle et maintenez-le jusqu'à ce que son anneau se remplisse pour fermer sa fenêtre, ou sur « Dupliquer » pour en ouvrir une. Glissez une vraie fenêtre sur une pastille pour l'emporter sur ce bureau.</p>
+        <p data-l="en">Drag an icon onto the trash and hold until its ring fills to close its window, or onto “Duplicate” for a new one. Drag a real window onto a pill, or drop its icon there (macOS 26.4 or later), to carry it to that desktop.</p>
+        <p data-l="fr">Glissez un logo sur la poubelle et maintenez-le jusqu'à ce que son anneau se remplisse pour fermer sa fenêtre, ou sur « Dupliquer » pour en ouvrir une. Glissez une vraie fenêtre sur une pastille, ou lâchez-y son logo (macOS 26.4 ou plus), pour l'emporter sur ce bureau.</p>
       </div>
       <div class="carte">
-        <h3 data-l="en">Create and close desktops</h3><h3 data-l="fr">Créer et fermer des bureaux</h3>
-        <p data-l="en">A “+” appears when you hover the bar; right-click a pill to close its desktop. ⌘-click to select several windows or desktops at once.</p>
-        <p data-l="fr">Un « + » apparaît au survol de la barre ; clic droit sur une pastille pour fermer son bureau. ⌘ + clic pour en choisir plusieurs d'un coup.</p>
+        <h3 data-l="en">Create, close and reorder desktops</h3><h3 data-l="fr">Créer, fermer et ranger les bureaux</h3>
+        <p data-l="en">A “+” appears when you hover the bar; right-click a pill to close its desktop, ⌘-drag it to reorder it (macOS 26.4 or later). ⌘-click to select several windows or desktops at once.</p>
+        <p data-l="fr">Un « + » apparaît au survol de la barre ; clic droit sur une pastille pour fermer son bureau, ⌘ + glisser pour le ranger (macOS 26.4 ou plus). ⌘ + clic pour en choisir plusieurs d'un coup.</p>
       </div>
     </div>
     <ul class="points">
@@ -353,8 +354,8 @@ make install</code></pre>
 
     <h3 data-l="en">Does Top Dock need System Integrity Protection (SIP) turned off?</h3>
     <h3 data-l="fr">Faut-il désactiver la protection de l'intégrité du système (SIP) ?</h3>
-    <p data-l="en">No, Top Dock works with SIP turned on. That's also why dropping an icon on a pill doesn't move its window: drag the window itself, by its title bar, onto the pill.</p>
-    <p data-l="fr">Non, Top Dock fonctionne avec la SIP activée. C'est aussi pour cela que lâcher un logo sur une pastille ne déplace pas sa fenêtre : glissez la fenêtre elle-même, par sa barre de titre, sur la pastille.</p>
+    <p data-l="en">No, Top Dock works with SIP turned on. To move a window to another Space, drop its icon onto that Space's pill (macOS 26.4 or later), or drag the window itself, by its title bar, onto the pill.</p>
+    <p data-l="fr">Non, Top Dock fonctionne avec la SIP activée. Pour changer une fenêtre de bureau, lâchez son logo sur la pastille de ce bureau (macOS 26.4 ou plus), ou glissez la fenêtre elle-même, par sa barre de titre, sur la pastille.</p>
 
     <h3 data-l="en">Is Top Dock free? Does it collect data?</h3>
     <h3 data-l="fr">Top Dock est-il gratuit ? Collecte-t-il des données ?</h3>
@@ -373,8 +374,8 @@ make install</code></pre>
 
     <h3 data-l="en">Can Top Dock create, close or reorder Spaces?</h3>
     <h3 data-l="fr">Top Dock peut-il créer, fermer ou réordonner les bureaux ?</h3>
-    <p data-l="en">It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, through Mission Control, which opens for a moment. The order of Spaces can't be changed from the bar: use Mission Control.</p>
-    <p data-l="fr">Il crée un bureau avec le « + » qui apparaît au survol de la barre, et en ferme un d'un clic droit sur sa pastille, en passant par Mission Control, qui s'ouvre un instant. L'ordre des bureaux ne se change pas depuis la barre : utilisez Mission Control.</p>
+    <p data-l="en">It creates a Space with the “+” that appears when you hover the bar, and closes one with a right-click on its pill, directly when macOS allows it, otherwise through Mission Control, which opens for a moment. To reorder Spaces, ⌘-drag a pill, or right-click it › “Move Desktop Left” or “Move Desktop Right” (macOS 26.4 or later; before, or if macOS refuses, use Mission Control).</p>
+    <p data-l="fr">Il crée un bureau avec le « + » qui apparaît au survol de la barre, et en ferme un d'un clic droit sur sa pastille, directement quand macOS le permet, sinon en passant par Mission Control, qui s'ouvre un instant. Pour ranger les bureaux, ⌘ + glisser une pastille, ou clic droit › « Déplacer le bureau à gauche » ou « … à droite » (macOS 26.4 ou plus ; avant, ou si macOS refuse, utilisez Mission Control).</p>
   </section>
 
   <footer>

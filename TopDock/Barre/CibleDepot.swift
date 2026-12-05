@@ -23,8 +23,8 @@ enum GenreCible: String, Equatable, CaseIterable, Sendable {
     }
 }
 
-/// Où un objet glissé serait déposé. Le logo ne sort jamais de sa pastille (une fenêtre ne change pas de
-/// bureau par la barre : aucune API sans désactiver SIP) ; ses cibles sont dans la pastille même.
+/// Où un objet glissé serait déposé. Le logo reste dans sa pastille, où sont ses cibles, sauf au-dessus de
+/// la pastille d'un autre bureau, où il va (sa fenêtre y sera envoyée).
 enum CibleDepot: Equatable {
     /// Nulle part : relâché ici, le logo revient à sa place.
     case aucune
@@ -35,12 +35,24 @@ enum CibleDepot: Equatable {
     /// Un groupe de la pastille, visé n'importe où sur son fond commun (logos et espaces entre eux) :
     /// l'objet y entre (`nom` : celui du groupe au début du geste, pour l'étiquette et le diagnostic).
     case groupe(UUID, nom: String)
+    /// La pastille d'un autre bureau, dans la barre `barre` (une pastille d'un autre écran comprise) : les
+    /// fenêtres prises y sont envoyées, sans changer le bureau affiché.
+    case bureau(barre: String, bureau: UInt64)
+
+    /// Le bureau visé par la pastille d'un autre bureau, `nil` pour toute autre cible.
+    var bureauVise: UInt64? {
+        if case let .bureau(_, bureau) = self {
+            bureau
+        } else {
+            nil
+        }
+    }
 
     /// Un logo ou un groupe : il ne devient cible qu'après un arrêt au-dessus de lui (`arretSurLogo`).
     var receveur: Bool {
         switch self {
         case .groupe, .logo: true
-        case .aucune, .cible: false
+        case .aucune, .bureau, .cible: false
         }
     }
 }
@@ -77,10 +89,82 @@ struct GeometrieGeste: Equatable {
     let logos: [ZoneLogo]
     /// Groupes de la pastille où l'objet peut entrer (ni le sien, ni un groupe plein).
     var groupes: [ZoneGroupe] = []
+    /// Pastilles des autres bureaux où envoyer ce qui est pris, dans toutes les barres (vide si l'envoi
+    /// n'est pas possible).
+    var bureaux: [ZoneBureau] = []
+
+    /// La pastille d'un autre bureau : sa zone va du haut de l'écran à un peu sous la pastille, sur sa
+    /// largeur (pas l'écart avec ses voisines).
+    struct ZoneBureau: Equatable {
+        let barre: String
+        let bureau: UInt64
+        let zone: CGRect
+    }
+
+    /// La pastille d'un autre bureau sous la souris (point non borné), hors de la pastille d'origine.
+    func bureau(sous point: CGPoint) -> ZoneBureau? {
+        guard !pastille.contains(point) else { return nil }
+        return bureaux.first { $0.zone.minX <= point.x && point.x < $0.zone.maxX && $0.zone.minY <= point.y
+            && point.y <= $0.zone.maxY
+        }
+    }
 }
 
 /// Choix de la cible d'un dépôt. Logique pure.
 enum ChoixCible {
+    /// Sous la pastille d'un autre bureau, jusqu'où sa zone descend (comme les receveurs).
+    static let toleranceSousBureau: CGFloat = 10
+    /// Une pastille voisine de celle d'origine n'est visée qu'à cette distance de son bord : un logo poussé
+    /// au bout de sa pastille, ou une souris qui la dépasse un peu, ne l'envoie pas ailleurs. Du côté d'une
+    /// cible à maintien (poubelle, dupliquer), toute la tolérance de la cible au-delà du bord lui reste.
+    static let ecartBureauVoisin: CGFloat = 8
+
+    /// Retrait des pastilles voisines de chaque côté de la pastille d'origine : la tolérance d'une cible à
+    /// maintien (`tolerance`) du côté où elle touche le bord, `ecartBureauVoisin` sinon.
+    static func ecartsVoisines(
+        _ cibles: [GeometrieGeste.ZoneCible],
+        pastille: CGRect,
+        tolerance: CGFloat
+    ) -> (gauche: CGFloat, droite: CGFloat) {
+        let maintien = cibles.filter(\.genre.demandeMaintien)
+        let gauche = maintien.contains { $0.zone.lowerBound <= pastille.minX + 0.5 }
+        let droite = maintien.contains { $0.zone.upperBound >= pastille.maxX - 0.5 }
+        return (
+            max(ecartBureauVoisin, gauche ? tolerance : 0),
+            max(ecartBureauVoisin, droite ? tolerance : 0)
+        )
+    }
+
+    /// Zone d'une pastille d'un autre bureau de la même barre que la pastille d'origine (`origine`) : son
+    /// côté tourné vers elle commence à l'écart voulu (`ecarts`) de son bord.
+    static func zoneVoisine(
+        _ zone: CGRect,
+        origine: CGRect,
+        ecarts: (gauche: CGFloat, droite: CGFloat)
+    ) -> CGRect {
+        var zone = zone
+        if zone.minX >= origine.maxX {
+            let debut = max(zone.minX, origine.maxX + ecarts.droite)
+            zone = CGRect(x: debut, y: zone.minY, width: max(0, zone.maxX - debut), height: zone.height)
+        } else if zone.maxX <= origine.minX {
+            let fin = min(zone.maxX, origine.minX - ecarts.gauche)
+            zone = CGRect(x: zone.minX, y: zone.minY, width: max(0, fin - zone.minX), height: zone.height)
+        }
+        return zone
+    }
+
+    /// Zone d'une pastille d'un autre bureau (coordonnées du haut) : sa largeur, du haut de l'écran
+    /// (`hautEcran`) à `toleranceSousBureau` sous elle.
+    static func zoneBureau(_ pastille: CGRect, hautEcran: CGFloat) -> CGRect {
+        let haut = min(hautEcran, pastille.minY)
+        return CGRect(
+            x: pastille.minX,
+            y: haut,
+            width: pastille.width,
+            height: pastille.maxY + toleranceSousBureau - haut
+        )
+    }
+
     /// Le point borné au cadre : le centre du fantôme suit la souris sans sortir de la pastille, collé
     /// aux bords quand elle en sort.
     static func borner(_ point: CGPoint, dans cadre: CGRect) -> CGPoint {

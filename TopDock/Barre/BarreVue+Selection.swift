@@ -5,8 +5,8 @@ import AppKit
 /// Repères des éléments sélectionnés : un cadre neutre partagé par chaque série d'éléments contigus
 /// (`StyleCadreSelection`), et un petit tremblement (`Tremblement`) qui les distingue d'un groupe et de
 /// la fenêtre au premier plan ; les logos choisis sont à pleine opacité, même sur un bureau non affiché.
-/// Les cadres sont posés sans animation et absents des copies du fantôme ; plus marqués avec
-/// « Augmenter le contraste ».
+/// Les cadres apparaissent et disparaissent sans animation (celui des pastilles glisse ensuite avec leurs formes,
+/// `CalquesContour`) et sont absents des copies du fantôme ; plus marqués avec « Augmenter le contraste ».
 extension BarreVue {
     static let nomRepere = "selection"
 
@@ -23,14 +23,28 @@ extension BarreVue {
                 calques.trembler(fenetres, actif: tremble)
                 calques.mettreEnAvant(fenetres)
             }
-            poserCadresBureaux(StyleCadreSelection.suites(ordre, choisis: bureaux), style: style)
+            poserCadresBureaux(suitesBureaux(bureaux), style: style)
             tremblerPastilles(bureaux, actif: tremble)
         }
     }
 
+    /// Séries de pastilles choisies qui se suivent ; le bloc emmené avec ⌘ (`blocRange`) en est une seule, ses
+    /// pastilles serrées ou non.
+    func suitesBureaux(_ bureaux: Set<UInt64>) -> [[UInt64]] {
+        // Dans l'ordre de la barre, de gauche à droite : après un rangement en partie, celui de l'ordre lu.
+        let bloc = ordre.filter { blocRange.contains($0) && bureaux.contains($0) }
+        let autres = StyleCadreSelection.suites(ordre, choisis: bureaux.subtracting(bloc))
+        return bloc.isEmpty ? autres : autres + [bloc]
+    }
+
     /// Cadre qui englobe la pastille d'un bureau, ou un logo (tests).
     func repere(bureau: UInt64) -> CALayer? {
-        cadresBureaux.values.first { $0.bureaux.contains(bureau) }?.calque
+        contour(bureau: bureau)?.calque
+    }
+
+    /// Contour de la série où est la pastille d'un bureau (tests).
+    func contour(bureau: UInt64) -> CalquesContour? {
+        cadresBureaux.values.first { $0.bureaux.contains(bureau) }?.contour
     }
 
     func repere(logo id: CGWindowID, bureau: UInt64) -> CALayer? {
@@ -100,6 +114,28 @@ extension BarreVue {
         }
         return [action]
     }
+
+    /// Actions VoiceOver « Déplacer à gauche » et « Déplacer à droite » d'une pastille, puis « Déplacer N bureaux … »
+    /// pour une pastille d'un bloc sélectionné, seulement celles qui sont possibles (pas au bout de la rangée).
+    func actionsRangement(bureau: UInt64) -> [NSAccessibilityCustomAction] {
+        guard accessibilite.ranger != nil else { return [] }
+        return accessibilite.rangement(bureau).flatMap { cotes in
+            let offerts = (cotes.gauche ? [CoteRangement.gauche] : []) + (cotes.droite ? [.droite] : [])
+            let bloc = cotes.bloc > 1
+            return offerts.map { cote in
+                let nom = if bloc {
+                    BarresController.texteDeplacerBureaux(cotes.bloc, vers: cote)
+                } else {
+                    cote == .gauche ? BarresController.texteDeplacerAGauche : BarresController.texteDeplacerADroite
+                }
+                return NSAccessibilityCustomAction(name: nom) { [weak self] in
+                    MainActor.assumeIsolated {
+                        self?.accessibilite.ranger?(bureau, cote, bloc) ?? false
+                    }
+                }
+            }
+        }
+    }
 }
 
 // Les actions (non `Sendable`) sortent de `assumeIsolated` par une variable, comme le test de cible
@@ -110,7 +146,9 @@ extension ElementPastille {
         let (vue, bureau) = (vue, bureau)
         nonisolated(unsafe) var actions: [NSAccessibilityCustomAction]?
         MainActor.assumeIsolated {
-            actions = vue?.actionsSelection(bureau: bureau, fenetre: nil)
+            actions = vue.map { vue in
+                vue.actionsSelection(bureau: bureau, fenetre: nil) + vue.actionsRangement(bureau: bureau)
+            }
         }
         return actions
     }

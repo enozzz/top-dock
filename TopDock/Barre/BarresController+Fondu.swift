@@ -176,7 +176,11 @@ extension BarresController {
             return
         }
         let tiree = etatZones.tirage.map { $0.commence && $0.ecran == identifiant } ?? false
-        let doitEtreLevee = survol?.ecran == identifiant || tiree || gesteEnCours || selectionFigee
+        // Sous Mission Control, le survol seul ne lève pas le fondu : la fenêtre garde son cadre
+        // (`BarresController+MissionControl`). Un geste, une sélection ou un tirage le lèvent toujours (cibles,
+        // cadres et bords dans la partie effacée).
+        let survolee = survol?.ecran == identifiant && !survolSousMissionControl
+        let doitEtreLevee = survolee || tiree || gesteEnCours || selectionFigee
             || glissementFenetre.decideur.enCours || barreDefilee == identifiant
         switch (doitEtreLevee, etatZones.phasesFondu[identifiant]) {
         case (true, nil), (true, .retour):

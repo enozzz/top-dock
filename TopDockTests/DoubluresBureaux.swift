@@ -32,6 +32,12 @@ final class GestionBureauxFactice: GestionBureaux {
         let ecran: String
     }
 
+    struct Rangement: Equatable {
+        let bureau: UInt64
+        let rang: Int
+        let ecran: String
+    }
+
     var autorise = true
     /// Voie, suivie comme `GestionMissionControl` : réussite → disponible ; `.indisponible` depuis une
     /// voie inconnue → indisponible (depuis une voie disponible : `.missionControlMuet`) ; indisponible,
@@ -42,6 +48,11 @@ final class GestionBureauxFactice: GestionBureaux {
     /// Demandes qui ont ouvert Mission Control.
     var creations: [String] = []
     var fermetures: [Fermeture] = []
+    /// Rangements demandés (pont seulement : `rangementPossible`).
+    var rangements: [Rangement] = []
+    var rangementPossible = false
+    var rangementCoupe = false
+    var fenetresVersBureauAffiche = false
     /// Erreur renvoyée à la prochaine demande.
     var erreur: ErreurBureaux?
     /// Bureaux changés par les demandes (`nil` : macOS ne change rien).
@@ -51,6 +62,8 @@ final class GestionBureauxFactice: GestionBureaux {
     var pendantCreation: (@MainActor () async -> Void)?
     /// Attente pendant la fermeture (Mission Control ouvert), pilotée par le test.
     var pendantFermeture: (@MainActor () async -> Void)?
+    /// Attente pendant un rangement, pilotée par le test.
+    var pendantRangement: (@MainActor () async -> Void)?
 
     func reessayer() {
         reessais += 1
@@ -74,6 +87,16 @@ final class GestionBureauxFactice: GestionBureaux {
         if let espaces, let bureau = espaces.lire().pour(ecran)?.tous[rang] {
             espaces.retirerBureau(bureau.id, ecran: ecran)
         }
+    }
+
+    func ranger(_ bureau: UInt64, rang: Int, ecran: String) async throws(ErreurBureaux) {
+        guard rangementPossible else { throw .pontSansEffet }
+        rangements.append(Rangement(bureau: bureau, rang: rang, ecran: ecran))
+        await pendantRangement?()
+        if let erreur {
+            throw erreur
+        }
+        espaces?.rangerBureau(bureau, rang: rang, ecran: ecran)
     }
 
     private func verifier() throws(ErreurBureaux) {

@@ -127,7 +127,7 @@ extension BarresController {
     /// une pause qui repart à chaque pastille : une souris qui longe le haut de l'écran traverse la barre sans le
     /// faire clignoter.
     func suivreAjout(identifiant: String, index: Int) {
-        guard survol?.ecran == identifiant, let barre = barres[identifiant],
+        guard survol?.ecran == identifiant, !survolSousMissionControl, let barre = barres[identifiant],
               let contenu = barre.contenus[safe: index]
         else {
             return

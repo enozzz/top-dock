@@ -41,7 +41,8 @@ final class Montage {
         apps: DonneesApps? = nil,
         appsOuvertes: AppsOuvertes? = nil,
         sourisZones: SourisMouvements? = nil,
-        sourisLoupe: SourisMouvements? = nil
+        sourisLoupe: SourisMouvements? = nil,
+        deplacement: DeplacementFenetres? = nil
     ) {
         self.interception = interception
         self.glissements = glissements
@@ -83,6 +84,7 @@ final class Montage {
         dependances.appsOuvertes = appsOuvertes
         dependances.sourisZones = sourisZones
         dependances.sourisLoupe = sourisLoupe
+        dependances.deplacement = deplacement
         barres = BarresController(dependances: dependances)
         // Jamais la vraie souris : l'état HID dit le bouton relevé, comme pour des événements imités.
         barres.geste.boutonEnfonceHID = { false }

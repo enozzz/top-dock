@@ -89,22 +89,41 @@ extension BarresController {
         }
         menus.nouveauBureau = { [weak self] in self?.creerBureau(identifiant: identifiant) }
         menus.fermerBureau = { [weak self] bureau in self?.fermerBureau(identifiant: identifiant, bureau: bureau) }
+        menus.rangerBureau = { [weak self] bureau, cote in
+            self?.rangerBureau(identifiant: identifiant, bureau: bureau, vers: cote)
+        }
     }
 
     func offreBureaux(_ bureau: UInt64, ecran: String) -> OffreBureaux {
         let operations = operationsBureaux
-        let numerotes = dependances.espaces.lire().pour(ecran)?.numerotes.map(\.id) ?? []
-        // Après la fermeture, le voisin de gauche garde son numéro ; le premier bureau fermé, ses
-        // fenêtres vont sur le suivant, qui devient le bureau 1.
-        let destination = numerotes.firstIndex(of: bureau).map { max($0, 1) }
         return OffreBureaux(
             autorise: operations.autorise,
             limiteAtteinte: operations.limiteAtteinte(ecran: ecran),
             peutFermer: operations.peutFermer(bureau, ecran: ecran),
-            destination: destination,
+            destination: destinationFermeture(bureau, ecran: ecran),
             indisponible: operations.indisponible,
-            occupe: operationExclusive
+            occupe: operationExclusive,
+            rangement: rangementOffert(bureau, ecran: ecran)
         )
+    }
+
+    /// Numéro, après la fermeture, du bureau où iront les fenêtres du bureau fermé. Par le pont : le bureau
+    /// affiché de l'écran (celui du départ d'un survol), où `fermerBureau` revient avant de fermer (le plus
+    /// proche s'il faut l'éviter) ; par Mission Control : son voisin de gauche (le suivant pour le premier). Une
+    /// app en plein écran affichée : la fermeture passe par Mission Control.
+    func destinationFermeture(_ bureau: UInt64, ecran: String) -> Int? {
+        guard let bureaux = dependances.espaces.lire().pour(ecran) else { return nil }
+        let numerotes = bureaux.numerotes.map(\.id)
+        guard let ferme = numerotes.firstIndex(of: bureau) else { return nil }
+        guard operationsBureaux.fenetresVersBureauAffiche else { return max(ferme, 1) }
+        let affiche = survol?.ecran == ecran ? survol?.origine : bureauAffiche(ecran, actif: bureaux.actif)
+        guard let refuge = SelectionBarre.refuge(depuis: affiche ?? bureaux.actif, parmi: numerotes, eviter: [bureau]),
+              let rang = numerotes.firstIndex(of: refuge)
+        else {
+            return max(ferme, 1)
+        }
+        // Les bureaux après le bureau fermé perdent un numéro.
+        return rang < ferme ? rang + 1 : rang
     }
 
     // MARK: - Créer, fermer

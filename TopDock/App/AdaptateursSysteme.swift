@@ -24,7 +24,8 @@ struct AdaptateursSysteme {
     var captures: CapturesFenetres?
     /// Écoute des glissements de fenêtres sur les barres (démarrée et arrêtée avec elles).
     var glissements: GlissementsFenetres?
-    /// Création et fermeture des bureaux (Mission Control) et menus des apps (« Nouvelle fenêtre »).
+    /// Création et fermeture des bureaux (pont de SkyLight, Mission Control en secours) et menus des apps
+    /// (« Nouvelle fenêtre »).
     var gestionBureaux: GestionBureaux?
     var menusApps: MenusApps?
     /// Où les groupes de fenêtres sont gardés (sans elle, ils ne survivent pas à un relancement).
@@ -35,18 +36,35 @@ struct AdaptateursSysteme {
     var raccourcisGlobaux: RaccourcisGlobaux?
     /// Barre de menus masquée automatiquement (`SuiviBarreMenus`).
     var barreMenus: BarreMenusSysteme?
+    /// Envoi de fenêtres sur un autre bureau (dépôt sur une autre pastille, « Déplacer vers »).
+    var deplacement: DeplacementFenetres?
     /// Arguments du lancement (`--mesurer-plus`).
     var arguments: [String] = CommandLine.arguments
     /// Journal d'activité, partagé avec les actions (premier plan des fenêtres de Top Dock).
     var activite = JournalActivite()
 
+    /// Ce qui met une fenêtre devant après un clic sur une pastille ou un logo.
+    var focaliseur: Focaliseur {
+        Focaliseur(
+            espaces: espaces,
+            fenetres: fenetres,
+            actions: actions,
+            accessibilite: accessibilite,
+            monPid: ProcessInfo.processInfo.processIdentifier
+        )
+    }
+
     static func systeme() -> AdaptateursSysteme {
         let activite = JournalActivite()
-        // Étapes et durées du pilotage de Mission Control (création et fermeture des bureaux), pour les rapports.
-        let gestionBureaux = GestionMissionControl()
-        gestionBureaux.pilote.journal = { activite.noter(.operation, $0) }
+        let espaces = EspacesSkyLight()
+        // Étapes et durées de la création et de la fermeture des bureaux (pont, pilotage de Mission Control),
+        // pour les rapports.
+        let missionControl = GestionMissionControl()
+        missionControl.pilote.journal = { activite.noter(.operation, $0) }
+        let gestionBureaux = GestionParPont(pont: PontBureauxSkyLight(), espaces: espaces, secours: missionControl)
+        gestionBureaux.journal = { activite.noter(.operation, $0) }
         var adaptateurs = AdaptateursSysteme(
-            espaces: EspacesSkyLight(),
+            espaces: espaces,
             fenetres: FenetresCGWindowList(),
             ecrans: EcransAppKit(),
             accessibilite: AccessibiliteAX(),
@@ -76,7 +94,8 @@ struct AdaptateursSysteme {
             memoireGroupes: MemoireGroupesReglages(),
             misesAJour: MisesAJourSparkle(),
             raccourcisGlobaux: RaccourcisCarbon(),
-            barreMenus: BarreMenusServeur()
+            barreMenus: BarreMenusServeur(),
+            deplacement: DeplacementParPont.systeme(espaces: espaces)
         )
         adaptateurs.activite = activite
         return adaptateurs

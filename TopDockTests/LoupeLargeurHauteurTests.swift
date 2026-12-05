@@ -153,7 +153,10 @@ extension LoupeSurLaBarreTests {
         voisine.forme.removeAllAnimations()
         vue.arreterLoupe()
         XCTAssertNil(voisine.etendue)
-        XCTAssertNil(voisine.forme.animation(forKey: "cornerRadius"), "aucun ressort du rayon")
+        XCTAssertFalse(
+            voisine.forme.animationKeys()?.contains { $0.contains("cornerRadius") } == true,
+            "aucun ressort du rayon"
+        )
         XCTAssertEqual(voisine.forme.cornerRadius, CalquesPastille.rayon)
     }
 

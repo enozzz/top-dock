@@ -11,6 +11,9 @@ struct EtatGeste {
     /// Barre emmenée par une pastille tenue (`BarresController+Deplacement`), et sa prochaine image.
     var deplacement: DeplacementBarre?
     var imageDeplacement: Task<Void, Never>?
+    /// Pastille prise avec ⌘ pour ranger son bureau (`BarresController+RangementBureaux`), jusqu'à la fin du
+    /// rangement qu'elle a lancé.
+    var rangement: RangementBureauGeste?
     /// Objet déposé, caché jusqu'à la fin du rangement qu'il a lancé.
     var prisePrecedente: PriseGeste?
     /// Point et heure de l'appui retenu.
@@ -24,6 +27,9 @@ struct EtatGeste {
     /// Cibles ouvertes pour le geste, et la barre où elles le sont.
     var demandeCibles: DemandeCibles?
     var ecranCibles: String?
+    /// Pastille d'un autre bureau visée (où envoyer l'objet), agrandie et teintée comme sous une fenêtre
+    /// glissée.
+    var pastilleVisee: (barre: String, bureau: UInt64)?
     /// ⌥ enfoncé au dernier glissement (toutes les fenêtres de l'app).
     var option = false
     /// ⌥ dans les drapeaux du dernier appui ou glissement avalé (`ClicIntercepte.option`).
@@ -55,8 +61,12 @@ struct EtatGeste {
     /// `arretDur` : souris reprise ou arrêt immédiat, sans retour au bureau de départ.
     var arretDemande = false
     var arretDur = false
-    /// Ce que la bulle dit après Échap pendant l'opération.
-    var messageArret = EtatGeste.arretFenetres
+    /// Ce que la bulle dit après Échap pendant l'opération ; `nil` : elle ne s'arrête pas (envoi sur un
+    /// autre bureau, une demi-seconde au plus), Échap n'y fait rien et un appui est refusé.
+    var messageArret: String? = EtatGeste.arretFenetres
+    /// Fenêtres envoyées sur un autre bureau par la barre, que l'index ne sait pas encore arrivées : les
+    /// pastilles les montrent déjà sur leur bureau d'arrivée (`BarresController+Envoi`).
+    var envoyees: [CGWindowID: FenetreEnvoyee] = [:]
     /// Filet d'un relâchement manqué, de l'appui à la fin du geste.
     var filet: Task<Void, Never>?
     /// L'appui ou un glissement reçu depuis le dernier tour du filet : le bouton est tenu, quoi qu'en
@@ -132,9 +142,9 @@ struct EtatGeste {
 // MARK: - Glisser-déposer dans la barre
 
 /// Un appui sur une pastille ou un logo reste un clic tant que la souris n'a pas bougé de 4 pt. Au-delà,
-/// un logo suit la souris (fantôme) sans sortir de sa pastille : une fenêtre ne change pas de bureau par
-/// la barre (aucune API sans désactiver SIP ; glisser la vraie fenêtre sur une pastille,
-/// `GlissementsFenetres`, le fait). Ses cibles s'ouvrent dans la pastille (`CiblesGeste`) : dupliquer à
+/// un logo suit la souris (fantôme) sans sortir de sa pastille, sauf vers la pastille d'un autre bureau :
+/// lâché dessus, il y envoie ses fenêtres sans changer le bureau affiché (`BarresController+Envoi`, là où
+/// macOS le permet). Ses cibles s'ouvrent dans la pastille (`CiblesGeste`) : dupliquer à
 /// gauche, poubelle à droite (⌥ : toutes les fenêtres de l'app sur ce bureau ; un logo de la sélection
 /// ou d'un groupe : toute la sélection ou tout le groupe), cisaille pour un groupe ; un autre logo groupe
 /// les deux fenêtres. Une pastille ne se glisse pas : relâchée sur elle-même, c'est un clic.
@@ -150,14 +160,21 @@ extension BarresController {
     }
 
     /// Un logo est glissé, ou une pastille tenue a bougé (seuil franchi, pas encore relâché), ou la barre
-    /// suit la souris : ni prévisualisation, ni retour au bureau de départ, disposition figée.
+    /// suit la souris, ou une pastille se range (jusqu'à la fin du rangement) : ni prévisualisation, ni retour
+    /// au bureau de départ, disposition figée.
     var gesteEnCours: Bool {
         geste.decideur.enGlissement || geste.decideur.pastilleBougee || geste.decideur.deplaceBarre
+            || geste.decideur.rangePastille || geste.rangement != nil
     }
 
     /// Une opération lancée par la barre (fermeture, duplication) n'est pas finie.
     var operationEnCours: Bool {
         geste.operation != nil
+    }
+
+    /// Une opération qu'un appui ou Échap arrêtent après l'étape en cours (pas un envoi).
+    var operationArretable: Bool {
+        operationEnCours && geste.messageArret != nil
     }
 
     /// L'unique exclusion des opérations : une fermeture ou une duplication lancées par la
@@ -192,7 +209,7 @@ extension BarresController {
             }
         }
         // Avant le réglage : une fermeture lancée avant qu'on coupe le glisser-déposer s'arrête aussi.
-        if operationEnCours {
+        if operationArretable {
             noterAppui("appui en \(point) pendant un rangement : arrêt demandé")
             geste.arretDemande = true
             dependances.depot?.rangement.arreterApresEtape()
@@ -215,7 +232,14 @@ extension BarresController {
         }
         noterAppui("appui retenu : \(Self.texte(prise)) en \(point)")
         geste.optionEvenement = clic.option
-        geste.decideur.appuyer(prise, en: clic.point, barreMobile: barreDeplacable(prise, clic: clic))
+        let rangeable = pastilleRangeable(prise, clic: clic)
+        geste.decideur.appuyer(
+            prise,
+            en: clic.point,
+            barreMobile: barreDeplacable(prise, clic: clic),
+            rangeable: rangeable,
+            refuse: rangementRefuse(prise, clic: clic, rangeable: rangeable)
+        )
         geste.depart = clic.point
         geste.debut = horloge()
         geste.generation += 1
@@ -243,7 +267,7 @@ extension BarresController {
     /// gauche), sinon il est refusé (son d'alerte) ; aucun menu ne s'ouvre. Faux hors d'une opération.
     func refuserClicDroitPendantOperation() -> Bool {
         guard operationExclusive else { return false }
-        if operationEnCours {
+        if operationArretable {
             geste.journal.commencer("clic droit pendant un rangement : arrêt demandé")
             geste.arretDemande = true
             dependances.depot?.rangement.arreterApresEtape()
@@ -268,22 +292,29 @@ extension BarresController {
             if attendu {
                 geste.journal.noter(texteRelachement(fin, en: clic.point))
             }
-            switch fin {
-            case .rien:
-                break
-            case let .clic(point):
-                cliquerBarre(clicRetenu(point))
-            case let .clicSiSurPlace(prise, depart, point):
-                cliquerPastilleBougee(prise, depart: depart, relache: point)
-            case let .deposer(prise, point):
-                deposer(prise, en: point)
-            case let .poserBarre(prise, depart, point):
-                poserBarre(en: point, prise: prise, depart: depart)
-            }
+            finir(fin)
             // Plus rien à surveiller, sauf la fermeture que le dépôt a lancée ou la sélection.
             if !operationEnCours {
                 arreterSurveillanceSaufSelection()
             }
+        }
+    }
+
+    /// Ce que fait le relâchement d'un appui avalé.
+    private func finir(_ fin: DecideurGeste.Fin) {
+        switch fin {
+        case .rien:
+            break
+        case let .clic(point):
+            cliquerBarre(clicRetenu(point))
+        case let .clicSiSurPlace(prise, depart, point):
+            cliquerPastilleBougee(prise, depart: depart, relache: point)
+        case let .deposer(prise, point):
+            deposer(prise, en: point)
+        case let .poserBarre(prise, depart, point):
+            poserBarre(en: point, prise: prise, depart: depart)
+        case let .poserPastille(_, depart, point):
+            poserRangement(en: point, depart: depart)
         }
     }
 
@@ -304,7 +335,24 @@ extension BarresController {
             commencerDeplacement(prise, depart: depart, point: point)
         case let .suivreBarre(point):
             suivreDeplacement(point)
+        case let .rangerPastille(prise, depart):
+            geste.journal.noter(String(format: "pastille emmenée pour se ranger à %.1f pt", geste.distanceMax))
+            commencerRangement(prise, depart: depart, point: point)
+        case let .refuserRangement(prise):
+            geste.journal.noter(String(format: "pastille emmenée sans pouvoir se ranger à %.1f pt", geste.distanceMax))
+            refuserRangement(prise)
+        case let .suivreRangement(point):
+            suivreRangement(point)
         }
+    }
+
+    /// Échap pendant une opération : une fermeture s'arrête après l'étape en cours ; un envoi vers un autre
+    /// bureau (`messageArret` à nil) va à son terme, sans rien dire.
+    private func demanderArret() {
+        guard let message = geste.messageArret else { return }
+        geste.arretDemande = true
+        dependances.depot?.rangement.arreterApresEtape()
+        annoncerEtMontrer(message, ecran: geste.ecranOperation)
     }
 
     /// Échap ou vrai appui vus par la surveillance du geste.
@@ -312,23 +360,9 @@ extension BarresController {
         switch evenement {
         case .echap:
             if geste.decideur.attendRelachement {
-                let deplacait = geste.decideur.deplaceBarre
-                let glissait = geste.decideur.annuler()
-                geste.journal.noter(glissait ? "Échap : glissement annulé"
-                    : deplacait ? "Échap : déplacement de la barre annulé" : "Échap : appui annulé")
-                if glissait {
-                    defaireGeste(revenir: true)
-                }
-                if deplacait {
-                    abandonnerDeplacement()
-                }
-                if glissait || deplacait {
-                    geste.annoncer(String(localized: "Glisser annulé", comment: "VoiceOver: drag cancelled"))
-                }
+                annulerAppui()
             } else if operationEnCours {
-                geste.arretDemande = true
-                dependances.depot?.rangement.arreterApresEtape()
-                annoncerEtMontrer(geste.messageArret, ecran: geste.ecranOperation)
+                demanderArret()
             } else {
                 _ = echapSelection()
             }
@@ -353,6 +387,29 @@ extension BarresController {
         }
     }
 
+    /// Échap pendant un appui : le glissement, le déplacement de la barre ou le rangement d'une pastille sont
+    /// défaits ; le relâchement ne fera rien.
+    private func annulerAppui() {
+        let deplacait = geste.decideur.deplaceBarre
+        let rangeait = geste.decideur.rangePastille
+        let glissait = geste.decideur.annuler()
+        geste.journal.noter(glissait ? "Échap : glissement annulé"
+            : deplacait ? "Échap : déplacement de la barre annulé"
+            : rangeait ? "Échap : rangement du bureau annulé" : "Échap : appui annulé")
+        if glissait {
+            defaireGeste(revenir: true)
+        }
+        if deplacait {
+            abandonnerDeplacement()
+        }
+        if rangeait {
+            abandonnerRangement("Échap")
+        }
+        if glissait || deplacait || rangeait {
+            geste.annoncer(String(localized: "Glisser annulé", comment: "VoiceOver: drag cancelled"))
+        }
+    }
+
     /// Oublie un appui ou un glissement dont le relâchement ne viendra pas (nouvel appui, plus de zones) ;
     /// `raison` va au journal si un appui attendait son relâchement.
     func oublierGeste(_ raison: String) {
@@ -363,6 +420,10 @@ extension BarresController {
             defaireGeste(revenir: false)
         }
         abandonnerDeplacement()
+        // Posée, la pastille attend la fin du rangement qu'elle a lancé (un appui est alors refusé).
+        if geste.rangement?.pose == false {
+            abandonnerRangement(raison)
+        }
         geste.decideur.oublier()
         finirFilet()
         if !operationEnCours {
@@ -400,79 +461,5 @@ extension BarresController {
             return
         }
         arreterGeste()
-    }
-
-    // MARK: - Surveillance
-
-    /// Échap et les vrais appuis, dès l'appui retenu et jusqu'à la fin de l'opération.
-    func surveiller() {
-        actualiserZonesEchap()
-        guard let echap = dependances.depot?.echap, !echap.active else { return }
-        echap.demarrer { [weak self] in self?.recevoirSurveillance($0) }
-    }
-
-    /// Un relâchement manqué (interception coupée en route) oublie l'appui, sans clic, ou annule le
-    /// glissement, dès qu'on le constate. Le bouton est tenu si NSEvent ou l'état HID le dit enfoncé, ou
-    /// si l'appui ou un glissement est arrivé depuis le tour précédent. Un appui réel avalé n'atteint pas
-    /// NSEvent : seul l'état HID le voit, même souris immobile (pause au-dessus de la pastille visée,
-    /// poubelle visée). Les événements imités n'ont pas d'état
-    /// HID : seuls leurs glissements prouvent la tenue. Le relâchement manqué n'est constaté qu'après
-    /// deux tours de suite sans aucune de ces preuves. Le filet ne tourne que de l'appui à la fin du geste.
-    func surveillerRelachement() {
-        geste.filet?.cancel()
-        let attendre = dependances.attendre
-        let generation = geste.generation
-        geste.filet = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await attendre(EtatGeste.periodeFilet)
-                guard let self, !Task.isCancelled, geste.generation == generation,
-                      geste.decideur.attendRelachement
-                else {
-                    return
-                }
-                guard !tenueConstatee() else {
-                    geste.tenueDementie = 0
-                    continue
-                }
-                geste.tenueDementie += 1
-                guard geste.tenueDementie >= 2 else { continue }
-                geste.filet = nil
-                poserBarreSansRelachement()
-                oublierGeste("bouton relevé selon macOS (\(geste.etatBoutons())), relâchement pas vu")
-                return
-            }
-        }
-    }
-
-    /// Un tour du filet : vrai si quelque chose dit le bouton tenu. La première contradiction de NSEvent
-    /// (par l'état HID ou par des glissements) est notée au journal.
-    private func tenueConstatee() -> Bool {
-        let signe = geste.signeRecu
-        geste.signeRecu = false
-        if geste.boutonEnfonce() {
-            return true
-        }
-        if geste.boutonEnfonceHID() {
-            if !geste.boutonContredit {
-                geste.boutonContredit = true
-                geste.journal
-                    .noter("bouton relevé selon NSEvent mais enfoncé selon HID (\(geste.etatBoutons())) : gardé")
-            }
-            return true
-        }
-        guard signe else { return false }
-        // Seul l'appui vient d'arriver : rien ne contredit encore macOS.
-        if geste.glissementsRecus == 0 {
-            geste.journal.noter("bouton relevé selon macOS (\(geste.etatBoutons())), appui reçu : gardé")
-        } else if !geste.boutonContredit {
-            geste.boutonContredit = true
-            geste.journal.noter("bouton relevé selon macOS (\(geste.etatBoutons())) mais glissements reçus : gardé")
-        }
-        return true
-    }
-
-    func finirFilet() {
-        geste.filet?.cancel()
-        geste.filet = nil
     }
 }

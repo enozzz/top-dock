@@ -127,6 +127,10 @@ extension BarresController {
         {
             vu = designe.bureau
         }
+        // Logo emmené sur la pastille d'un autre bureau : elle répond comme sous une fenêtre glissée.
+        if let visee = geste.pastilleVisee, visee.barre == identifiant {
+            vu = visee.bureau
+        }
         return EtatCouleurs(retenu: retenu, vu: vu, attenuation: attenuation, couleurs: couleurs)
     }
 

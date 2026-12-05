@@ -28,7 +28,9 @@ extension BarresController {
             refuserEntree(barre, identifiant: identifiant, index: index)
             return
         }
-        let bascule = reglages(de: identifiant).survol == .basculeInstantanee
+        // Sous Mission Control, qui montre déjà tous les bureaux, le survol n'en change pas (comme en « clic
+        // seulement »).
+        let bascule = reglages(de: identifiant).survol == .basculeInstantanee && !survolSousMissionControl
         if bascule, !differee, retarderEntree(barre, index: index, visitait: visitait) {
             return
         }
@@ -109,6 +111,7 @@ extension BarresController {
     }
 
     func sortir() {
+        oublierSurvolSousMissionControl()
         // Sélection : la barre revient au repos si la souris a quitté les barres et les aperçus.
         verifierSortieSelection()
         appliquerDispositionDifferee()
@@ -229,6 +232,7 @@ extension BarresController {
         finirVisiteAutreEcranSiPartie()
         fermerLoupesOubliees()
         guard !menuOuvert, !sourisSurBarreOuApercus() else { return }
+        oublierSurvolSousMissionControl()
         verifierSortieSelection()
         // Aperçus orphelins (souris partie sans sortie vue) : fermés.
         fermerApercus()
@@ -417,6 +421,28 @@ extension BarresController {
         }
     }
 
+    /// Actions des menus du clic droit pour la pastille `contenu` de cette barre.
+    private func brancherMenus(identifiant: String, contenu: ContenuPastille) {
+        menus.allerAuBureau = { [weak self] index in self?.cliquer(identifiant: identifiant, index: index) }
+        menus.afficherFenetre = { [weak self] index, fenetre in
+            self?.afficher(fenetre, identifiant: identifiant, index: index)
+        }
+        menus.deplacerVers = { [weak self] fenetre in
+            // Ni l'étagère, ni une icône placée : pas une vraie fenêtre.
+            guard !contenu.etagere, contenu.placees[fenetre.id] == nil else { return nil }
+            let ids = contenu.representees(par: fenetre).map(\.id)
+            guard let self else { return nil }
+            // Un logo groupé : sa seule fenêtre part, et quitte son groupe (le groupe a son propre élément).
+            let titre = ids.count > 1 ? Self.texteDeplacerFenetresVers(ids.count)
+                : etatGroupes.groupe(de: fenetre.id) != nil ? Self.texteDeplacerFenetreVers : Self.texteDeplacerVersMenu
+            return elementDeplacerVers(ids, titre: titre, ecran: identifiant)
+        }
+        menus.apresAction = { [weak self] in
+            self?.apres(.milliseconds(300)) { self?.dependances.index.rafraichir() }
+        }
+        brancherMenusBureaux(identifiant: identifiant)
+    }
+
     /// Clic droit : le menu s'ouvre sans quitter le bureau prévisualisé (ni le filet, ni les
     /// rafraîchissements, ni la sortie de la souris vers le menu ne ramènent au bureau de départ) ;
     /// fermé sans choix, on revient au bureau de départ si la souris a quitté la barre.
@@ -429,14 +455,7 @@ extension BarresController {
         guard let barre = barres[identifiant], index < barre.contenus.count else { return }
         noter(.menu, "menu de la pastille \(index) de \(identifiant)" + (id.map { ", fenêtre \($0)" } ?? ""))
         let contenu = barre.contenus[index]
-        menus.allerAuBureau = { [weak self] index in self?.cliquer(identifiant: identifiant, index: index) }
-        menus.afficherFenetre = { [weak self] index, fenetre in
-            self?.afficher(fenetre, identifiant: identifiant, index: index)
-        }
-        menus.apresAction = { [weak self] in
-            self?.apres(.milliseconds(300)) { self?.dependances.index.rafraichir() }
-        }
-        brancherMenusBureaux(identifiant: identifiant)
+        brancherMenus(identifiant: identifiant, contenu: contenu)
         // Élément sélectionné : les actions groupées, puis ses éléments habituels ; sinon son menu
         // habituel avec « Sélectionner » (la sélection est vidée).
         let avaitSelection = selectionActive

@@ -49,6 +49,48 @@ final class InterceptionGesteTests: XCTestCase {
         XCTAssertTrue(recus.clics.isEmpty)
     }
 
+    /// macOS coupe l'interception (délai dépassé) pendant un appui : l'appui a pu passer à la fenêtre dessous, ses
+    /// glissements et son relâchement passent aussi (elle ne garde pas un appui sans fin).
+    func testInterceptionCoupeeParLeDelai_laSuitePasse() {
+        let recus = Recus()
+        let etat = EtatInterception { recus.ajouter($0) }
+        etat.zones = zones
+        XCTAssertTrue(etat.traiter(.leftMouseDown, en: CGPoint(x: 10, y: 5), fenetre: 42))
+        XCTAssertFalse(etat.traiter(.tapDisabledByTimeout, en: .zero, fenetre: 0))
+        XCTAssertFalse(etat.traiter(.leftMouseDragged, en: CGPoint(x: 30, y: 5), fenetre: 42))
+        XCTAssertFalse(etat.traiter(.leftMouseUp, en: CGPoint(x: 30, y: 5), fenetre: 42))
+        XCTAssertEqual(recus.clics.map(\.phase), [.appui])
+    }
+
+    /// Coupée pour un délai dépassé en plein glissement : l'appui était déjà à la barre, la fenêtre dessous ne l'a
+    /// jamais vu ; le relâchement reste avalé pour finir le geste (rangement, barre emmenée).
+    func testInterceptionCoupeeParLeDelaiApresDesGlissements_leRelachementResteAvale() {
+        let recus = Recus()
+        let etat = EtatInterception { recus.ajouter($0) }
+        etat.zones = zones
+        XCTAssertTrue(etat.traiter(.leftMouseDown, en: CGPoint(x: 10, y: 5), fenetre: 42))
+        XCTAssertTrue(etat.traiter(.leftMouseDragged, en: CGPoint(x: 20, y: 5), fenetre: 42))
+        XCTAssertTrue(etat.traiter(.leftMouseDragged, en: CGPoint(x: 30, y: 5), fenetre: 42))
+        XCTAssertFalse(etat.traiter(.tapDisabledByTimeout, en: .zero, fenetre: 0))
+        XCTAssertTrue(etat.traiter(.leftMouseDragged, en: CGPoint(x: 40, y: 5), fenetre: 42))
+        XCTAssertTrue(etat.traiter(.leftMouseUp, en: CGPoint(x: 40, y: 5), fenetre: 42))
+        XCTAssertEqual(recus.clics.last?.phase, .relache)
+        // Le geste fini, l'appui suivant repart de zéro : coupé avant tout glissement, sa suite passe.
+        XCTAssertTrue(etat.traiter(.leftMouseDown, en: CGPoint(x: 10, y: 5), fenetre: 42))
+        XCTAssertFalse(etat.traiter(.tapDisabledByTimeout, en: .zero, fenetre: 0))
+        XCTAssertFalse(etat.traiter(.leftMouseUp, en: CGPoint(x: 10, y: 5), fenetre: 42))
+    }
+
+    /// Coupée pour une saisie sécurisée (pas un délai dépassé), l'appui en cours reste avalé jusqu'à son relâchement.
+    func testInterceptionCoupeeParLaSaisie_leGesteContinue() {
+        let recus = Recus()
+        let etat = EtatInterception { recus.ajouter($0) }
+        etat.zones = zones
+        XCTAssertTrue(etat.traiter(.leftMouseDown, en: CGPoint(x: 10, y: 5), fenetre: 42))
+        XCTAssertFalse(etat.traiter(.tapDisabledByUserInput, en: .zero, fenetre: 0))
+        XCTAssertTrue(etat.traiter(.leftMouseUp, en: CGPoint(x: 30, y: 5), fenetre: 42))
+    }
+
     func testRelachementManque_leGlissementSuivantPasse() {
         var filtre = FiltreClics()
         filtre.zones = zones

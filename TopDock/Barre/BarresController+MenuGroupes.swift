@@ -78,6 +78,10 @@ extension BarresController {
         dupliquer.isEnabled = refusDuplication == nil
         dupliquer.toolTip = refusDuplication
             ?? String(localized: "Une nouvelle fenêtre de chaque app, sur le bureau affiché")
+        let ids = localisees.map(\.fenetre.id)
+        if let deplacer = elementDeplacerVers(ids, titre: Self.texteDeplacerGroupeVers, ecran: identifiant) {
+            menu.addItem(deplacer)
+        }
         constructeur.ajouter(menu, Self.texteRenommerGroupe) { [weak self] in
             self?.renommerGroupe(id, identifiant: identifiant)
         }

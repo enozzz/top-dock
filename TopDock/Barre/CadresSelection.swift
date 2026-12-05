@@ -225,10 +225,14 @@ extension CalquesPastille {
 
 // MARK: - Cadres des pastilles
 
-/// Un cadre par série de pastilles sélectionnées contiguës, sous-calque de la rangée, sous les pastilles :
-/// il les entoure et couvre leurs écarts.
+/// Un contour par série de pastilles sélectionnées contiguës, sous-calque de la rangée, sous les pastilles : il
+/// les entoure, couvre leurs écarts et suit leurs formes, telles que la loupe les étend (`CalquesContour`).
 extension BarreVue {
     private static let planCadreBureaux: CGFloat = -1
+    /// Plan des pastilles emmenées avec ⌘ : au-dessus des autres, et de celle que la loupe met devant.
+    nonisolated static let planRangement: CGFloat = 2
+    /// Cadre du bloc emmené avec ⌘ (`blocRange`) : sous ses pastilles, au-dessus de celles qu'il croise.
+    private static let planCadreBloc: CGFloat = 1.5
 
     func poserCadresBureaux(_ suites: [[UInt64]], style: StyleCadreSelection) {
         var voulus: [UInt64: [UInt64]] = [:]
@@ -238,30 +242,52 @@ extension BarreVue {
             }
         }
         for (cle, place) in cadresBureaux where voulus[cle] == nil {
-            place.calque.removeFromSuperlayer()
+            place.contour.retirer()
             cadresBureaux[cle] = nil
         }
         for (cle, suite) in voulus {
-            let calque = cadresBureaux[cle]?.calque
-                ?? style.nouveauCalque(dans: rangee, nom: Self.nomRepere, plan: Self.planCadreBureaux)
-            cadresBureaux[cle] = (suite, calque)
-            style.peindre(calque)
+            let contour = cadresBureaux[cle]?.contour
+                ?? CalquesContour(dans: rangee, ressorts: ressorts, nom: Self.nomRepere, plan: Self.planCadreBureaux)
+            cadresBureaux[cle] = (suite, contour)
+            contour.peindre(style)
         }
         ajusterCadresBureaux()
     }
 
-    /// Recale les cadres sur les pastilles, à leur place d'arrivée (dans la transaction qui les place).
+    /// Plan du cadre d'une série : celui du bloc tant que toutes ses pastilles sont encore au plan du rangement
+    /// (la loupe rouverte juste après le geste les remet plus bas : le cadre redescend avec elles).
+    private func planCadre(_ suite: [UInt64]) -> CGFloat {
+        guard !blocRange.isEmpty, Set(suite) == Set(blocRange),
+              suite.allSatisfy({ calques(du: $0)?.fond.zPosition == Self.planRangement })
+        else {
+            return Self.planCadreBureaux
+        }
+        return Self.planCadreBloc
+    }
+
+    /// Recale les contours sur les formes des pastilles (loupe comprise), dans la transaction qui les place ou
+    /// les étend : ils glissent avec elles.
     func ajusterCadresBureaux() {
         let marge = StyleCadreSelection.margePastilles
         for (cle, place) in cadresBureaux {
-            let cadres = place.bureaux.compactMap { calques(du: $0)?.fond.frame }
-            guard let premier = cadres.first else {
-                place.calque.removeFromSuperlayer()
+            let formes = place.bureaux.compactMap { bureau -> ContourPastilles.Forme? in
+                guard let calques = calques(du: bureau) else { return nil }
+                return ContourPastilles.Forme(
+                    cadre: rangee.convert(calques.forme.frame, from: calques.fond).insetBy(dx: -marge, dy: -marge),
+                    rayon: calques.forme.cornerRadius + marge
+                )
+            }
+            let epaisseur = place.contour.style?.epaisseur ?? 1
+            guard let geometrie = ContourPastilles.geometrie(formes, epaisseur: epaisseur) else {
+                place.contour.retirer()
                 cadresBureaux[cle] = nil
                 continue
             }
-            let cadre = cadres.dropFirst().reduce(premier) { $0.union($1) }.insetBy(dx: -marge, dy: -marge)
-            StyleCadreSelection.placer(place.calque, cadre: cadre)
+            place.contour.placer(geometrie)
+            let plan = planCadre(place.bureaux)
+            if place.contour.calque.zPosition != plan {
+                place.contour.calque.zPosition = plan
+            }
         }
     }
 

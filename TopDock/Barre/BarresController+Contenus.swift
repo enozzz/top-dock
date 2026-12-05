@@ -40,11 +40,12 @@ extension BarresController {
         ))
     }
 
-    /// Fenêtres d'un bureau, suivies de celles qui en ont été réduites dans le Dock (réglage).
+    /// Fenêtres d'un bureau, suivies de celles qui en ont été réduites dans le Dock (réglage), corrigées des
+    /// envois de la barre que l'index n'a pas encore vus.
     func fenetresAvecReduites(_ bureau: UInt64) -> [Fenetre] {
         let index = dependances.index
         let reduites = reglages.fenetresReduites ? index.fenetresReduites[bureau] ?? [] : []
-        return (index.fenetresParBureau[bureau] ?? []) + reduites
+        return avecEnvois((index.fenetresParBureau[bureau] ?? []) + reduites, bureau: bureau)
     }
 
     /// Les logos de fenêtres réduites de la pastille, pour leur état propre (`CalquesPastille`).

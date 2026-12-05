@@ -26,7 +26,7 @@ extension BarreVue {
                     let precedente = rang > 0 ? contenus[rang - 1] : nil
                     let premier = precedente.map { ($0.ecranAutre != nil) != (contenu.ecranAutre != nil) } == true
                     let trait = calques.fond.sublayers?.first { $0.name == Self.nomSeparateurEtagere }
-                    if premier {
+                    if premier, !rangementEnCours || contenu.ecranAutre != nil {
                         poserSeparateur(calques, couleur: couleur.copy(alpha: contraste ? 0.8 : 0.35) ?? couleur)
                     } else {
                         trait?.removeFromSuperlayer()

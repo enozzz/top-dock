@@ -209,6 +209,22 @@ final class DecideurBarreTests: XCTestCase {
         XCTAssertEqual(decideur.relacher(en: CGPoint(x: 160, y: 10)), .rien)
     }
 
+    /// Une pastille qui devait se ranger, mais ne le peut pas : emmenée de côté, le refus est rendu une seule fois ;
+    /// elle reste en place, et relâchée sur elle-même c'est encore un clic.
+    func testRangementRefuse_ditUneFois_puisResteUnClic() {
+        var decideur = DecideurGeste()
+        decideur.appuyer(prise, en: depart, refuse: true)
+        XCTAssertEqual(decideur.bouger(en: CGPoint(x: 106, y: 10)), .rien, "un clic tremblé")
+        XCTAssertEqual(decideur.bouger(en: CGPoint(x: 112, y: 10)), .refuserRangement(prise))
+        XCTAssertEqual(decideur.bouger(en: CGPoint(x: 160, y: 10)), .rien, "une seule fois")
+        XCTAssertFalse(decideur.rangePastille)
+        XCTAssertEqual(decideur.relacher(en: depart), .clicSiSurPlace(prise, depart: depart, point: depart))
+        decideur.appuyer(prise, en: depart, barreMobile: true, refuse: true)
+        XCTAssertEqual(decideur.bouger(en: CGPoint(x: 112, y: 10)), .deplacerBarre(prise, depart: depart))
+        decideur.appuyer(prise, en: depart, rangeable: true, refuse: true)
+        XCTAssertEqual(decideur.bouger(en: CGPoint(x: 112, y: 10)), .rangerPastille(prise, depart: depart))
+    }
+
     func testSansPermission_niUnLogo_laBarreNeBougeJamais() {
         var decideur = DecideurGeste()
         decideur.appuyer(prise, en: depart)

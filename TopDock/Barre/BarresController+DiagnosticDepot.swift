@@ -32,6 +32,7 @@ extension BarresController {
         case .clicSiSurPlace: "pastille bougée (clic si relâchée sur elle-même)"
         case .deposer: "dépôt"
         case .poserBarre: "barre posée"
+        case .poserPastille: "pastille posée (rangement du bureau)"
         case .rien: "rien (annulé)"
         }
         let distance = String(format: "%.1f", geste.distanceMax)
@@ -163,7 +164,7 @@ extension BarresController {
         let survole = switch attente {
         case let .groupe(_, nom): "groupe « \(nom) »"
         case let .logo(id): "logo \(id)"
-        case .aucune, .cible: "rien"
+        case .aucune, .bureau, .cible: "rien"
         }
         return "Arrêt (geste) : \(survole) survolé depuis \(duree) s, receveurs \(receveurs)"
     }
@@ -182,7 +183,8 @@ extension BarresController {
     }
 
     /// « nulle part (l'objet revient) », « sur la poubelle », « sur la cisaille », « sur sortir du
-    /// groupe », « sur dupliquer », « sur le logo 12 », « sur le groupe « Travail » » (format stable, lu
+    /// groupe », « sur dupliquer », « sur le logo 12 », « sur le groupe « Travail » », « sur le bureau
+    /// <id> » (pastille d'un autre bureau, où l'objet est envoyé) (format stable, lu
     /// mot à mot par des outils externes).
     static func texte(_ cible: CibleDepot) -> String {
         switch cible {
@@ -193,6 +195,7 @@ extension BarresController {
         case .cible(.dupliquer): "sur dupliquer"
         case let .logo(id): "sur le logo \(id)"
         case let .groupe(_, nom): "sur le groupe « \(nom) »"
+        case let .bureau(_, bureau): "sur le bureau \(bureau)"
         }
     }
 

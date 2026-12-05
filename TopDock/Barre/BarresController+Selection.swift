@@ -56,9 +56,11 @@ extension BarresController {
             let haut = CGPoint(x: origine.x + point.x, y: origine.y + point.y)
             return selectionnerAuClic(haut, modificateurs: modificateurs)
         }
-        // Retour sur un écart ou le « + » : l'échéance est annulée comme sur une pastille.
+        // Retour sur un écart ou le « + » : l'échéance est annulée comme sur une pastille. Mission Control est lu à
+        // l'arrivée, avant que la vue n'ouvre la loupe.
         vue.presence = { [weak self] in
             guard let self, sourisSurUneBarre() else { return }
+            noterArriveeSurUneBarre()
             retourSurLesBarres()
         }
         vue.survolEnCours = { [weak self] in

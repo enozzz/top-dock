@@ -28,13 +28,14 @@ struct FenetreLocalisee: Equatable {
 
 /// Ce qui s'applique à toute la sélection :
 /// - glisser l'un des logos sélectionnés sur la poubelle de sa pastille ferme toutes les fenêtres
-///   sélectionnées (« Fermer N fenêtres ») ; lâché ailleurs, il revient (il ne sort pas de sa pastille) ;
+///   sélectionnées (« Fermer N fenêtres ») ; sur la pastille d'un autre bureau, il les y envoie
+///   (`BarresController+Envoi`) ; lâché ailleurs, il revient ;
 ///   le vrai dépôt d'un autre objet vide la sélection et ne concerne que lui (un clic tremblé, un objet
 ///   revenu la gardent) ;
 /// - le menu d'un élément sélectionné : « Fermer N fenêtres », « Grouper N fenêtres », « Tout
 ///   désélectionner », puis les éléments habituels de l'élément cliqué ; pour des bureaux, « Fermer N
 ///   bureaux » (de droite à gauche, par `OperationsBureaux`, jamais tous ceux d'un écran).
-/// Une fenêtre ne change pas de bureau par la barre (aucune API sans désactiver SIP). Les éléments sont
+/// « Déplacer N fenêtres vers ▸ » les envoie sur un autre bureau, là où macOS le permet. Les éléments sont
 /// relus au moment d'agir (fenêtre déplacée par l'utilisateur, fermée), et la sélection est vidée dès
 /// que l'action part. Un arrêt (Échap, appui, barres masquées, écran retiré) vaut pour toute l'opération.
 extension BarresController {

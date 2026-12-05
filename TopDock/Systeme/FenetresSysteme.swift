@@ -19,6 +19,8 @@ protocol FenetresSysteme: Sendable {
     /// Fenêtres affichées et Mission Control (ou App Exposé) affiché, en une seule lecture de
     /// CGWindowList (mesure de la place libre).
     func lireAffichage() -> AffichageFenetres
+    /// Mission Control ou App Exposé affiché, sans décrire les fenêtres (arrivée de la souris sur une barre).
+    func missionControlAffiche() -> Bool
     /// Fenêtres d'app hors de l'écran (couche 0), sur tous les bureaux : les réduites en sont.
     func horsEcran() -> [DescriptionFenetre]
     /// La fenêtre est réduite dans le Dock (accessibilité) ; faux pour une app masquée.
@@ -41,6 +43,10 @@ struct AffichageFenetres: Equatable, Sendable {
 }
 
 extension FenetresSysteme {
+    func missionControlAffiche() -> Bool {
+        lireAffichage().missionControl
+    }
+
     func horsEcran() -> [DescriptionFenetre] {
         []
     }
@@ -123,6 +129,15 @@ struct FenetresCGWindowList: FenetresSysteme {
                 infos.compactMap(FenetreVisible.init),
                 ecrans: PortCGEventTap.bornesEcrans()
             )
+        )
+    }
+
+    /// La même règle que `lireAffichage`, sans décrire chaque fenêtre.
+    func missionControlAffiche() -> Bool {
+        let infos = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        return PortCGEventTap.vueDEnsembleAffichee(
+            infos.compactMap(FenetreVisible.init),
+            ecrans: PortCGEventTap.bornesEcrans()
         )
     }
 

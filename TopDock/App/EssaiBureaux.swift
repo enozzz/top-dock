@@ -1,13 +1,14 @@
 import AppKit
 import ApplicationServices
 
-/// `TopDock --essai-bureaux` : essai de la création et de la fermeture d'un
-/// bureau par Mission Control, sur l'écran de la souris. Crée un bureau à la fin, vérifie qu'il est là,
-/// le ferme, vérifie qu'il est parti, et affiche les durées (temps pendant lequel Mission Control est
-/// visible). L'état de départ est remis même sur ^C : un bureau créé par l'essai est toujours refermé
-/// (un second ^C quitte sans attendre). `--arbre` : ouvre Mission Control une fois, affiche son arbre
-/// d'accessibilité sous WindowManager et dans le groupe `mc` du Dock (identifiants, rôles, actions) et
-/// ce qui est lu avant l'ouverture et après la fermeture, referme et quitte, sans rien créer.
+/// `TopDock --essai-bureaux` : essai de la création, du rangement et de la fermeture d'un bureau comme l'app les
+/// fait (`GestionParPont` : le pont de SkyLight, Mission Control en secours ; `--mc` : Mission Control seul, sans
+/// rangement), sur l'écran de la souris. Crée un bureau à la fin, vérifie qu'il est là, le range au milieu puis
+/// au bout, le ferme, vérifie qu'il est parti, et
+/// affiche les durées et la voie prise. L'état de départ est remis même sur ^C : un bureau créé par l'essai
+/// est toujours refermé (un second ^C quitte sans attendre). `--arbre` : ouvre Mission Control une fois,
+/// affiche son arbre d'accessibilité sous WindowManager et dans le groupe `mc` du Dock (identifiants, rôles,
+/// actions) et ce qui est lu avant l'ouverture et après la fermeture, referme et quitte, sans rien créer.
 @MainActor
 enum EssaiBureaux {
     static var demande: Bool {
@@ -51,9 +52,7 @@ enum EssaiBureaux {
 
     private static func derouler(interrompu: () -> Bool) async -> Bool {
         let espaces = EspacesSkyLight()
-        // Vrai essai à chaque fois : le constat gardé par l'app n'est ni lu ni écrit.
-        let gestion = GestionMissionControl(memoire: .aucune)
-        gestion.pilote.journal = { print("  \($0)") }
+        let gestion = gestion(espaces: espaces)
         guard AXIsProcessTrusted() else {
             print("✗ Le terminal doit avoir l'Accessibilité (Réglages Système › Confidentialité et sécurité).")
             return false
@@ -85,6 +84,7 @@ enum EssaiBureaux {
             return false
         }
         print("✓ Bureau \(cree) créé, vu \(ContinuousClock.now - debut) après la demande.")
+        let creeParLePont = parLePont(gestion)
         let actif = espaces.lire().pour(ecran)?.actif
         print(actif == depart
             .actif ? "✓ Le bureau affiché n'a pas changé." : "✗ Bureau affiché changé : \(actif ?? 0).")
@@ -92,14 +92,73 @@ enum EssaiBureaux {
             try? await Task.sleep(for: .seconds(1))
         }
 
-        // 2. Fermeture (toujours, même après ^C).
-        return await fermer(cree, ecran: ecran, gestion: gestion, espaces: espaces)
+        // 2. Rangement : au milieu, puis de nouveau au bout (pont seulement).
+        let range = interrompu() ? true : await ranger(cree, ecran: ecran, gestion: gestion, espaces: espaces)
+
+        // 3. Fermeture (toujours, même après ^C ou un rangement raté : les autres bureaux retrouvent leur ordre).
+        let ferme = await fermer(cree, ecran: ecran, gestion: gestion, espaces: espaces)
+        return ferme && creeParLePont && range
+    }
+
+    /// Range le bureau créé au milieu de ceux de l'écran (après le premier, plein écran compris), puis le remet au
+    /// bout, comme la barre le fait (`GestionParPont.ranger`, confirmé par l'ordre lu). Sans pont (`--mc`) ou sans
+    /// l'opération : sauté.
+    private static func ranger(
+        _ bureau: UInt64,
+        ecran: String,
+        gestion: GestionBureaux,
+        espaces: EspacesSkyLight
+    ) async -> Bool {
+        guard gestion.rangementPossible, let tous = espaces.lire().pour(ecran)?.tous, tous.count >= 3 else {
+            print("  Rangement sauté (pas de pont, ou moins de deux autres bureaux).")
+            return true
+        }
+        let actif = espaces.lire().pour(ecran)?.actif
+        for (etape, rang) in [("au milieu", 1), ("au bout", tous.count - 1)] {
+            let debut = ContinuousClock.now
+            do {
+                try await gestion.ranger(bureau, rang: rang, ecran: ecran)
+            } catch {
+                print("✗ Rangement \(etape) (rang \(rang)) : \(error.detail).")
+                return false
+            }
+            print("✓ Bureau \(bureau) rangé \(etape) (rang \(rang)) en \(ContinuousClock.now - debut).")
+        }
+        let apres = espaces.lire().pour(ecran)?.actif
+        print(apres == actif ? "✓ Le bureau affiché n'a pas changé." : "✗ Bureau affiché changé : \(apres ?? 0).")
+        return apres == actif && parLePont(gestion)
+    }
+
+    /// Comme l'app : le pont, Mission Control en secours ; `--mc` : Mission Control seul. Vrai essai à chaque
+    /// fois : le constat gardé par l'app n'est ni lu ni écrit.
+    private static func gestion(espaces: EspacesSkyLight) -> GestionBureaux {
+        let missionControl = GestionMissionControl(memoire: .aucune)
+        missionControl.pilote.journal = { print("  \($0)") }
+        guard !CommandLine.arguments.contains("--mc") else {
+            print("Mission Control seul (--mc).")
+            return missionControl
+        }
+        let parPont = GestionParPont(pont: PontBureauxSkyLight(), espaces: espaces, secours: missionControl)
+        parPont.journal = { print("  \($0)") }
+        return parPont
+    }
+
+    /// Sans `--mc`, l'opération doit être passée par le pont : sinon l'essai échoue (Mission Control, en secours,
+    /// masquerait une panne du pont).
+    private static func parLePont(_ gestion: GestionBureaux) -> Bool {
+        guard let parPont = gestion as? GestionParPont else { return true }
+        print("  \(parPont.ligneVoie ?? "")")
+        guard parPont.derniere?.voie == .pont else {
+            print("✗ Pas par le pont (MC=1 pour essayer Mission Control seul).")
+            return false
+        }
+        return true
     }
 
     private static func fermer(
         _ bureau: UInt64,
         ecran: String,
-        gestion: GestionMissionControl,
+        gestion: GestionBureaux,
         espaces: EspacesSkyLight
     ) async -> Bool {
         let debut = ContinuousClock.now
@@ -120,7 +179,7 @@ enum EssaiBureaux {
             return false
         }
         print("✓ Bureau \(bureau) fermé, vu \(ContinuousClock.now - debut) après la demande.")
-        return true
+        return parLePont(gestion)
     }
 
     /// Lit les bureaux de l'écran toutes les 20 ms (2 s au plus) jusqu'à une valeur non nulle.

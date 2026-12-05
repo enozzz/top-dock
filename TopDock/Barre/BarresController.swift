@@ -31,6 +31,9 @@ struct DependancesBarres {
     var depot: DependancesDepot?
     /// Groupes de fenêtres (sans eux, ni « Grouper » ni repères de groupe).
     var groupes: ServiceGroupes?
+    /// Envoi d'une fenêtre sur un autre bureau (sans lui, ou indisponible sur ce macOS : ni dépôt sur une
+    /// autre pastille, ni « Déplacer vers »).
+    var deplacement: DeplacementFenetres?
     /// Fenêtre qui a le focus, pour le repère « Fenêtre au premier plan ».
     var focus: SuiviFocus?
     /// Ordre personnalisé des icônes et apps gardées (données, pas réglages).
@@ -114,6 +117,7 @@ final class BarresController {
         }
     }
 
+    var survolSousMissionControl = false
     /// Barre qui montre, le temps d'un survol, les apps gardées « au survol » (de la barre, ou de pastilles).
     var gardeesRevelees: RevelationGardees?
     /// Une disposition attend que la souris quitte les barres et les aperçus (après un clic, en « clic
@@ -359,9 +363,11 @@ extension BarresController {
     /// Redispose les barres si quelque chose a changé ; pendant un survol, seules les couleurs changent
     /// (et les logos des fenêtres fermées s'en vont). `deFond` : changement venu de macOS (fenêtres,
     /// bureaux, focus, mesures) ou de la suite d'un clic, pas d'une action dans la barre ; il attend que
-    /// la souris quitte les barres et les aperçus.
-    func rafraichir(force: Bool = false, deFond: Bool = false) {
+    /// la souris quitte les barres et les aperçus. `malgreSelection` : même pendant une sélection (des bureaux
+    /// rangés depuis la barre, dont les pastilles sont déjà là où la disposition les met).
+    func rafraichir(force: Bool = false, deFond: Bool = false, malgreSelection: Bool = false) {
         guard actif else { return }
+        oublierEnvoisArrives()
         // Dans tous les cas, disposition figée comprise : une barre nouvelle naît cachée, une barre quittée se cache.
         defer { actualiserMasquage() }
         ressorts.animationsReduites = animationsReduites
@@ -378,7 +384,7 @@ extension BarresController {
         // Pendant un survol, un glissement, une sélection faite à la souris, ou un changement de fond la
         // souris sur une barre ou les aperçus : disposition figée.
         guard survol == nil, !(deFond && retenirSousLaSouris(force: force)), !glissementFenetreEnCours(), !gesteEnCours,
-              !selectionFigee
+              !selectionFigee || malgreSelection
         else {
             retirerLogosFermes()
             let espaces = dependances.espaces.lire()

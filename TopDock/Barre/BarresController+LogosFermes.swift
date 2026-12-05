@@ -3,8 +3,9 @@ import AppKit
 // MARK: - Fenêtres fermées
 
 extension BarresController {
-    /// Pendant un survol, la disposition ne change pas ; mais un logo fermé (depuis le menu) disparaît
-    /// en fondu et les autres se resserrent dans leur pastille. Une fenêtre n'est retirée que si elle n'est
+    /// Pendant un survol, la disposition ne change pas ; mais un logo fermé (depuis le menu) ou envoyé sur
+    /// un autre bureau par la barre disparaît en fondu et les autres se resserrent dans leur pastille. Une fenêtre
+    /// n'est retirée que si elle n'est
     /// plus sur aucun bureau (icônes seules : une pastille montre aussi celles des autres bureaux ; une
     /// fenêtre qui change de bureau attend la fin du survol) ; l'étagère et les icônes placées, qui ne sont
     /// pas des fenêtres, restent. La pastille garde tout ce qui la décrit (étagère, réunions, autre écran).
@@ -12,9 +13,10 @@ extension BarresController {
         let ouvertes = fenetresOuvertes
         for identifiant in Array(barres.keys) {
             // Pendant un tirage, chaque image repart de la barre de l'appui : la fin du survol les retirera. Une
-            // barre emmenée non plus : elle ne glisse pas sous la souris.
+            // barre emmenée non plus : elle ne glisse pas sous la souris. Ni des pastilles qui se rangent : elles
+            // restent où on les voit jusqu'à la fin du rangement.
             guard reglages(de: identifiant).logosAffiches, !tirageEnCours || etatZones.tirage?.ecran != identifiant,
-                  geste.deplacement?.ecran != identifiant
+                  geste.deplacement?.ecran != identifiant, geste.rangement?.ecran != identifiant
             else { continue }
             let parametres = parametresMiseEnPage(de: identifiant)
             guard var barre = barres[identifiant], barre.visible, var disposition = barre.disposition,
@@ -25,8 +27,12 @@ extension BarresController {
                 let contenu = lu.sansSecondairesFermees(ouvertes)
                 change = change || contenu != lu
                 guard !contenu.etagere else { return contenu }
+                // Une fenêtre envoyée par la barre quitte la pastille numérotée de son bureau de départ.
+                let partie = { (id: CGWindowID) in
+                    contenu.numero != 0 && self.geste.envoyees[id]?.depart == contenu.bureau
+                }
                 let garder = { (fenetre: Fenetre) in
-                    ouvertes.contains(fenetre.id) || contenu.placees[fenetre.id] != nil
+                    (ouvertes.contains(fenetre.id) && !partie(fenetre.id)) || contenu.placees[fenetre.id] != nil
                 }
                 let fenetres = contenu.fenetres.filter(garder)
                 guard fenetres.count != contenu.fenetres.count else { return contenu }

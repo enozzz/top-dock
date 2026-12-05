@@ -120,6 +120,7 @@ extension BarreVue {
         for (calques, etendue) in zip(calques, etendues) {
             calques?.etendre(etendue, anime: false)
         }
+        suivreContours(anime: false)
         etendreRangee(etendues, lues: lues, anime: false)
         verre.actualiser(anime: apresAnimation)
         // Bulle sous le logo pointé, dans la pastille sous la souris (une pastille où la loupe n'agit pas n'a
@@ -133,6 +134,13 @@ extension BarreVue {
         }
         pastilleBulle = index
         afficherBulle(pointee, calques: calques[index])
+    }
+
+    /// Les contours des pastilles sélectionnées suivent leurs formes, dans le même ressort (`anime`) que la
+    /// vague qui vient de les étendre ou de les reposer.
+    private func suivreContours(anime: Bool) {
+        guard !cadresBureaux.isEmpty else { return }
+        changerCalques(anime: anime) { ajusterCadresBureaux() }
     }
 
     /// La vague de cette barre, d'après la dernière disposition ; `nil` avant la première.
@@ -196,6 +204,7 @@ extension BarreVue {
         for (calques, etendue) in zip(calques, etendues) {
             calques?.etendre(etendue, anime: anime)
         }
+        suivreContours(anime: anime)
         etendreRangee([], lues: [], anime: anime)
         verre.actualiser(anime: anime)
     }

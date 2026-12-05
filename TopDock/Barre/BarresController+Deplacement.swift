@@ -65,10 +65,12 @@ struct DeplacementBarre: Equatable {
 /// en a plusieurs, pour tous sinon ; Échap la ramène.
 extension BarresController {
     /// Un appui sur cette pastille peut emmener la barre : sans touche (⌘ et ⇧ choisissent, ⌥ garde son action),
-    /// hors d'une sélection, pas sur le « + », sur une barre visible dont la place est connue et qui a de la place
-    /// pour bouger (sinon la pastille reste un clic, relâchée sur elle-même).
+    /// une pastille non sélectionnée (une pastille sélectionnée se range), pas sur le « + », sur une barre visible
+    /// dont la place est connue et qui a de la place pour bouger (sinon la pastille reste un clic, relâchée sur
+    /// elle-même).
     func barreDeplacable(_ prise: PriseGeste, clic: ClicIntercepte) -> Bool {
-        guard case .pastille = prise, clic.modificateurs.isEmpty, !clic.option, !selectionActive,
+        guard case .pastille = prise, clic.modificateurs.isEmpty, !clic.option,
+              !selection.contenu.contient(bureau: prise.bureau),
               let barre = barres[prise.ecran], barre.visible
         else {
             return false
@@ -81,7 +83,8 @@ extension BarresController {
     }
 
     /// La pastille tenue est partie de côté : la barre suit la souris. Ce qui démarre sur la barre s'arrête (loupe,
-    /// aperçus, « + » attendu) ; un survol continue, sur le bureau qu'il montre.
+    /// aperçus, « + » attendu) ; un survol continue, sur le bureau qu'il montre. Une sélection reste jusqu'à ce que
+    /// la barre soit posée ailleurs (`poserBarre`) : ramenée (Échap, à sa place), elle n'a rien changé.
     func commencerDeplacement(_ prise: PriseGeste, depart: CGPoint, point: CGPoint) {
         let identifiant = prise.ecran
         guard let deplacement = nouveauDeplacement(ecran: identifiant, depart: depart) else {
@@ -248,9 +251,10 @@ extension BarresController {
         return true
     }
 
-    /// Relâchement de la barre emmenée en `point` : elle reste où on l'a lâchée, sa position est retenue. Restée
-    /// sur la barre, la souris n'y prévisualise rien avant d'en sortir (comme après un logo glissé) ; hors d'elle,
-    /// le survol finit. Une barre qui n'a jamais bougé (en butée, tirée vers son bord) laisse sa pastille faire un
+    /// Relâchement de la barre emmenée en `point` : elle reste où on l'a lâchée, sa position est retenue, et une
+    /// sélection est vidée, comme par un clic simple (la pastille emmenée n'en fait pas partie). Restée sur la
+    /// barre, la souris n'y prévisualise rien avant d'en sortir (comme après un logo glissé) ; hors d'elle, le survol
+    /// finit. Une barre qui n'a jamais bougé (en butée, tirée vers son bord) laisse sa pastille faire un
     /// clic si elle y est relâchée (`prise` : l'appui ; sans elle, pas de clic).
     func poserBarre(en point: CGPoint, prise: PriseGeste? = nil, depart: CGPoint? = nil) {
         guard var deplacement = finirImagesDeplacement() else { return }
@@ -272,6 +276,8 @@ extension BarresController {
         geste.deplacement = deplacement
         let dessinee = dessinerDeplacement()
         geste.deplacement = nil
+        // La dernière image remet la main fermée : la flèche après elle.
+        NSCursor.arrow.set()
         let identifiant = deplacement.ecran
         // Barre partie avec son écran : rien à retenir.
         guard dessinee else { return }
@@ -288,6 +294,10 @@ extension BarresController {
             .geste,
             "barre de \(identifiant) posée à \(Int(deplacement.delta)) pt : position manuelle depuis \(origine)"
         )
+        if selectionActive {
+            geste.journal.noter("sélection vidée : la barre est posée ailleurs")
+            viderSelection(redisposer: false)
+        }
         poserPosition(position, deplacement: deplacement)
         reposDeplace(deplacement)
         if sourisSurUneBarre() {
@@ -322,7 +332,7 @@ extension BarresController {
     }
 
     /// Relâchée sur un bord ou un trait (barre en butée), la souris y retrouve le curseur de redimensionnement.
-    private func suivrePoignee(en point: CGPoint, ecran identifiant: String) {
+    func suivrePoignee(en point: CGPoint, ecran identifiant: String) {
         guard let barre = barres[identifiant], barre.visible else { return }
         let origine = origineHaut(barre)
         barre.panel.vue.suivrePoignee(NSPoint(x: point.x - origine.x, y: point.y - origine.y))

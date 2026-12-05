@@ -221,6 +221,9 @@ extension BarresController {
         )
         let rang: Int? = if case .cible = cible {
             nil
+        } else if case .bureau = cible {
+            // Parti vers un autre bureau : les voisins reprennent leur place.
+            nil
         } else if horsGroupe {
             nil
         } else {

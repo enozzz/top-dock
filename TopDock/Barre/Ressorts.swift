@@ -10,6 +10,10 @@ import os
 ///   animation interrompue continue depuis l'état affiché, et un décalage sans animation
 ///   (`BarreVue.decaler`, quand la fenêtre change de taille autour de la rangée) déplace aussi
 ///   ce qui est en cours d'animation, sans saut.
+/// - Rayon d'un calque marqué `rayonGlissant` (une forme qui grandit, et ce qui la suit) : glissé avec son
+///   cadre, même ressort additif, pour que l'arrondi et la taille arrivent ensemble.
+/// - Dans une transaction qui porte une durée sous `cleGlissementCourt` (`glisserCalques`) : les cadres glissent
+///   avec cette durée et une courbe amortie, toujours en additif, comme les pastilles d'un rangement qu'ils suivent.
 /// - « Réduire les animations » : fondus courts, aucun glissement.
 /// - Mode performance : aucune animation de calque (restent les brefs fondus de fenêtres).
 ///
@@ -17,6 +21,10 @@ import os
 /// de `ServiceApparence`, recopié par le contrôleur.
 final class Ressorts: NSObject, CALayerDelegate, Sendable {
     private static let clesCadre: Set<String> = ["position", "bounds", "bounds.size", "position.x"]
+    /// Clé (valeur `true`) d'un calque dont le rayon glisse avec son cadre (`marquerRayonGlissant`).
+    static let cleRayonGlissant = "rayonGlissant"
+    /// Clé de transaction (durée en secondes) : les cadres y glissent avec cette durée, courbe amortie.
+    static let cleGlissementCourt = "glissementCourt"
     private static let clesCouleur: Set<String> = [
         "backgroundColor", "opacity", "foregroundColor", "contents", "cornerRadius",
     ]
@@ -39,6 +47,7 @@ final class Ressorts: NSObject, CALayerDelegate, Sendable {
     func action(for layer: CALayer, forKey cle: String) -> CAAction? {
         guard !modePerformance else { return NSNull() }
         let estCadre = Self.clesCadre.contains(cle)
+            || (cle == "cornerRadius" && layer.value(forKey: Self.cleRayonGlissant) as? Bool == true)
         guard estCadre || Self.clesCouleur.contains(cle), CATransaction.animationDuration() > 0,
               !CATransaction.disableActions() else { return NSNull() }
 
@@ -51,7 +60,8 @@ final class Ressorts: NSObject, CALayerDelegate, Sendable {
         }
         if estCadre {
             // Appelé avant le changement : la valeur du modèle est encore l'ancienne.
-            return GlissementAdditif(depart: layer.value(forKeyPath: cle))
+            let duree = CATransaction.value(forKey: Self.cleGlissementCourt) as? TimeInterval
+            return GlissementAdditif(depart: layer.value(forKeyPath: cle), duree: duree)
         }
         let ressort = CASpringAnimation(perceptualDuration: 0.35, bounce: 0)
         ressort.keyPath = cle
@@ -62,25 +72,35 @@ final class Ressorts: NSObject, CALayerDelegate, Sendable {
 }
 
 /// Glissement additif : l'écart entre l'ancienne et la nouvelle valeur revient à zéro avec le
-/// ressort vif. Les glissements en cours s'additionnent : l'état affiché reste continu.
+/// ressort vif, ou en `duree` secondes avec une courbe amortie. Les glissements en cours s'additionnent :
+/// l'état affiché reste continu.
 final class GlissementAdditif: NSObject, CAAction {
     private let depart: Any?
+    private let duree: TimeInterval?
 
-    init(depart: Any?) {
+    init(depart: Any?, duree: TimeInterval? = nil) {
         self.depart = depart
+        self.duree = duree
     }
 
     func run(forKey cle: String, object: Any, arguments _: [AnyHashable: Any]?) {
         guard let calque = object as? CALayer else { return }
         for glissement in Self.glissements(cle, de: depart, a: calque.value(forKeyPath: cle)) {
-            let ressort = CASpringAnimation(perceptualDuration: 0.2, bounce: 0)
-            ressort.keyPath = glissement.chemin
-            ressort.isAdditive = true
-            ressort.fromValue = glissement.valeurs.ecart
-            ressort.toValue = glissement.valeurs.zero
-            ressort.duration = 0.3
+            let animation: CABasicAnimation
+            if let duree {
+                animation = CABasicAnimation()
+                animation.duration = duree
+                animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            } else {
+                animation = CASpringAnimation(perceptualDuration: 0.2, bounce: 0)
+                animation.duration = 0.3
+            }
+            animation.keyPath = glissement.chemin
+            animation.isAdditive = true
+            animation.fromValue = glissement.valeurs.ecart
+            animation.toValue = glissement.valeurs.zero
             // Clé unique : un nouveau glissement s'ajoute à ceux en cours au lieu de les remplacer.
-            calque.add(ressort, forKey: "glissement.\(glissement.chemin).\(UUID().uuidString)")
+            calque.add(animation, forKey: "glissement.\(glissement.chemin).\(UUID().uuidString)")
         }
     }
 
@@ -124,7 +144,7 @@ final class GlissementAdditif: NSObject, CAAction {
                   depart != arrivee else { return nil }
             let ecart = NSPoint(x: depart.x - arrivee.x, y: depart.y - arrivee.y)
             return (NSValue(point: ecart), NSValue(point: .zero))
-        case "position.x":
+        case "cornerRadius", "position.x":
             guard let depart = (depart as? NSNumber)?.doubleValue, let arrivee = (arrivee as? NSNumber)?.doubleValue,
                   depart != arrivee else { return nil }
             return (NSNumber(value: depart - arrivee), NSNumber(value: 0))
@@ -146,6 +166,11 @@ extension CALayer {
         calque.delegate = ressorts
         return calque
     }
+
+    /// Le rayon de ce calque glisse avec son cadre (ressort additif des cadres), pas comme une couleur.
+    func marquerRayonGlissant() {
+        setValue(true, forKey: Ressorts.cleRayonGlissant)
+    }
 }
 
 /// Applique des changements de calques, animés ou non.
@@ -154,6 +179,20 @@ func changerCalques(anime: Bool, _ changements: () -> Void) {
     CATransaction.begin()
     CATransaction.setDisableActions(!anime)
     CATransaction.setAnimationDuration(anime ? 0.35 : 0)
+    changements()
+    CATransaction.commit()
+}
+
+/// Applique des changements de calques dont les cadres glissent en `duree` secondes, courbe amortie (additif) ;
+/// `nil` : sans animation.
+@MainActor
+func glisserCalques(duree: TimeInterval?, _ changements: () -> Void) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(duree == nil)
+    CATransaction.setAnimationDuration(duree ?? 0)
+    if let duree {
+        CATransaction.setValue(duree, forKey: Ressorts.cleGlissementCourt)
+    }
     changements()
     CATransaction.commit()
 }

@@ -273,6 +273,8 @@ extension BarresController {
     /// Extension au survol : tout ce qui était coupé s'affiche en entier (réglage « Étendre au survol ») et le bouton
     /// « + » apparaît à droite des bureaux de l'écran survolé ; la pastille sous la souris ne bouge pas.
     func etendre(identifiant: String, ancre: Int) {
+        // Sous Mission Control, la fenêtre de la barre garde son cadre (`BarresController+MissionControl`).
+        guard !survolSousMissionControl else { return }
         let bureauAncre = barres[identifiant]?.contenus[safe: ancre]?.bureau
         let horsRangee = barres[identifiant]?.contenus[safe: ancre]?.horsRangee == true
         let revelee = revelerBureaux(identifiant: identifiant)
@@ -486,6 +488,7 @@ extension BarresController {
         brancherBoutonAjout(vue, identifiant: identifiant)
         brancherAccessibilite(vue, identifiant: identifiant)
         brancherSelection(vue, identifiant: identifiant)
+        brancherRangementAccessible(vue, identifiant: identifiant)
         brancherGroupes(vue, identifiant: identifiant)
         return panel
     }

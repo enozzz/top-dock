@@ -193,13 +193,25 @@ extension PreferencesVue {
             // Mode d'emploi replié : la section reste lisible d'un coup d'œil.
             DisclosureGroup("Glisser une icône") {
                 aide("""
-                Glissez une icône : elle reste dans sa pastille, où des cibles apparaissent. Lâchée sur la \
-                poubelle, tout à droite, elle ferme sa fenêtre (⌥ : toutes celles de l'app sur ce bureau) ; sur \
-                une autre icône, après un court arrêt dessus, elle forme un groupe avec elle (ou rejoint son \
-                groupe) ; sur « Dupliquer », tout à gauche, elle ouvre une nouvelle fenêtre de l'app. La \
-                poubelle, « Dupliquer » et les ciseaux s'arment après un maintien : un anneau se remplit \
-                (presque aussitôt si le curseur s'arrête sur la cible), puis relâchez ; lâchée avant, ou en \
-                passant vite, rien ne se passe. Lâchée ailleurs, l'icône revient à sa place ; Échap annule.
+                Glissez une icône : elle reste dans sa pastille, où des cibles apparaissent (sauf vers la \
+                pastille d'un autre bureau, voir plus bas). Lâchée sur la poubelle, tout à droite, elle ferme sa \
+                fenêtre (⌥ : toutes celles de l'app sur ce bureau) ; sur une autre icône, après un court arrêt \
+                dessus, elle forme un groupe avec elle (ou rejoint son groupe) ; sur « Dupliquer », tout à \
+                gauche, elle ouvre une nouvelle fenêtre de l'app. La poubelle, « Dupliquer » et les ciseaux \
+                s'arment après un maintien : un anneau se remplit (presque aussitôt si le curseur s'arrête sur \
+                la cible), puis relâchez ; lâchée avant, ou en passant vite, rien ne se passe. Lâchée ailleurs, \
+                l'icône revient à sa place ; Échap annule.
+                """)
+            }
+            DisclosureGroup("Changer une fenêtre de bureau") {
+                aide("""
+                Glissez une icône sur la pastille d'un autre bureau, de cet écran ou d'un autre : la pastille \
+                s'éclaire, et l'icône lâchée y envoie sa fenêtre (une icône groupée, tout son groupe ; une icône \
+                choisie, toute la sélection), sans quitter le bureau affiché. Le clic droit fait de même : \
+                « Déplacer vers » sur une icône, « Déplacer le groupe vers » sur une icône groupée, « Déplacer N \
+                fenêtres vers » sur une sélection. Une fenêtre réduite, en plein écran ou sur tous les bureaux ne \
+                part pas ainsi. Il faut macOS 26.4 ou plus récent ; si macOS refuse, glissez la fenêtre \
+                elle-même sur une pastille : elle y va, et vous avec.
                 """)
             }
             DisclosureGroup("Groupes de fenêtres") {
@@ -212,25 +224,38 @@ extension PreferencesVue {
             }
             DisclosureGroup("Déplacer Top Dock") {
                 aide("""
-                Tenez une pastille par son numéro ou par le fond à côté de ses icônes, et emmenez-la de côté : \
-                tout Top Dock suit la souris. Lâché, il reste là, et sa position est retenue (pour cet écran s'il \
-                y en a plusieurs) : page « Position dans la barre », « Position choisie ». Pour le recentrer, \
-                choisissez-y cet écran dans « S'applique à », puis « Automatique ». Échap annule ; lâché tout près \
-                de son départ, il y revient.
+                Tenez une pastille non sélectionnée par son numéro ou par le fond à côté de ses icônes, et \
+                emmenez-la de côté : tout Top Dock suit la souris. Lâché, il reste là, et sa position est retenue \
+                (pour cet écran s'il y en a plusieurs) : page « Position dans la barre », « Position choisie ». Pour \
+                le recentrer, choisissez-y cet écran dans « S'applique à », puis « Automatique ». Échap annule ; \
+                lâché tout près de son départ, il y revient.
+                """)
+            }
+            DisclosureGroup("Ranger les bureaux") {
+                aide("""
+                ⌘ + glissez une pastille vers la gauche ou la droite, par son numéro ou par une de ses icônes : \
+                elle suit la souris, les autres s'écartent, et son bureau prend la place où vous la lâchez parmi \
+                ceux de son écran, sans changer le bureau affiché ; l'ordre change aussi dans Mission Control, qui \
+                peut rester ouvert pendant le geste. Une pastille sélectionnée (⌘ + clic) se glisse aussi sans ⌘, \
+                par son numéro ou le fond à côté de ses icônes, et emmène les autres pastilles sélectionnées de son \
+                écran, réunies dans leur ordre ; elles restent sélectionnées. Le clic droit range une pastille, ou \
+                des pastilles sélectionnées qui se suivent, d'une place à la fois. \
+                Échap annule ; lâchée sous la barre, elle revient. \
+                Le geste demande le glisser-déposer (Organiser). Il faut macOS 26.4 ou plus récent ; si macOS \
+                refuse, rangez les bureaux dans Mission Control.
                 """)
             }
             DisclosureGroup("Sélection multiple") {
                 aide("""
                 ⌘ + clic sur des icônes ou des pastilles pour en choisir plusieurs (⇧ + clic pour étendre) : \
-                glissez une icône choisie sur sa poubelle pour fermer toutes les fenêtres choisies ; clic droit \
-                pour les fermer ou les grouper (bureaux choisis : clic droit › « Fermer N bureaux »). Échap \
-                vide la sélection.
+                glissez une icône choisie sur sa poubelle pour fermer toutes les fenêtres choisies, ou une pastille \
+                choisie de côté, par son numéro, pour ranger les bureaux choisis ; clic droit pour les fermer, les \
+                grouper ou les déplacer vers un autre bureau (bureaux choisis : clic droit › « Fermer N bureaux », \
+                ou « Déplacer N bureaux à gauche » ou « … à droite » s'ils se suivent). Échap vide la sélection.
                 """)
             }
         } header: {
             Text("Mode d'emploi")
-        } footer: {
-            aide("Pour changer une fenêtre de bureau, glissez la fenêtre elle-même sur une pastille (Bureaux).")
         }
     }
 }

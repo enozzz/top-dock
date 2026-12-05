@@ -157,7 +157,10 @@ final class CalquesPastille {
         self.echelle = echelle
         fond = .barre(ressorts)
         forme = .barre(ressorts)
-        forme.cornerRadius = Self.rayon
+        // Le rayon grandit avec la forme sous la loupe : il glisse avec son cadre. Le premier est posé sans glisser
+        // depuis 0 (une pastille qui naît ne doit pas compter comme une forme en mouvement).
+        forme.marquerRayonGlissant()
+        changerCalques(anime: false) { forme.cornerRadius = Self.rayon }
         forme.zPosition = -1
         fond.addSublayer(forme)
         for texte in [numero, plus] {

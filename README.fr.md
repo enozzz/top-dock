@@ -62,12 +62,17 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
 
 **Ranger**
 
-- Glissez une fenêtre par sa barre de titre sur une pastille pour l'emporter sur ce bureau.
+- Glissez une fenêtre par sa barre de titre sur une pastille pour l'emporter sur ce bureau. Ou lâchez
+  son logo, un groupe ou une sélection sur la pastille d'un autre bureau pour y envoyer les fenêtres en
+  restant où vous êtes ; le clic droit propose aussi « Déplacer vers » (macOS 26.4 ou plus).
 - Glissez un logo sur la poubelle et maintenez jusqu'à ce que l'anneau se remplisse pour fermer sa
   fenêtre, ou sur « Dupliquer » pour en ouvrir une nouvelle.
 - Lâchez un logo sur un autre pour grouper leurs fenêtres, comme les dossiers d'iOS : un clic amène tout
   le groupe devant. Un groupe se renomme et prend une couleur.
 - Créez un bureau avec le « + » qui apparaît au survol, fermez-en un par un clic droit sur sa pastille.
+- Rangez les bureaux : ⌘ + glisser une pastille, ou clic droit › « Déplacer le bureau à gauche » ou
+  « … à droite » (macOS 26.4 ou plus). Les pastilles sélectionnées se déplacent ensemble, et se glissent
+  aussi sans ⌘, par leur numéro.
 - ⌘ + clic et ⇧ + clic pour choisir plusieurs fenêtres ou bureaux et agir sur tous d'un coup.
 
 **S'adapte à votre Mac**
@@ -143,17 +148,18 @@ rapports dans `~/Library/Logs/Top Dock` (dans le Finder, **Aller › Aller au do
 
 ## Limites connues
 
-- **Créer et fermer un bureau** passe par Mission Control, qui s'ouvre un instant. S'il ne répond pas
-  comme prévu sur une version de macOS, ces actions sont grisées (« Réessayer » dans Préférences ›
-  Bureaux).
-- **Changer une fenêtre de bureau** se fait en glissant la fenêtre elle-même, par sa barre de titre, sur
-  une pastille. Il faut les raccourcis « Déplacer d’un Space vers la gauche / la droite » (Ctrl + flèche
-  gauche et Ctrl + flèche droite, actifs par défaut) de Réglages Système › Clavier › Raccourcis
-  clavier… › Mission Control. Un logo lâché sur une pastille ne déplace rien : macOS n'offre aucun
-  moyen fiable, sur toutes ses versions, pour qu'une app change de bureau les fenêtres d'une autre sans
-  désactiver la protection de l'intégrité du système (SIP).
-- **L'ordre des bureaux** ne se change pas depuis la barre, pour la même raison : utilisez Mission
-  Control.
+- **Créer et fermer un bureau** se fait directement quand macOS le permet (versions récentes), sans
+  ouvrir Mission Control. Sinon, ou si macOS refuse, Top Dock passe par Mission Control, qui s'ouvre un
+  instant ; s'il ne répond pas comme prévu sur une version de macOS, ces actions sont grisées
+  (« Réessayer » dans Préférences › Bureaux).
+- **Changer une fenêtre de bureau** en lâchant son logo sur une pastille, ou par « Déplacer vers », demande
+  macOS 26.4 ou plus, qui le permet à une app sans désactiver la protection de l'intégrité du système
+  (SIP) ; avant, le logo reste dans sa pastille. Glisser la fenêtre elle-même, par sa barre de titre, sur
+  une pastille marche partout. Il faut les raccourcis « Déplacer d’un Space vers la gauche / la droite »
+  (Ctrl + flèche gauche et Ctrl + flèche droite, actifs par défaut) de Réglages Système › Clavier ›
+  Raccourcis clavier… › Mission Control.
+- **Ranger les bureaux** depuis la barre demande macOS 26.4 ou plus ; avant, ou si macOS refuse,
+  utilisez Mission Control.
 - Les aperçus d'un bureau non affiché montrent la dernière image connue, marquée d'une horloge.
 - Une fenêtre fermée alors qu'elle était réduite ou en plein écran reste dans son groupe jusqu'au
   relancement de Top Dock.
@@ -204,6 +210,8 @@ Top Dock est un logiciel libre sous [licence MIT](LICENSE).
 - Le changement de bureau instantané utilise la bibliothèque C
   d'[InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher), de jurplel, sous licence
   MIT ([Vendor/ISS](Vendor/ISS)).
+- L'envoi d'une fenêtre sur un autre bureau est adapté de [WhichSpace](https://github.com/gechr/WhichSpace),
+  de George Christou, sous licence MIT.
 - Les mises à jour reposent sur [Sparkle](https://sparkle-project.org), sous licence MIT ; elles restent
   inactives tant qu'il n'y a pas de version signée.
 

@@ -89,3 +89,67 @@ final class EchapFactice: SurveillanceEchap {
         rappel?(.appuiReel(point))
     }
 }
+
+/// Envoi de fenêtres sur un autre bureau : noté, réussi sauf pour `refusees`.
+final class DeplacementFactice: DeplacementFenetres, @unchecked Sendable {
+    private let verrou = NSLock()
+    private var _disponible = true
+    private var _refusees: Set<CGWindowID> = []
+    private var _demandes: [Demande] = []
+
+    struct Demande: Equatable {
+        let fenetres: [CGWindowID]
+        let bureau: UInt64
+    }
+
+    var disponible: Bool {
+        get { verrou.withLock { _disponible } }
+        set { verrou.withLock { _disponible = newValue } }
+    }
+
+    /// Fenêtres que macOS ne déplace pas.
+    var refusees: Set<CGWindowID> {
+        get { verrou.withLock { _refusees } }
+        set { verrou.withLock { _refusees = newValue } }
+    }
+
+    var demandes: [Demande] {
+        verrou.withLock { _demandes }
+    }
+
+    func deplacer(_ fenetres: [CGWindowID], vers bureau: UInt64) async -> BilanDeplacement {
+        verrou.withLock {
+            _demandes.append(Demande(fenetres: fenetres, bureau: bureau))
+            return BilanDeplacement(
+                deplacees: fenetres.filter { !_refusees.contains($0) },
+                echouees: fenetres.filter { _refusees.contains($0) }
+            )
+        }
+    }
+}
+
+/// Le pont de macOS : noté ; `effet` fait arriver les fenêtres (ou non).
+final class PontFactice: PontDeplacement, @unchecked Sendable {
+    private let verrou = NSLock()
+    private var _demandes: [(fenetres: [CGWindowID], bureau: UInt64)] = []
+    let disponible: Bool
+    let accepte: Bool
+    let effet: @Sendable ([CGWindowID], UInt64) -> Void
+
+    init(disponible: Bool = true, accepte: Bool = true, effet: @escaping @Sendable ([CGWindowID], UInt64) -> Void) {
+        self.disponible = disponible
+        self.accepte = accepte
+        self.effet = effet
+    }
+
+    var demandes: [(fenetres: [CGWindowID], bureau: UInt64)] {
+        verrou.withLock { _demandes }
+    }
+
+    func demander(_ fenetres: [CGWindowID], vers bureau: UInt64) -> Bool {
+        verrou.withLock { _demandes.append((fenetres, bureau)) }
+        guard accepte else { return false }
+        effet(fenetres, bureau)
+        return true
+    }
+}

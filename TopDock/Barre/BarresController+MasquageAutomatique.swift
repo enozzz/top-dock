@@ -377,7 +377,7 @@ extension BarresController {
                 return
             }
             // Mission Control montre ses bureaux en haut de l'écran : la barre ne vient pas dessus.
-            guard !dependances.fenetres.lireAffichage().missionControl else {
+            guard !dependances.fenetres.missionControlAffiche() else {
                 masquage.refusMissionControl.insert(identifiant)
                 noter(.survol, "masquage : barre de \(identifiant) gardée cachée (Mission Control)")
                 return

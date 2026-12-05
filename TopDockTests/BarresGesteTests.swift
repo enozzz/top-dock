@@ -21,6 +21,8 @@ class BancGeste: XCTestCase {
     var bouton = true
     var boutonHID = false
     var modificateurs: NSEvent.ModifierFlags = []
+    /// Envoi de fenêtres sur un autre bureau, donné aux barres montées ensuite (`nil` : indisponible).
+    var deplacement: DeplacementFactice?
 
     let f10 = Fenetre(id: 10, pid: 4, bundle: "app.a")
     let f11 = Fenetre(id: 11, pid: 4, bundle: "app.a")
@@ -41,7 +43,8 @@ class BancGeste: XCTestCase {
             menusApps: menusApps,
             depot: depot,
             groupes: groupes,
-            apps: apps
+            apps: apps,
+            deplacement: deplacement
         )
         mt.index.fenetresParBureau = [1: [f10, f11, f12], 2: [f20], 3: []]
         mt.barres.rafraichir(force: true)
