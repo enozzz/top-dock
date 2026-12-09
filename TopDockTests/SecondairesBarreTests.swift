@@ -78,8 +78,8 @@ final class SecondairesBarreTests: XCTestCase {
         let menu = menus.menuLogo(index: 0, fenetre: notes, secondaires: [dialogue, palette], genres: [21: .flottante])
         let titres = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
         XCTAssertEqual(
-            Array(titres.prefix(5)),
-            ["Afficher la fenêtre", "Fermer la fenêtre", "Fenêtres secondaires", "Exporter", "Palette"]
+            Array(titres.suffix(4)),
+            ["Afficher la fenêtre", "Fenêtres secondaires", "Exporter", "Palette"]
         )
         XCTAssertTrue(try XCTUnwrap(menu.items.first { $0.title == "Fenêtres secondaires" }).isSectionHeader)
         let element = try XCTUnwrap(menu.items.first { $0.title == "Palette" })

@@ -48,6 +48,17 @@ extension BarresController {
         }
     }
 
+    /// Places au repos des barres visibles qui recouvrent les icônes exprès, par écran
+    /// (`MiseEnPage.cadresRecouvrants`) : pas leur cadre affiché, qu'une disposition étendue gardée après un clic ou
+    /// un cadre retenu élargissent.
+    func cadresRecouvrants() -> [String: CGRect] {
+        var cadres: [String: CGRect] = [:]
+        for (identifiant, barre) in barres where barre.visible && recouvreIcones(identifiant) {
+            cadres[identifiant] = barre.cadreRepos
+        }
+        return cadres
+    }
+
     /// Lignes de `--diagnostic` : place mesurée sur chaque écran et position de sa barre.
     func lignesPlace() -> [String] {
         // Un écran sans barre aussi : jamais assez de place depuis le lancement, sa barre n'existe pas.

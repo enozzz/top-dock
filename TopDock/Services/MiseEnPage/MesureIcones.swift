@@ -42,13 +42,17 @@ final class MesureIcones {
     /// (constaté : accessibilité lente au démarrage, 1 à 3 sondes par mesure, place
     /// trouvée de 402 à 994 pt en 90 s, barre sur les icônes, puis cachée sur le second écran).
     private(set) var completes: Set<String> = []
-    /// Écrans dont la largeur est supposée (icônes sous la barre) : la mesure suivante la remplace
-    /// directement, même plus étroite.
-    private var supposees: Set<String> = []
+    /// Écrans dont la largeur est supposée (icônes sous la barre, ou jusqu'à la limite) : la mesure suivante la
+    /// remplace directement, même plus étroite, et elle n'est pas gardée pour le lancement suivant.
+    private(set) var supposees: Set<String> = []
+    /// Parmi elles, celles supposées sur toute la largeur (`reserverToute`) : seules à céder à une supposition plus
+    /// étroite. En mode fondu, la barre posée sur les icônes ne recule pas, et elles n'en redescendaient jamais
+    /// (plus de place pour dégager ce côté au survol) ; une autre supposition qui baisserait ferait des allers et
+    /// retours à chaque survol. Leur bord est inconnu : chaque mesure repart de la droite (une marche arrêtée au
+    /// plafond reprend où elle s'est arrêtée), jusqu'à ce qu'il le soit.
+    private var entieres: Set<String> = []
     /// Largeur depuis laquelle reprendre une mesure arrêtée au plafond.
     private var reprises: [String: CGFloat] = [:]
-    /// Écrans dont le bord est inconnu (icônes jusqu'au milieu) : la mesure suivante repart de la droite.
-    private var depuisLaDroite: Set<String> = []
     private var balayagesVides: [String: Int] = [:]
     /// Points illisibles de suite comptés comme icônes au bord gauche trouvé, par écran : la mesure
     /// suivante, repartie de ce bord, continue de les compter (`RegleIllisibles.bornees`).
@@ -75,6 +79,8 @@ final class MesureIcones {
         var repli: pid_t?
         /// Cadres des barres de Top Dock non étendues, en coordonnées du haut (`nil` pendant un survol).
         var barres: [CGRect]?
+        /// Place au repos de la barre de cet écran quand elle recouvre les icônes exprès (pas dans `barres`).
+        var recouvrante: CGRect?
         /// Ce que vaut un point illisible sur cet écran (`RegleIllisibles`).
         var illisibles = RegleIllisibles.icones
         /// Largeur des menus mesurée sur cet écran, depuis son bord gauche : les icônes ne vont pas plus
@@ -125,6 +131,7 @@ final class MesureIcones {
     func noter(largeur: CGFloat, ecran identifiant: String) -> Bool {
         guard let actuelle = debut[identifiant], !supposees.contains(identifiant) else {
             supposees.remove(identifiant)
+            entieres.remove(identifiant)
             attente[identifiant] = nil
             guard debut[identifiant] != largeur else { return false }
             debut[identifiant] = largeur
@@ -154,6 +161,9 @@ final class MesureIcones {
         var missionControl = false
         /// Bord gauche de notre barre, quand des icônes y touchent (elles ont pu pousser dessous).
         var bordBarre: CGFloat?
+        /// Notre fenêtre trouvée juste après une icône, dans la place au repos d'une barre qui recouvre les icônes
+        /// exprès (pas donnée à la sonde) : les icônes vont au moins jusque-là.
+        var fenetreApresIcone: CGFloat?
         var precedente: Bool?
         var vraieIcone = false
         var rienDeSuite = 0
@@ -191,11 +201,15 @@ final class MesureIcones {
 
     private func mesurer(_ ecran: Ecran, contexte: Contexte) -> Bool {
         let identifiant = ecran.identifiant
-        // Une mesure arrêtée au plafond reprend là où elle s'est arrêtée.
+        // Une mesure arrêtée au plafond reprend là où elle s'est arrêtée. Icônes supposées sur toute la largeur :
+        // de la droite, jamais depuis cette largeur (la marche partirait du bord gauche de l'écran et chercherait la
+        // première icône vers la droite, à travers les menus et la fenêtre de la barre ; arrêtée au plafond dans la
+        // fenêtre, sa reprise y tombait d'abord, ne concluait rien, et la suivante recommençait à gauche, sans fin).
         let connu = reprises[identifiant]
-            ?? (depuisLaDroite.contains(identifiant) ? 0 : attente[identifiant] ?? debut[identifiant] ?? 0)
-        // Sans bord connu, un balayage complet coûte des dizaines de sondes : après un échec, on espace.
-        if connu <= 0, let reste = mesuresAvantBalayage[identifiant], reste > 0 {
+            ?? (entieres.contains(identifiant) ? 0 : attente[identifiant] ?? debut[identifiant] ?? 0)
+        // Sans bord connu, un balayage complet coûte des dizaines de sondes : après un échec, on espace. Pas pour
+        // des icônes supposées sur toute la largeur : la barre resterait cachée (ou recouvrirait tout) d'autant.
+        if connu <= 0, !entieres.contains(identifiant), let reste = mesuresAvantBalayage[identifiant], reste > 0 {
             mesuresAvantBalayage[identifiant] = reste - 1
             bilans[identifiant] = "sautée (balayage espacé)"
             return noterBorne(contexte.borne, ecran: identifiant)
@@ -211,15 +225,10 @@ final class MesureIcones {
             missionControlVu = true
             return false
         }
-        depuisLaDroite.remove(identifiant)
         illisiblesAuBord[identifiant] = gauche == nil ? nil : marche.rienAuBord
         reprises[identifiant] = nil
         if marche.masquee {
-            // Rien de sûr : pas de place gagnée en attente (on ne sait pas où sont les icônes) ; la
-            // borne de l'icône de Top Dock, elle, reste sûre.
-            masquees = true
-            attente[identifiant] = nil
-            return noterBorne(contexte.borne, ecran: identifiant)
+            return masquee(cadre, identifiant: identifiant, fenetre: marche.fenetreApresIcone, borne: contexte.borne)
         }
         let borne = contexte.borne ?? 0
         if let bordBarre = marche.bordBarre {
@@ -356,6 +365,14 @@ final class MesureIcones {
                 marche.bordBarre = barre.minX
             } else {
                 marche.masquee = true
+                // Pendant un survol (`barres` à nil), la fenêtre est étendue : rien n'est supposé sous elle. Hors
+                // survol aussi, elle peut l'être encore (disposition gardée après un clic, cadre retenu au retour de
+                // la loupe) : seule la place au repos d'une barre qui recouvre les icônes dit où elles vont, à un
+                // pas de sonde près (au-delà, elles ne seraient plus recouvertes et le survol ne dégagerait rien).
+                let auRepos = contexte.recouvrante.flatMap { repos in
+                    x >= repos.minX && x <= repos.maxX + 16 ? min(x, repos.maxX) : nil
+                }
+                marche.fenetreApresIcone = marche.precedente == true && contexte.barres != nil ? auRepos : nil
             }
             return false
         }
@@ -400,12 +417,12 @@ extension MesureIcones {
     }
 
     /// Encore des icônes en arrivant à la limite (fin des menus, ou milieu de l'écran) : leur bord est
-    /// inconnu, toute la largeur est réservée et la barre se cache plutôt que de recouvrir des icônes. La
-    /// mesure suivante repart de la droite.
+    /// inconnu, toute la largeur est réservée et la barre se cache plutôt que de recouvrir des icônes. Les
+    /// mesures suivantes repartent de la droite (`entieres`).
     private func reserverToute(_ largeur: CGFloat, identifiant: String) -> Bool {
         supposees.insert(identifiant)
+        entieres.insert(identifiant)
         attente[identifiant] = nil
-        depuisLaDroite.insert(identifiant)
         guard debut[identifiant] != largeur else { return false }
         debut[identifiant] = largeur
         return true
@@ -441,14 +458,30 @@ extension MesureIcones {
         return noterBorne(borne, ecran: identifiant)
     }
 
+    /// Sonde tombée sur notre fenêtre hors des barres données : rien de sûr, pas de place gagnée en attente (on ne
+    /// sait pas où sont les icônes) ; la borne de l'icône de Top Dock, elle, reste sûre. Des icônes supposées sur
+    /// toute la largeur, collées à la fenêtre (`fenetre`), le sont désormais jusqu'à elle : la place revient entre
+    /// les menus et la barre, le survol des icônes peut couper la fenêtre et la mesure suivante voir leur vrai bord.
+    private func masquee(_ cadre: CGRect, identifiant: String, fenetre: CGFloat?, borne: CGFloat?) -> Bool {
+        masquees = true
+        attente[identifiant] = nil
+        if entieres.contains(identifiant), let fenetre {
+            return supposerJusquA(fenetre, cadre: cadre, identifiant: identifiant, borne: borne ?? 0)
+        }
+        return noterBorne(borne, ecran: identifiant)
+    }
+
     /// Des icônes touchent notre barre : on les suppose jusqu'à son bord gauche. La barre recule, et la
-    /// mesure suivante voit le vrai bord.
+    /// mesure suivante voit le vrai bord. Jamais moins qu'avant, sauf des icônes supposées sur toute la largeur
+    /// (`entieres`).
     private func supposerJusquA(_ bordBarre: CGFloat, cadre: CGRect, identifiant: String, borne: CGFloat) -> Bool {
         let supposee = max(cadre.maxX - bordBarre + Self.marge, borne)
-        guard supposee > debut[identifiant] ?? 0 else { return false }
+        let actuelle = debut[identifiant] ?? 0
+        guard supposee > actuelle || (entieres.contains(identifiant) && supposee < actuelle) else { return false }
         debut[identifiant] = supposee
         attente[identifiant] = nil
         supposees.insert(identifiant)
+        entieres.remove(identifiant)
         return true
     }
 }

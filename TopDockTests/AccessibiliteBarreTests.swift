@@ -226,7 +226,7 @@ final class AccessibiliteBarreTests: XCTestCase {
 
         XCTAssertTrue(try vue.logoAccessible(11).accessibilityPerformShowMenu())
         await attendreQue("menu du logo") { ouverts.count == 2 }
-        XCTAssertEqual(ouverts.last?.menu.items.first?.title, "Afficher la fenêtre")
+        XCTAssertEqual(ouverts.last?.menu.items.first?.title, "Fermer la fenêtre")
     }
 
     /// Le menu tient la boucle d'événements (comme `popUpContextMenu`) : ouvert par la boucle et non

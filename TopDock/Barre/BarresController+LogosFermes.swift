@@ -34,18 +34,20 @@ extension BarresController {
                 let garder = { (fenetre: Fenetre) in
                     (ouvertes.contains(fenetre.id) && !partie(fenetre.id)) || contenu.placees[fenetre.id] != nil
                 }
-                let fenetres = contenu.fenetres.filter(garder)
-                guard fenetres.count != contenu.fenetres.count else { return contenu }
+                let relaye = Self.relayerReunies(contenu, garder: garder)
+                change = change || relaye != contenu
+                let fenetres = relaye.fenetres.filter(garder)
+                guard fenetres.count != relaye.fenetres.count else { return relaye }
                 change = true
                 // Cibles d'un glisser-déposer ouvertes : les logos restent entre elles.
                 disposition.pastilles[rang].logos = parametres.disposerLogos(
                     fenetres.count,
                     dans: disposition.pastilles[rang]
                 )
-                var reste = contenu
+                var reste = relaye
                 reste.fenetres = fenetres
                 let montrees = Set(fenetres.map(\.id))
-                reste.reunies = contenu.reunies.filter { montrees.contains($0.key) }.mapValues { $0.filter(garder) }
+                reste.reunies = relaye.reunies.filter { montrees.contains($0.key) }.mapValues { $0.filter(garder) }
                 return reste
             }
             guard change else { continue }
@@ -57,5 +59,25 @@ extension BarresController {
             barres[identifiant] = barre
             actualiserGeometrieGeste(ecran: identifiant)
         }
+    }
+
+    /// Icônes réunies : leurs fenêtres parties en sortent ; si c'est la fenêtre montrée (fermée d'un clic du
+    /// milieu, par exemple), la suivante encore là prend sa place, au même rang, pour que l'icône reste tant
+    /// qu'une de ses fenêtres est ouverte et que rien ne glisse sous la souris. Seule, elle n'est plus réunie.
+    static func relayerReunies(_ contenu: ContenuPastille, garder: (Fenetre) -> Bool) -> ContenuPastille {
+        guard !contenu.reunies.isEmpty else { return contenu }
+        var relaye = contenu
+        for (rang, fenetre) in contenu.fenetres.enumerated() {
+            guard let restantes = contenu.reunies[fenetre.id]?.filter(garder) else { continue }
+            let montree = garder(fenetre) ? fenetre : restantes.first
+            relaye.reunies[fenetre.id] = nil
+            guard let montree else { continue }
+            relaye.fenetres[rang] = montree
+            relaye.reunies[montree.id] = restantes.count > 1 ? restantes : nil
+            if montree.id != fenetre.id {
+                relaye.badges[montree.id] = relaye.badges.removeValue(forKey: fenetre.id) ?? relaye.badges[montree.id]
+            }
+        }
+        return relaye
     }
 }

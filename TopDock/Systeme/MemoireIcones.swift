@@ -5,7 +5,11 @@ import Foundation
 /// prudente (`MiseEnPage.place`). Sur l'écran de 1920 pt, la place prudente (768 pt) laissait la barre
 /// passer 2 s sur des icônes de 1006 pt (constaté).
 struct MemoireIcones {
-    static let cle = "dernieresIcones"
+    static let cle = "largeursIcones"
+    /// Clé d'avant : elle gardait aussi des largeurs supposées (icônes sur tout l'écran, bord inconnu), qui
+    /// bloquaient le dégagement des icônes en mode fondu au lancement suivant. Plus lue, effacée à la première
+    /// écriture.
+    static let ancienneCle = "dernieresIcones"
     var lire: () -> [String: CGFloat]
     var ecrire: ([String: CGFloat]) -> Void
 
@@ -15,7 +19,10 @@ struct MemoireIcones {
                 let brut = UserDefaults.standard.dictionary(forKey: cle) as? [String: Double] ?? [:]
                 return brut.mapValues { CGFloat($0) }
             },
-            ecrire: { UserDefaults.standard.set($0.mapValues { Double($0) }, forKey: cle) }
+            ecrire: {
+                UserDefaults.standard.set($0.mapValues { Double($0) }, forKey: cle)
+                UserDefaults.standard.removeObject(forKey: ancienneCle)
+            }
         )
     }
 

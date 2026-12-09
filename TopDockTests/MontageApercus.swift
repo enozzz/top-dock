@@ -27,7 +27,12 @@ final class MontageApercus {
     /// Bureau 2 de A : deux fenêtres de « app » (10, 11) et une d'« autre » (12) ; bureau 3 : une de
     /// « app » (30) ; bureau 8 de B : une de « app » (80).
     /// `attente` : délais pilotés à la main (filet de la souris et aperçus) ; sinon, en temps réel.
-    init(interception: InterceptionFactice? = nil, attente: AttenteFactice? = nil, groupes: ServiceGroupes? = nil) {
+    init(
+        interception: InterceptionFactice? = nil,
+        attente: AttenteFactice? = nil,
+        groupes: ServiceGroupes? = nil,
+        depot: DependancesDepot? = nil
+    ) {
         self.interception = interception
         ecrans = EcransFactices(ecrans: [ecranA, ecranB])
         Self.remplir(index: index, fenetres: fenetres, captureur: captureur)
@@ -62,6 +67,7 @@ final class MontageApercus {
             dependances.attendre = { try await attente.attendre($0) }
         }
         dependances.groupes = groupes
+        dependances.depot = depot
         // Jamais la vraie souris.
         dependances.sourisLoupe = nil
         barres = BarresController(dependances: dependances)

@@ -13,11 +13,15 @@ final class LoupeSurLaBarreTests: XCTestCase {
         etroite: Bool = true,
         reserve: CGFloat? = nil,
         largeurEcran: CGFloat = 2560,
-        sourisLoupe: SourisMouvements? = nil
+        sourisLoupe: SourisMouvements? = nil,
+        voisin: Bool = false
     ) -> Montage {
+        // `voisin` : un second écran, E1, et sa barre.
         let mt = Montage(
-            autresEcrans: [Fabrique.ecran("E0", x: 50000, largeur: largeurEcran)],
-            bureaux: [Fabrique.bureaux("E0", [1, 2, 3], actif: actif)],
+            autresEcrans: [Fabrique.ecran("E0", x: 50000, largeur: largeurEcran)]
+                + (voisin ? [Fabrique.ecran("E1", x: 60000, largeur: largeurEcran)] : []),
+            bureaux: [Fabrique.bureaux("E0", [1, 2, 3], actif: actif)]
+                + (voisin ? [Fabrique.bureaux("E1", [7], actif: 7)] : []),
             sourisLoupe: sourisLoupe
         )
         addTeardownBlock { @MainActor in mt.barres.masquer() }

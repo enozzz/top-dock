@@ -9,10 +9,14 @@ final class ActionsTests: XCTestCase {
         var reglages = Reglages.standard
         XCTAssertEqual(reglages.actionLogo(.clic), .premierPlan)
         XCTAssertEqual(reglages.actionLogo(.optionClic), .premierPlan)
-        XCTAssertEqual(reglages.actionLogo(.clicMilieu), .rien)
+        XCTAssertEqual(reglages.actionLogo(.clicMilieu), .fermerFenetre, "comme un onglet")
         XCTAssertEqual(reglages.actionPastille(.clic), .allerAuBureau)
+        XCTAssertEqual(reglages.actionPastille(.clicMilieu), .fermerSiVide)
+        XCTAssertFalse(Reglages.ActionPastille.offertes(pour: .clic).contains(.fermerSiVide))
+        XCTAssertFalse(Reglages.ActionPastille.offertes(pour: .optionClic).contains(.fermerSiVide))
+        XCTAssertEqual(Reglages.ActionPastille.offertes(pour: .clicMilieu), Reglages.ActionPastille.allCases)
         XCTAssertTrue(reglages.raccourcis.isEmpty, "aucun raccourci par défaut")
-        reglages.actionClicMilieuLogo = .fermerFenetre
+        reglages.actionClicMilieuLogo = .masquerApp
         reglages.raccourcis["reglages"] = Reglages.Raccourci(
             code: UInt32(kVK_ANSI_Comma),
             modificateurs: UInt32(cmdKey)
@@ -22,6 +26,28 @@ final class ActionsTests: XCTestCase {
             .standard,
             "rétablir remet la table et efface les raccourcis"
         )
+    }
+
+    /// Le clic du milieu ne faisait rien par défaut : un « Rien » enregistré avant prend les nouveaux défauts,
+    /// un autre choix est gardé, et ce qui est enregistré ensuite est relu tel quel.
+    func testClicDuMilieu_anciensReglagesRepris() throws {
+        let decoder = JSONDecoder()
+        let rien = try decoder.decode(Reglages.self, from: Data(#"""
+        {"actionClicMilieuLogo":"rien","actionClicMilieuPastille":"rien"}
+        """#.utf8))
+        XCTAssertEqual(rien.actionClicMilieuLogo, .fermerFenetre)
+        XCTAssertEqual(rien.actionClicMilieuPastille, .fermerSiVide)
+        let choisis = try decoder.decode(Reglages.self, from: Data(#"""
+        {"actionClicMilieuLogo":"masquerApp","actionClicMilieuPastille":"allerAuBureau"}
+        """#.utf8))
+        XCTAssertEqual(choisis.actionClicMilieuLogo, .masquerApp)
+        XCTAssertEqual(choisis.actionClicMilieuPastille, .allerAuBureau)
+        var coupe = Reglages.standard
+        coupe.actionClicMilieuLogo = .rien
+        coupe.actionClicMilieuPastille = .rien
+        let relu = try decoder.decode(Reglages.self, from: JSONEncoder().encode(coupe))
+        XCTAssertEqual(relu.actionClicMilieuLogo, .rien, "« Rien » choisi depuis : gardé")
+        XCTAssertEqual(relu.actionClicMilieuPastille, .rien)
     }
 
     func testTouches_nomLisiblePourToutesLesTouches() {
@@ -62,6 +88,8 @@ final class ActionsTests: XCTestCase {
     func testClicDuMilieu_intercepteEtRendu() {
         XCTAssertEqual(EvenementClic(.otherMouseDown), .appui(.milieu))
         XCTAssertEqual(EvenementClic(.otherMouseUp), .relache(.milieu))
+        XCTAssertNil(EvenementClic(.otherMouseDown, numeroBouton: 3), "« Précédent » ne ferme rien")
+        XCTAssertNil(EvenementClic(.otherMouseUp, numeroBouton: 4))
     }
 
     private func monter(_ modifier: (inout Reglages) -> Void) -> Montage {
@@ -82,9 +110,10 @@ final class ActionsTests: XCTestCase {
     }
 
     func testClicDuMilieuSurUnLogo_actionReglee() throws {
-        let mt = monter { $0.actionClicMilieuLogo = .fermerFenetre }
+        let mt = monter { $0.actionClicMilieuLogo = .masquerApp }
         try mt.barres.cliquerMilieu(en: centreLogo(mt))
-        XCTAssertEqual(mt.actions.fermees.map(\.id), [10])
+        XCTAssertEqual(mt.actions.masquees, [4])
+        XCTAssertTrue(mt.actions.fermees.isEmpty)
     }
 
     func testOptionClic_masquerLApp_etRienNeFaitRien() {

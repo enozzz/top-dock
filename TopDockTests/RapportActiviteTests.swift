@@ -65,8 +65,8 @@ final class RapportActiviteTests: XCTestCase {
     func testReglagesModifies_seulementCeQuiDiffere() {
         XCTAssertTrue(RapportActivite.reglagesModifies(.standard).isEmpty)
         var reglages = Reglages.standard
-        reglages.actionClicMilieuLogo = .fermerFenetre
-        XCTAssertEqual(RapportActivite.reglagesModifies(reglages), ["actionClicMilieuLogo = \"fermerFenetre\""])
-        XCTAssertEqual(RapportActivite.clesChangees(.standard, reglages), ["actionClicMilieuLogo"])
+        reglages.actionClicMilieuLogo = .masquerApp
+        XCTAssertEqual(RapportActivite.reglagesModifies(reglages), ["clicMilieuLogo = \"masquerApp\""])
+        XCTAssertEqual(RapportActivite.clesChangees(.standard, reglages), ["clicMilieuLogo"])
     }
 }

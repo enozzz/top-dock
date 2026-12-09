@@ -68,7 +68,7 @@ extension Apercus {
         switch clic.bouton {
         case .gauche: panel.vue.cliquer(a: point)
         case .droit: panel.vue.cliquerDroit(a: point)
-        case .milieu: break
+        case .milieu: panel.vue.cliquerMilieu(a: point)
         }
         return true
     }

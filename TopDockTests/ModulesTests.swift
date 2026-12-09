@@ -8,7 +8,7 @@ final class ModulesTests: XCTestCase {
     private func changerActions(_ reglages: inout Reglages) {
         reglages.actionClicLogo = .nouvelleFenetre
         reglages.actionOptionClicLogo = .masquerApp
-        reglages.actionClicMilieuLogo = .fermerFenetre
+        reglages.actionClicMilieuLogo = .rien
         reglages.actionClicPastille = .rien
         reglages.actionOptionClicPastille = .rien
         reglages.actionClicMilieuPastille = .allerAuBureau

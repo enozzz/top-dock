@@ -71,7 +71,17 @@ final class BarreVue: NSView {
     var pointLoupe: NSPoint?
     /// Sortie ignorée loupe ouverte (`sourisToujoursDessus`) : AppKit n'en enverra pas d'autre.
     var sortieIgnoree = false
+    /// Menu contextuel ouvert : la barre garde son état (loupe, pastille survolée, « + ») tant qu'il est
+    /// ouvert, quoi que fasse la souris ; le contrôleur la relit à sa fermeture. La bulle du titre, elle,
+    /// s'efface à l'ouverture, comme l'étiquette du Dock : le menu dit déjà de quelle fenêtre il s'agit.
+    var geleeParMenu = false {
+        didSet { effacerBullePourMenu() }
+    }
+
     var sortieIgnoreeSignalee: (() -> Void)?
+    /// Coin haut gauche du menu contextuel qui s'ouvre (repère de la vue), posé par le contrôleur le temps de
+    /// l'ouvrir (`BarresController.presenterMenu`) ; `nil` : au point du clic.
+    var ancreMenu: NSPoint?
     /// Bord gauche de la fenêtre (écran) quand la rangée y a été placée pour la dernière fois (`placerFenetre`).
     var xFenetre: CGFloat?
     /// Bords de la barre dans la vue (posés par `placerFenetre`) : ceux de la fenêtre, sauf quand elle

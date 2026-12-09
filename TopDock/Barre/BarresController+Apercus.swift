@@ -35,6 +35,9 @@ extension BarresController {
         apercus.clicDroit = { [weak self] fenetre, identifiant, bureau, point in
             self?.menuApercu(fenetre, identifiant: identifiant, bureau: bureau, point: point)
         }
+        apercus.clicMilieu = { [weak self] fenetre, identifiant, bureau in
+            self?.cliquerMilieuApercu(fenetre, identifiant: identifiant, bureau: bureau) ?? false
+        }
         apercus.sortie = { [weak self] in self?.quitterApercus() }
         apercus.edition = { [weak self] groupe, identifiant, cadre in
             self?.renommerGroupe(groupe, identifiant: identifiant, pres: cadre)
@@ -430,7 +433,8 @@ extension BarresController {
         afficherOuGroupe(fenetre, identifiant: identifiant, index: index, enTete: true)
     }
 
-    /// Clic droit sur une miniature : le menu du logo de cette fenêtre, sous la souris.
+    /// Clic droit sur une miniature : le menu du logo de cette fenêtre, sous la souris ; dans une icône réunie,
+    /// « Fermer la fenêtre » vise celle de la miniature.
     private func menuApercu(_ fenetre: Fenetre, identifiant: String, bureau: UInt64, point: CGPoint) {
         guard !operationExclusive, let barre = barres[identifiant], barre.visible,
               let index = barre.contenus.firstIndex(where: { $0.bureau == bureau }),
@@ -452,7 +456,7 @@ extension BarresController {
         else {
             return
         }
-        ouvrirMenu(identifiant: identifiant, index: index, fenetre: logo.id, evenement: evenement)
+        ouvrirMenu(identifiant: identifiant, index: index, fenetre: logo.id, evenement: evenement, cible: fenetre)
     }
 
     /// Les aperçus se sont refermés, souris partie : fin du survol si elle n'est plus sur une barre.

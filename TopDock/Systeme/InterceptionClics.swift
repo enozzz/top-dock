@@ -5,7 +5,8 @@ import ApplicationServices
 enum BoutonClic: Sendable, Hashable {
     case gauche
     case droit
-    /// Bouton du milieu (ou tout autre bouton) : action réglable du module Actions.
+    /// Bouton du milieu : action réglable du module Actions (fermer, par défaut). Les autres boutons (« Précédent »,
+    /// « Suivant » des souris à boutons latéraux) ne sont pas interceptés : ils ne ferment rien par mégarde.
     case milieu
 }
 
@@ -16,15 +17,20 @@ enum EvenementClic: Sendable, Equatable {
     /// Souris déplacée bouton gauche enfoncé (glisser-déposer dans la barre).
     case glisse
 
-    /// Événement de macOS correspondant, `nil` pour ceux qui ne sont pas des clics.
-    init?(_ type: CGEventType) {
+    /// Numéro du bouton du milieu dans les événements de macOS (0 : gauche, 1 : droit, 3 et plus : latéraux).
+    static let numeroBoutonMilieu: Int64 = 2
+
+    /// Événement de macOS correspondant, `nil` pour ceux qui ne sont pas des clics (ni pour un bouton autre que
+    /// les trois principaux, `numeroBouton`).
+    init?(_ type: CGEventType, numeroBouton: Int64 = numeroBoutonMilieu) {
+        let milieu = numeroBouton == Self.numeroBoutonMilieu
         switch type {
         case .leftMouseDown: self = .appui(.gauche)
         case .leftMouseUp: self = .relache(.gauche)
         case .rightMouseDown: self = .appui(.droit)
         case .rightMouseUp: self = .relache(.droit)
-        case .otherMouseDown: self = .appui(.milieu)
-        case .otherMouseUp: self = .relache(.milieu)
+        case .otherMouseDown where milieu: self = .appui(.milieu)
+        case .otherMouseUp where milieu: self = .relache(.milieu)
         case .leftMouseDragged: self = .glisse
         default: return nil
         }
@@ -285,12 +291,13 @@ final class EtatInterception: @unchecked Sendable {
         fenetre: Int,
         controle: Bool = false,
         modificateurs: ModificateursClic = [],
-        option: Bool = false
+        option: Bool = false,
+        numeroBouton: Int64 = EvenementClic.numeroBoutonMilieu
     ) -> Bool {
         if relancerSiCoupee(type) {
             return false
         }
-        guard let evenement = EvenementClic(type) else { return false }
+        guard let evenement = EvenementClic(type, numeroBouton: numeroBouton) else { return false }
         // La description d'une autre fenêtre se fait hors du verrou (elle lit la liste des fenêtres).
         // Un glissement (tous ceux du système passent ici) ne copie pas les zones.
         var sous: FenetreSous?

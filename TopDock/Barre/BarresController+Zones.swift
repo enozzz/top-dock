@@ -374,8 +374,10 @@ extension BarresController {
     }
 
     private func degager(_ zone: EtatZones.Zone) {
-        // Barre figée (survol, geste, glissement d'une fenêtre, sélection) : la souris est occupée ailleurs.
-        guard survol == nil, !gesteEnCours, !glissementFenetreEnCours(), !selectionFigee, !tirageEnCours else {
+        // Barre figée (survol, geste, glissement d'une fenêtre, sélection, menu) : la souris est occupée ailleurs.
+        guard survol == nil, !gesteEnCours, !glissementFenetreEnCours(), !selectionFigee, !tirageEnCours,
+              !menuOuvert
+        else {
             // Le prochain mouvement dans la zone réessaie (une souris qui vient de quitter une pastille).
             etatZones.survolee = nil
             if !etatZones.degagees.isEmpty {

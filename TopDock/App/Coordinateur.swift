@@ -134,6 +134,7 @@ final class Coordinateur {
 
     private func brancherMiseEnPage() {
         miseEnPage.cadresBarres = { [weak barres] in barres?.cadresHorsSurvol() }
+        miseEnPage.cadresRecouvrants = { [weak barres] in barres?.cadresRecouvrants() ?? [:] }
         barres.retenirReglages = { [weak self] in self?.retenir($0) }
         miseEnPage.barresMenusCachees = { [weak barres] in barres?.barresMenusCachees ?? [] }
         barres.barreMenusMasqueeParMacOS = { [weak self] in self?.suiviBarreMenus.masquageAuto ?? false }

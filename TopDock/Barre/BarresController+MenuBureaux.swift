@@ -53,10 +53,12 @@ extension BarresController {
         let actions = dependances.actions
         for fenetre in contenu.fenetres {
             let nomApp = actions.nomApp(fenetre.pid) ?? fenetre.bundle
-            let texte = titres[fenetre.id].flatMap { $0.isEmpty ? nil : "\(nomApp) — \($0)" } ?? nomApp
-            sousMenu.addItem(ElementMenuBureaux(texte) { [weak self] in
+            let titre = titres[fenetre.id].flatMap { $0.isEmpty ? nil : MenusContextuels.titreDeListe($0) }
+            let element = ElementMenuBureaux(titre.map { "\(nomApp) — \($0.libelle)" } ?? nomApp) { [weak self] in
                 self?.afficherDepuisMenu(fenetre, bureau: bureau, identifiant: identifiant)
-            })
+            }
+            element.toolTip = titre?.infobulle
+            sousMenu.addItem(element)
         }
         if operationsBureaux.proposee {
             let offre = offreBureaux(bureau, ecran: identifiant)
@@ -84,6 +86,8 @@ extension BarresController {
         noter(.menu, ouvert ? "menu de l'icône ouvert" : "menu de l'icône fermé")
         menuOuvert = ouvert
         publierZones()
+        // Ce qui a changé de fond pendant le menu (retenu, `retenirSousLaSouris`) est repris à sa fermeture.
+        appliquerDispositionDifferee()
     }
 
     /// Le chemin du clic sur la pastille de ce bureau.

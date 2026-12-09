@@ -21,8 +21,9 @@ extension PreferencesVue {
             Text("Clics de la souris")
         } footer: {
             aide("""
-            Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, chaque clic fait ce que \
-            Top Dock fait déjà ; le clic du milieu ne fait rien.
+            Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, le clic du milieu ferme, comme \
+            un onglet : la fenêtre d'une icône (ou d'une miniature des aperçus), le bureau d'une pastille s'il \
+            n'a aucune fenêtre.
             """)
         }
     }
@@ -40,7 +41,7 @@ extension PreferencesVue {
                 }
             } else {
                 Picker(Self.titre(geste), selection: actionPastille(geste)) {
-                    ForEach(Reglages.ActionPastille.allCases, id: \.self) { action in
+                    ForEach(Reglages.ActionPastille.offertes(pour: geste), id: \.self) { action in
                         Text(Self.titre(action)).tag(action)
                     }
                 }
@@ -123,6 +124,7 @@ extension PreferencesVue {
     static func titre(_ action: Reglages.ActionPastille) -> LocalizedStringKey {
         switch action {
         case .allerAuBureau: "Aller au bureau"
+        case .fermerSiVide: "Fermer le bureau s'il est vide"
         case .rien: "Rien"
         }
     }

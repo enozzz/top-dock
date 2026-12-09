@@ -138,7 +138,7 @@ final class BarresSelectionActionsTests: BancSelection {
             menu.items.map(\.title),
             [
                 "Fermer 2 fenêtres", "", "Tout désélectionner", "",
-                "App 6", "Afficher la fenêtre", "Fermer la fenêtre", "", "Masquer App 6", "Quitter App 6",
+                "App 6", "Fermer la fenêtre", "Quitter App 6", "Masquer App 6", "", "Afficher la fenêtre",
                 "", "Top Dock", "Activer le masquage",
             ],
             "les actions groupées, puis celles de l'élément cliqué sous son nom, et le masquage de Top Dock"
@@ -181,7 +181,8 @@ final class BarresSelectionActionsTests: BancSelection {
         let mt = try monterSelection()
         try cliquer(logo(mt, "A", f10, bureau: 1), .commande)
         let menu = try menu(mt, en: logo(mt, "A", f20, bureau: 2))
-        XCTAssertEqual(menu.items.first?.title, "Afficher la fenêtre")
+        XCTAssertEqual(menu.items.first?.title, "Fermer la fenêtre")
+        XCTAssertTrue(menu.items.contains { $0.title == "Sélectionner" })
         XCTAssertTrue(mt.barres.selection.contenu.estVide)
     }
 

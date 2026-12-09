@@ -46,9 +46,16 @@ extension BarreVue {
         }
     }
 
+    /// Menu contextuel ouvert : la bulle s'efface aussitôt (`geleeParMenu`).
+    func effacerBullePourMenu() {
+        if geleeParMenu, bulle.opacity > 0 {
+            changerCalques(anime: false) { bulle.opacity = 0 }
+        }
+    }
+
     /// Bulle du titre sous la pastille étendue, centrée sous le logo pointé par la loupe, ou bulle effacée.
     func afficherBulle(_ pointee: (Fenetre, CGRect)?, calques: CalquesPastille?) {
-        guard (window as? BarrePanel)?.bulleMasquee != true, let (fenetre, cadre) = pointee, let calques,
+        guard (window as? BarrePanel)?.bulleMasquee != true, !geleeParMenu, let (fenetre, cadre) = pointee, let calques,
               let couche = contenu.layer, let (titre, largeurTitre) = titreLoupe(fenetre)
         else {
             if bulle.opacity > 0 {

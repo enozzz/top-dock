@@ -133,6 +133,19 @@ private final class ClicsRecus: @unchecked Sendable {
 final class EtatInterceptionTests: XCTestCase {
     private let zones = ZonesClic(cadres: [CGRect(x: 0, y: 0, width: 100, height: 24)], fenetres: [42])
 
+    /// Le bouton du milieu est avalé et rendu ; un bouton latéral (« Précédent ») passe, sans rien fermer.
+    func testBoutonDuMilieuSeul_lesBoutonsLaterauxPassent() {
+        let recus = ClicsRecus()
+        let etat = EtatInterception { recus.ajouter($0) }
+        etat.zones = zones
+        let point = CGPoint(x: 10, y: 0)
+        XCTAssertFalse(etat.traiter(.otherMouseDown, en: point, fenetre: 42, numeroBouton: 3))
+        XCTAssertFalse(etat.traiter(.otherMouseUp, en: point, fenetre: 42, numeroBouton: 3))
+        XCTAssertTrue(recus.clics.isEmpty)
+        XCTAssertTrue(etat.traiter(.otherMouseDown, en: point, fenetre: 42, numeroBouton: 2))
+        XCTAssertEqual(recus.clics, [ClicIntercepte(bouton: .milieu, point: point)])
+    }
+
     func testAppuiAvale_renduSansAttendre() {
         let recus = ClicsRecus()
         let etat = EtatInterception { recus.ajouter($0) }

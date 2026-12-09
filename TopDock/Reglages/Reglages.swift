@@ -124,10 +124,11 @@ struct Reglages: Codable, Equatable, Sendable {
     /// et raccourcis globaux par action (`ActionRaccourci.rawValue`), aucun par défaut.
     var actionClicLogo: ActionLogo = .premierPlan
     var actionOptionClicLogo: ActionLogo = .premierPlan
-    var actionClicMilieuLogo: ActionLogo = .rien
+    /// Clic du milieu : fermer, comme un onglet (la fenêtre du logo ; le bureau d'une pastille sans logo).
+    var actionClicMilieuLogo: ActionLogo = .fermerFenetre
     var actionClicPastille: ActionPastille = .allerAuBureau
     var actionOptionClicPastille: ActionPastille = .allerAuBureau
-    var actionClicMilieuPastille: ActionPastille = .rien
+    var actionClicMilieuPastille: ActionPastille = .fermerSiVide
     /// Clic tout en haut de la barre (`BarreVue.bandeBureauHaut`) : le bureau, même au-dessus d'un logo.
     /// `margeHautSaufCourant` : sur le bureau courant, ce clic reste celui du logo dessous.
     var margeHautBureau = true
@@ -313,8 +314,13 @@ struct Reglages: Codable, Equatable, Sendable {
         case ecransMasques, suivreBarreMenus, masquageAutomatique, surchargesEcrans, porteeBureaux, porteeIconesSeules
         case porteeEtagere
         case autresEcransAuSurvol
-        case actionClicLogo, actionOptionClicLogo, actionClicMilieuLogo
-        case actionClicPastille, actionOptionClicPastille, actionClicMilieuPastille, raccourcis
+        case actionClicLogo, actionOptionClicLogo
+        // Clés du clic du milieu renommées quand il a reçu ses actions par défaut (fermer) : sous l'ancienne
+        // clé, « Rien » était le défaut, que rien ne distingue d'un choix (`clicMilieuAncien`).
+        case actionClicMilieuLogo = "clicMilieuLogo"
+        case actionClicPastille, actionOptionClicPastille
+        case actionClicMilieuPastille = "clicMilieuPastille"
+        case raccourcis
         case margeHautBureau, margeHautSaufCourant
         case modePerformance, lancementALOuverture, autorisationsAuDemarrage, zones
     }
@@ -351,7 +357,7 @@ struct Reglages: Codable, Equatable, Sendable {
         opaciteLogoActif = lire(.opaciteLogoActif, defaut.opaciteLogoActif)
         opaciteLogoAutre = lire(.opaciteLogoAutre, defaut.opaciteLogoAutre)
         fondFlou = lire(.fondFlou, defaut.fondFlou)
-        lireModules(conteneur, defaut: defaut, ancienEcart: Self.ecartIconesAncien(decoder))
+        lireModules(conteneur, decoder, defaut: defaut)
         apercus = lire(.apercus, defaut.apercus)
         delaiApercus = lire(.delaiApercus, defaut.delaiApercus)
         let anciens = (try? decoder.container(keyedBy: ClesAnciennes.self)).map(Self.apercusAnciens)
@@ -430,8 +436,8 @@ extension Reglages {
     /// Réglages des modules ajoutés depuis la refonte (même décodage tolérant).
     private mutating func lireModules(
         _ conteneur: KeyedDecodingContainer<CodingKeys>,
-        defaut: Reglages,
-        ancienEcart ancien: CGFloat?
+        _ decoder: Decoder,
+        defaut: Reglages
     ) {
         func lire<T: Decodable>(_ cle: CodingKeys, _ valeur: T) -> T {
             (try? conteneur.decodeIfPresent(T.self, forKey: cle)) ?? valeur
@@ -442,7 +448,7 @@ extension Reglages {
         regrouperDansLesGroupes = lire(.regrouperDansLesGroupes, defaut.regrouperDansLesGroupes)
         // Ancienne « marge » (écart entre les cadres des logos, 3 pt par défaut) : reprise avec le même rendu
         // pour des réglages déjà enregistrés (ils ont toujours la taille des logos).
-        let ancienEcart = ancien ?? (conteneur.contains(.tailleLogo) ? 3 : nil)
+        let ancienEcart = Self.ecartIconesAncien(decoder) ?? (conteneur.contains(.tailleLogo) ? 3 : nil)
         margeIcones = lire(
             .margeIcones,
             ancienEcart.map { $0 + 2 * Self.videIcones * tailleLogo } ?? defaut.margeIcones
@@ -472,10 +478,14 @@ extension Reglages {
         porteeEtagere = lire(.porteeEtagere, defaut.porteeEtagere)
         actionClicLogo = lire(.actionClicLogo, defaut.actionClicLogo)
         actionOptionClicLogo = lire(.actionOptionClicLogo, defaut.actionOptionClicLogo)
-        actionClicMilieuLogo = lire(.actionClicMilieuLogo, defaut.actionClicMilieuLogo)
+        let ancienClic = Self.clicMilieuAncien(decoder)
+        actionClicMilieuLogo = lire(.actionClicMilieuLogo, ancienClic.logo ?? defaut.actionClicMilieuLogo)
         actionClicPastille = lire(.actionClicPastille, defaut.actionClicPastille)
         actionOptionClicPastille = lire(.actionOptionClicPastille, defaut.actionOptionClicPastille)
-        actionClicMilieuPastille = lire(.actionClicMilieuPastille, defaut.actionClicMilieuPastille)
+        actionClicMilieuPastille = lire(
+            .actionClicMilieuPastille,
+            ancienClic.pastille ?? defaut.actionClicMilieuPastille
+        )
         margeHautBureau = lire(.margeHautBureau, defaut.margeHautBureau)
         margeHautSaufCourant = lire(.margeHautSaufCourant, defaut.margeHautSaufCourant)
         raccourcis = lire(.raccourcis, defaut.raccourcis)

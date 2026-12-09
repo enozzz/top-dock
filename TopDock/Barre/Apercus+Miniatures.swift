@@ -96,6 +96,16 @@ extension Apercus {
         clic?(fenetre, ouverts.ecran.identifiant, bureau)
     }
 
+    /// Clic du milieu sur une miniature : l'action réglée pour le clic du milieu sur un logo, sur cette fenêtre
+    /// (la fermer, par défaut : dans une icône réunie, la seule façon d'en viser une précise sans menu).
+    func cliquerMilieu(_ rang: Int) {
+        guard let ouverts, rang < elements.count, !disparue(rang) else { return }
+        let fenetre = elements[rang].fenetre
+        if clicMilieu?(fenetre, ouverts.ecran.identifiant, bureauDe[fenetre.id] ?? ouverts.contenu.bureau) == true {
+            cliquer(rang)
+        }
+    }
+
     /// Clic droit sur une miniature : le menu du logo de cette fenêtre (`point` : coordonnées de la vue).
     func cliquerDroit(_ rang: Int, point: NSPoint) {
         guard let ouverts, rang < elements.count, !disparue(rang) else { return }

@@ -219,9 +219,7 @@ final class BarresController {
     /// Ressorts des calques des barres (« Réduire les animations » recopié depuis l'apparence).
     let ressorts = Ressorts()
     /// Ouvre un menu contextuel et rend la main à sa fermeture (remplacé dans les tests).
-    var ouvrirMenuContextuel: (NSMenu, NSEvent, NSView) -> Void = { menu, evenement, vue in
-        NSMenu.popUpContextMenu(menu, with: evenement, for: vue)
-    }
+    var ouvrirMenuContextuel: (NSMenu, NSEvent, NSView) -> Void = { BarresController.presenterMenu($0, $1, $2) }
 
     /// Réglages des Préférences (mode de survol, extension, loupe, logos).
     var reglages = Reglages.standard {

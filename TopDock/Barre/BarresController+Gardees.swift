@@ -180,8 +180,9 @@ extension BarresController {
     }
 
     /// Sous-menu « Garder l'app » : sans bureau (l'étagère), sur chaque bureau de cet écran, dans le groupe
-    /// du logo ; une coche par lieu où elle est gardée, et « Ne plus garder » pour tous.
-    func ajouterAppGardee(_ menu: NSMenu, bundle: String, identifiant: String, groupe: UUID?) {
+    /// du logo ; une coche par lieu où elle est gardée, et « Ne plus garder » pour tous. `separateur` : un
+    /// séparateur avant lui (sans : il rejoint les options qui le précèdent).
+    func ajouterAppGardee(_ menu: NSMenu, bundle: String, identifiant: String, groupe: UUID?, separateur: Bool = true) {
         guard let apps = dependances.apps else { return }
         let sousMenu = NSMenu()
         sousMenu.autoenablesItems = false
@@ -225,7 +226,9 @@ extension BarresController {
                 apps.placees.filter { $0.bundle == bundle }.forEach(apps.retirer)
             }
         }
-        menu.addItem(.separator())
+        if separateur {
+            menu.addItem(.separator())
+        }
         let element = NSMenuItem(title: String(localized: "Garder l'app"), action: nil, keyEquivalent: "")
         element.submenu = sousMenu
         menu.addItem(element)

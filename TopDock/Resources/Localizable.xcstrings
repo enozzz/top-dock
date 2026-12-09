@@ -11393,6 +11393,34 @@
         }
       }
     },
+    "Fermer le bureau s'il est vide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch schließen, wenn leer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Desktop If Empty"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar el escritorio si está vacío"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi la scrivania se è vuota"
+          }
+        }
+      }
+    },
     "Fermer, grouper ou dupliquer des fenêtres en glissant leur icône ; déplacer Top Dock en emmenant une pastille de côté." : {
       "localizations" : {
         "de" : {
@@ -14106,30 +14134,30 @@
         }
       }
     },
-    "Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, chaque clic fait ce que Top Dock fait déjà ; le clic du milieu ne fait rien." : {
+    "Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, le clic du milieu ferme, comme un onglet : la fenêtre d'une icône (ou d'une miniature des aperçus), le bureau d'une pastille s'il n'a aucune fenêtre." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Rechtsklick öffnet immer das Menü (Ctrl-Klick ebenfalls). Standardmäßig tut jeder Klick, was Top Dock schon tut; der mittlere Klick tut nichts."
+            "value" : "Der Rechtsklick öffnet immer das Menü (Ctrl-Klick ebenfalls). Standardmäßig schließt der mittlere Klick wie bei einem Tab: das Fenster eines Symbols (oder einer Vorschau-Miniatur), den Schreibtisch einer Kapsel, wenn er kein Fenster hat."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Right-click always opens the menu (Control-click too). By default, each click does what Top Dock already does; the middle click does nothing."
+            "value" : "Right-click always opens the menu (Control-click too). By default, the middle click closes, like a tab: an icon's window (or a preview thumbnail's), a pill's desktop if it has no window."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El clic derecho siempre abre el menú (Control + clic también). Por omisión, cada clic hace lo que Top Dock ya hace; el clic central no hace nada."
+            "value" : "El clic derecho siempre abre el menú (Control + clic también). Por omisión, el clic central cierra, como una pestaña: la ventana de un icono (o de una miniatura de las vistas previas), el escritorio de una pastilla si no tiene ninguna ventana."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il clic destro apre sempre il menu (anche Ctrl + clic). Per impostazione predefinita, ogni clic fa ciò che Top Dock fa già; il clic centrale non fa nulla."
+            "value" : "Il clic destro apre sempre il menu (anche Ctrl + clic). Per impostazione predefinita, il clic centrale chiude, come una scheda: la finestra di un'icona (o di una miniatura delle anteprime), la scrivania di una pillola se non ha nessuna finestra."
           }
         }
       }
@@ -27048,6 +27076,209 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS non ha risposto: solo una parte delle scrivanie è stata spostata. Riprova."
+          }
+        }
+      }
+    },
+    "Fermer « %@ »" : {
+      "comment" : "Menu: close the window; window title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar «%@»"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi «%@»"
+          }
+        }
+      }
+    },
+    "Avec ⌥ : Quitter %@" : {
+      "comment" : "Tooltip: option key; app name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit ⌥: %@ beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With ⌥: Quit %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con ⌥: Salir de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con ⌥: Esci da %@"
+          }
+        }
+      }
+    },
+    "Fermer les %lld fenêtres de l'icône" : {
+      "comment" : "Menu: close every window of an icon that stacks several; count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %#@p1@ des Symbols schließen"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Fenster"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the Icon’s %#@p1@"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Window"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Windows"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar las %#@p1@ del icono"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventana"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg ventanas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer les %#@p1@ de l'icône"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fenêtres"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi le %#@p1@ dell'icona"
+          },
+          "substitutions" : {
+            "p1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestra"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg finestre"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

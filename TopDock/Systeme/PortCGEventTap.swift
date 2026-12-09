@@ -344,7 +344,8 @@ private func rappelInterception(
         fenetre: Int(evenement.getIntegerValueField(.mouseEventWindowUnderMousePointer)),
         controle: type == .leftMouseDown && evenement.flags.contains(.maskControl),
         modificateurs: type == .leftMouseDown ? ModificateursClic(evenement.flags) : [],
-        option: (type == .leftMouseDown || type == .leftMouseDragged) && evenement.flags.contains(.maskAlternate)
+        option: (type == .leftMouseDown || type == .leftMouseDragged) && evenement.flags.contains(.maskAlternate),
+        numeroBouton: evenement.getIntegerValueField(.mouseEventButtonNumber)
     )
     return avale ? nil : Unmanaged.passUnretained(evenement)
 }

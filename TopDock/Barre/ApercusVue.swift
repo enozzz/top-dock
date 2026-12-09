@@ -18,6 +18,8 @@ final class ApercusVue: NSView {
     var survolBureau: ((UInt64?, _ surFond: Bool) -> Void)?
     /// Clic droit sur une miniature : (rang, point dans la vue).
     var clicDroit: ((Int, NSPoint) -> Void)?
+    /// Clic du milieu sur une miniature : son rang.
+    var clicMilieu: ((Int) -> Void)?
     /// La souris a quitté le panneau.
     var sortie: (() -> Void)?
     /// Bouton « Modifier le groupe » de l'en-tête d'un aperçu groupé.
@@ -261,40 +263,6 @@ final class ApercusVue: NSView {
             survol?(rang)
         }
         suivreBureau(point: point, rang: rang)
-    }
-
-    /// Clics reçus par la fenêtre (sans interception) ; les clics interceptés passent par `cliquer(a:)`.
-    override func mouseDown(with evenement: NSEvent) {
-        let point = convert(evenement.locationInWindow, from: nil)
-        // Ctrl + clic vaut clic droit, comme ailleurs dans macOS.
-        if evenement.modifierFlags.contains(.control) {
-            cliquerDroit(a: point)
-        } else {
-            cliquer(a: point)
-        }
-    }
-
-    override func rightMouseDown(with evenement: NSEvent) {
-        cliquerDroit(a: convert(evenement.locationInWindow, from: nil))
-    }
-
-    /// Clic à `point` (coordonnées de la vue).
-    func cliquer(a point: NSPoint) {
-        if groupe.zoneCrayon?.contains(point) == true {
-            edition?()
-            return
-        }
-        guard !languettes.cliquer(point) else { return }
-        if let rang = rang(a: point) {
-            clic?(rang)
-        } else if let bureau = bureau(a: point) {
-            clicBureau?(bureau)
-        }
-    }
-
-    func cliquerDroit(a point: NSPoint) {
-        guard let rang = rang(a: point) else { return }
-        clicDroit?(rang, point)
     }
 
     // MARK: - VoiceOver

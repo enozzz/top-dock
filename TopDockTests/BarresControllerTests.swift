@@ -325,14 +325,23 @@ final class BarresControllerTests: XCTestCase {
 final class MenusContextuelsTests: XCTestCase {
     private let fenetre = Fenetre(id: 10, pid: 42, bundle: "com.exemple.app")
 
-    func testMenuDuLogo() {
+    func testMenuDuLogo() throws {
         let actions = ActionsFactices()
         let menus = MenusContextuels(actions: actions, fenetres: FenetresFactices())
         var apres = 0
         menus.apresAction = { apres += 1 }
         let menu = menus.menuLogo(index: 0, fenetre: fenetre)
+        // Le menu du Dock retourné : fermer et masquer en haut, près de l'icône ; la fenêtre en bas.
         let titres = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
-        XCTAssertEqual(titres, ["Afficher la fenêtre", "Fermer la fenêtre", "Masquer App 42", "Quitter App 42"])
+        XCTAssertEqual(
+            titres,
+            ["Fermer la fenêtre", "Quitter App 42", "Masquer App 42", "Afficher la fenêtre"]
+        )
+        let quitter = try XCTUnwrap(menu.items.first { $0.title == "Quitter App 42" })
+        XCTAssertTrue(quitter.isAlternate, "« Quitter » ne paraît qu'avec ⌥, à la place de « Fermer la fenêtre »")
+        XCTAssertEqual(quitter.keyEquivalentModifierMask, .option)
+        XCTAssertEqual(menu.items.first?.keyEquivalentModifierMask, [])
+        XCTAssertEqual(menu.items.last?.state, .off, "sans titre lisible, rien à cocher")
 
         for element in menu.items where !element.isSeparatorItem && element.title != "Afficher la fenêtre" {
             menus.choisir(element)
@@ -341,6 +350,99 @@ final class MenusContextuelsTests: XCTestCase {
         XCTAssertEqual(actions.masquees, [42])
         XCTAssertEqual(actions.quittees, [42])
         XCTAssertEqual(apres, 3)
+    }
+
+    /// Icône réunie : « Fermer « titre » » vise celle que l'icône montre (cochée), ou celle d'une miniature
+    /// (`cible`) ; « Fermer les 3 fenêtres de l'icône » les ferme toutes ; chaque fenêtre est listée à son titre,
+    /// en bas. Sans titre lisible, « Fermer la fenêtre ».
+    func testMenuDUneIconeReunie() throws {
+        let actions = ActionsFactices()
+        let fenetres = FenetresFactices()
+        fenetres.titresConnus = [10: "Accueil", 11: "Documentation", 12: "GitHub"]
+        let menus = MenusContextuels(actions: actions, fenetres: fenetres)
+        let autres = [
+            Fenetre(id: 11, pid: 42, bundle: "com.exemple.app"),
+            Fenetre(id: 12, pid: 42, bundle: "com.exemple.app"),
+        ]
+        let pile = [fenetre] + autres
+        var fermees: [[Fenetre]] = []
+        menus.fermerFenetres = { fermees.append($0) }
+        let menu = menus.menuLogo(index: 0, fenetre: fenetre, representees: pile)
+        XCTAssertEqual(
+            menu.items.filter { !$0.isSeparatorItem }.map(\.title),
+            [
+                "Fermer « Accueil »", "Quitter App 42", "Fermer les 3 fenêtres de l'icône", "Masquer App 42",
+                "Accueil", "Documentation", "GitHub",
+            ]
+        )
+        XCTAssertEqual(menu.items.first?.toolTip, "Avec ⌥ : Quitter App 42")
+        XCTAssertEqual(menu.items.filter { $0.state == .on }.map(\.title), ["Accueil"])
+        try menus.choisir(XCTUnwrap(menu.items.first { $0.title == "Fermer « Accueil »" }))
+        try menus.choisir(XCTUnwrap(menu.items.first { $0.title == "Fermer les 3 fenêtres de l'icône" }))
+        XCTAssertEqual(fermees, [[fenetre], pile])
+        XCTAssertTrue(actions.fermees.isEmpty, "la barre ferme (`fermerFenetres`), pas le menu")
+
+        let depuisMiniature = menus.menuLogo(index: 0, fenetre: fenetre, representees: pile, cible: autres[1])
+        XCTAssertEqual(depuisMiniature.items.filter { $0.state == .on }.map(\.title), ["GitHub"])
+        try menus.choisir(XCTUnwrap(depuisMiniature.items.first { $0.title == "Fermer « GitHub »" }))
+        XCTAssertEqual(fermees.last, [autres[1]])
+
+        fenetres.titresConnus = [:]
+        let sansTitres = menus.menuLogo(index: 0, fenetre: fenetre, representees: pile)
+        XCTAssertEqual(sansTitres.items.first?.title, "Fermer la fenêtre")
+        XCTAssertEqual(sansTitres.items.filter { $0.state == .on }.map(\.title), ["Fenêtre sans titre"])
+    }
+
+    func testTitreAbrege() {
+        XCTAssertEqual(MenusContextuels.abrege("Court"), "Court")
+        let long = String(repeating: "a", count: 60)
+        XCTAssertEqual(MenusContextuels.abrege(long).count, 40)
+        XCTAssertTrue(MenusContextuels.abrege(long).hasSuffix("…"))
+    }
+
+    /// Un titre de page web très long n'élargit plus le menu sur tout l'écran : abrégé dans la liste, entier
+    /// dans l'infobulle ; un titre court n'a pas d'infobulle.
+    func testTitreTresLong_abregeDansLaListe() throws {
+        let fenetres = FenetresFactices()
+        let long = "enozzz/top-dock: " + String(repeating: "une page au titre interminable ", count: 6)
+        fenetres.titresConnus = [10: long]
+        let menus = MenusContextuels(actions: ActionsFactices(), fenetres: fenetres)
+        let menu = menus.menuLogo(index: 0, fenetre: fenetre)
+        let element = try XCTUnwrap(menu.items.last)
+        XCTAssertEqual(element.title.count, MenusContextuels.limiteTitreListe)
+        XCTAssertTrue(element.title.hasPrefix("enozzz/top-dock: une page"))
+        XCTAssertTrue(element.title.hasSuffix("…"))
+        XCTAssertEqual(element.toolTip, long)
+        XCTAssertEqual(element.state, .on)
+        XCTAssertTrue(menu.items.allSatisfy { $0.title.count <= MenusContextuels.limiteTitreListe })
+
+        fenetres.titresConnus = [10: "Accueil"]
+        XCTAssertNil(menus.menuLogo(index: 0, fenetre: fenetre).items.last?.toolTip)
+
+        // Menu de la pastille : « App — titre », le titre abrégé de même.
+        fenetres.titresConnus = [10: long]
+        let pastille = menus.menuPastille(index: 0, contenu: ContenuPastille(bureau: 1, numero: 1, fenetres: [fenetre]))
+        let ligne = try XCTUnwrap(pastille.items[safe: 1])
+        XCTAssertEqual(
+            ligne.title,
+            "App 42 — " + MenusContextuels.abrege(long, limite: MenusContextuels.limiteTitreListe)
+        )
+        XCTAssertEqual(ligne.toolTip, long)
+    }
+
+    func testMenuDuFinderSansQuitter() {
+        let menus = MenusContextuels(actions: ActionsFactices(), fenetres: FenetresFactices())
+        let finder = Fenetre(id: 10, pid: 42, bundle: MenusContextuels.finder)
+        XCTAssertFalse(menus.menuLogo(index: 0, fenetre: finder).items.contains { $0.title.hasPrefix("Quitter") })
+    }
+
+    func testSeparateursNettoyes() {
+        let menu = NSMenu()
+        for titre in ["", "A", "", "", "B", ""] {
+            menu.addItem(titre.isEmpty ? .separator() : NSMenuItem(title: titre, action: nil, keyEquivalent: ""))
+        }
+        MenusContextuels.nettoyerSeparateurs(menu)
+        XCTAssertEqual(menu.items.map { $0.isSeparatorItem ? "-" : $0.title }, ["A", "-", "B"])
     }
 
     func testMenuDeLaPastilleListeSesFenetres() {

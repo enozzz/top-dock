@@ -13,36 +13,56 @@ extension BarresController {
         identifiant: String,
         index: Int,
         contenu: ContenuPastille,
-        fenetre id: CGWindowID?
+        fenetre id: CGWindowID?,
+        cible: Fenetre? = nil
     ) -> NSMenu {
         let fenetre = id.flatMap { id in contenu.fenetres.first { $0.id == id } }
-        let habituel = fenetre.map {
-            menus.menuLogo(
-                index: index,
-                fenetre: $0,
-                secondaires: contenu.secondairesDuLogo($0),
-                genres: dependances.index.genresSecondaires
-            )
-        }
-            ?? menus.menuPastille(index: index, contenu: contenu)
         let constructeur = selection.menu
         constructeur.reinitialiser()
         let choisi = fenetre.map { selection.contenu.contient(fenetre: $0.id) }
             ?? selection.contenu.contient(bureau: contenu.bureau)
-        guard selectionActive, choisi else {
+        let avecSelection = selectionActive && choisi
+        if !avecSelection {
             viderSelection(redisposer: false)
-            if let fenetre {
-                ajouterSectionGroupe(habituel, fenetre: fenetre, contenu: contenu, identifiant: identifiant, seul: true)
-                let groupe = etatGroupes.groupe(de: fenetre.id)?.id
-                ajouterAppGardee(habituel, bundle: fenetre.bundle, identifiant: identifiant, groupe: groupe)
+        }
+        // Les options du logo, entre « Masquer » et « Nouvelle fenêtre » : grouper, garder l'app, sélectionner,
+        // puis la section de son groupe. Élément sélectionné : sa section de groupe seule.
+        let habituel = fenetre.map { fenetre in
+            menus.menuLogo(
+                index: index,
+                fenetre: fenetre,
+                representees: contenu.representees(par: fenetre),
+                cible: cible,
+                secondaires: contenu.secondairesDuLogo(fenetre),
+                genres: dependances.index.genresSecondaires
+            ) { [weak self] menu in
+                self?.ajouterOptionsLogo(
+                    menu,
+                    fenetre: fenetre,
+                    contenu: contenu,
+                    identifiant: identifiant,
+                    seul: !avecSelection
+                )
             }
-            habituel.addItem(.separator())
-            let element = constructeur.ajouter(habituel, Self.texteSelectionner) { [weak self] in
-                self?.selectionnerDepuisMenu(identifiant: identifiant, bureau: contenu.bureau, fenetre: fenetre?.id)
+        }
+            ?? menus.menuPastille(index: index, contenu: contenu)
+        guard avecSelection else {
+            if fenetre == nil {
+                habituel.addItem(.separator())
+                ajouterSelectionner(habituel, identifiant: identifiant, bureau: contenu.bureau, fenetre: nil)
             }
-            element.toolTip = Self.aideSelectionner
             return habituel
         }
+        return menuSelection(identifiant: identifiant, contenu: contenu, fenetre: fenetre, habituel: habituel)
+    }
+
+    /// Élément sélectionné : les actions de la sélection, puis, sous un en-tête à son nom, ses éléments habituels.
+    private func menuSelection(
+        identifiant: String,
+        contenu: ContenuPastille,
+        fenetre: Fenetre?,
+        habituel: NSMenu
+    ) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         if fenetre == nil {
@@ -58,10 +78,37 @@ extension BarresController {
             habituel.removeItem(element)
             menu.addItem(element)
         }
-        if let fenetre {
-            ajouterSectionGroupe(menu, fenetre: fenetre, contenu: contenu, identifiant: identifiant, seul: false)
-        }
         return menu
+    }
+
+    /// Options d'un logo : « Grouper avec ▸ » et « Ajouter au groupe ▸ » (logo seul), « Garder l'app ▸ »,
+    /// « Sélectionner » ; puis la section de son groupe. `seul` : le logo n'est pas dans la sélection (sinon, sa
+    /// section de groupe seule : les actions de la sélection sont au-dessus).
+    private func ajouterOptionsLogo(
+        _ menu: NSMenu,
+        fenetre: Fenetre,
+        contenu: ContenuPastille,
+        identifiant: String,
+        seul: Bool
+    ) {
+        let groupe = etatGroupes.groupe(de: fenetre.id)?.id
+        if seul {
+            if groupe == nil {
+                ajouterSectionGroupe(menu, fenetre: fenetre, contenu: contenu, identifiant: identifiant, seul: true)
+            }
+            ajouterAppGardee(menu, bundle: fenetre.bundle, identifiant: identifiant, groupe: groupe, separateur: false)
+            ajouterSelectionner(menu, identifiant: identifiant, bureau: contenu.bureau, fenetre: fenetre.id)
+        }
+        if groupe != nil {
+            ajouterSectionGroupe(menu, fenetre: fenetre, contenu: contenu, identifiant: identifiant, seul: seul)
+        }
+    }
+
+    private func ajouterSelectionner(_ menu: NSMenu, identifiant: String, bureau: UInt64, fenetre: CGWindowID?) {
+        let element = selection.menu.ajouter(menu, Self.texteSelectionner) { [weak self] in
+            self?.selectionnerDepuisMenu(identifiant: identifiant, bureau: bureau, fenetre: fenetre)
+        }
+        element.toolTip = Self.aideSelectionner
     }
 
     private func ajouterActionsFenetres(_ menu: NSMenu, identifiant: String) {

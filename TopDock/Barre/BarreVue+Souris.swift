@@ -9,6 +9,7 @@ extension BarreVue {
     static let margeBasSurvol: CGFloat = 4
 
     override func mouseEntered(with evenement: NSEvent) {
+        guard !geleeParMenu else { return }
         sortieIgnoree = false
         presence?()
         noterArrivee(a: convert(evenement.locationInWindow, from: nil))
@@ -46,7 +47,9 @@ extension BarreVue {
     @objc private func imageMouvements(_: CADisplayLink) {
         if let point = rythmeMouvements.prendre() {
             suivre(point: point)
-        } else if loupeLissee, loupeActive, !lissageLoupe.arrive, !ressorts.animationsReduites {
+        } else if loupeLissee, loupeActive, !lissageLoupe.arrive, !ressorts.animationsReduites, !geleeParMenu {
+            // Menu ouvert : la loupe reste où elle est, sans finir de rejoindre la souris (une voisine survolée
+            // ferait remonter la pastille du menu).
             continuerLoupe()
         } else {
             arreterHorlogeMouvements()
@@ -74,6 +77,16 @@ extension BarreVue {
     }
 
     override func mouseExited(with _: NSEvent) {
+        // La souris passe sur le menu contextuel : la pastille reste descendue, ses logos agrandis. Comme
+        // ci-dessous, une sortie que la vue n'aura plus est confiée au filet, qui refermera la loupe la souris
+        // partie, une fois le menu fermé.
+        guard !geleeParMenu else {
+            if loupeActive {
+                sortieIgnoree = true
+                sortieIgnoreeSignalee?()
+            }
+            return
+        }
         guard !sourisToujoursDessus else {
             // AppKit ne renverra plus de sortie : le contrôleur la guette tant que la loupe est ouverte
             // (`fermerLoupesOubliees`).
@@ -202,6 +215,7 @@ extension BarreVue {
     /// Souris à `point` (coordonnées de la vue).
     func suivre(point: NSPoint) {
         rythmeMouvements.oublier()
+        guard !geleeParMenu else { return }
         arriveeDansMargeBas = arriveeDansMargeBas && dansMargeBas(point)
         noterMouvementDepuisApparition(point)
         suivrePoignee(point)

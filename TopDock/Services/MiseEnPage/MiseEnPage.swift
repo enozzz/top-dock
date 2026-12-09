@@ -28,6 +28,9 @@ final class MiseEnPage: ServiceMiseEnPage {
     /// Cadres des barres de Top Dock non étendues, en coordonnées du haut (`nil` pendant un survol) :
     /// une icône collée à l'une d'elles a pu pousser dessous.
     var cadresBarres: (() -> [CGRect]?)?
+    /// Places au repos des barres qui recouvrent les icônes exprès, par écran (abscisses globales) : notre fenêtre
+    /// trouvée juste après une icône ne dit où vont les icônes que dans cette place, jamais dans une partie étendue.
+    var cadresRecouvrants: (() -> [String: CGRect])?
     /// Écrans dont la barre de menus est cachée : rien à y sonder, l'accessibilité y lit les fenêtres.
     var barresMenusCachees: () -> Set<String> = { [] }
     /// Processus de Top Dock (remplacé dans les tests) : au premier plan, ses réglages sont devant.
@@ -92,17 +95,6 @@ final class MiseEnPage: ServiceMiseEnPage {
     }
 
     func demarrer() {}
-
-    /// Lignes de `--diagnostic` : `Sonde des icônes <écran> : de <x> à <x>, N sondes, fin <bord trouvé |
-    /// milieu atteint | barre touchée | plafond | masquée | mission control | aucune icône> ; fonds <pids> ;
-    /// vu <suites>` (abscisses depuis le bord gauche de l'écran ; i icône, e<pid> élément, m<pid> menu,
-    /// r rien, f fenêtre, p fenêtre de Top Dock, c bande des bureaux de Mission Control), ou `sautée
-    /// (balayage espacé)`, ou `écartée (mission control affiché)`.
-    var lignesSonde: [String] {
-        icones.bilans.keys.sorted().compactMap { identifiant in
-            icones.bilans[identifiant].map { "Sonde des icônes \(identifiant) : \($0)" }
-        }
-    }
 
     func arreter() {}
 
@@ -269,6 +261,7 @@ final class MiseEnPage: ServiceMiseEnPage {
 
     private func mesurerLesIcones() -> Bool {
         let barres = cadresBarres?()
+        let recouvrants = cadresRecouvrants?() ?? [:]
         let devant = appDesMenusDevant?.pid
         let nousDevant = devant == pidTopDock
         let cachees = barresMenusCachees()
@@ -280,6 +273,7 @@ final class MiseEnPage: ServiceMiseEnPage {
                 fonds: focus ? Set([devant].compactMap(\.self)) : [],
                 repli: appsDesMenus[ecran.identifiant],
                 barres: barres,
+                recouvrante: recouvrants[ecran.identifiant],
                 illisibles: nousDevant ? (focus ? .jamais : .bornees) : .icones,
                 finMenus: finMenus[ecran.identifiant]
             )
@@ -300,10 +294,11 @@ final class MiseEnPage: ServiceMiseEnPage {
         return change
     }
 
-    /// Garde la largeur des écrans mesurés jusqu'au bout, si elle a changé (une écriture par changement).
+    /// Garde la largeur des écrans mesurés jusqu'au bout, si elle a changé (une écriture par changement). Une
+    /// largeur supposée (bord inconnu) ne l'est pas : la dernière vraie mesure reste.
     private func retenirIcones() {
         var souvenirs = souvenirsIcones
-        for identifiant in icones.completes {
+        for identifiant in icones.completes where !icones.supposees.contains(identifiant) {
             souvenirs[identifiant] = icones.debut[identifiant]
         }
         guard souvenirs != souvenirsIcones else { return }

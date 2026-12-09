@@ -8,9 +8,10 @@ import AppKit
 extension BarresController {
     /// Souris sur une barre ou sur les aperçus sans survol (après un clic, en « clic seulement ») : rien
     /// ne se réarrange sous elle, la dernière disposition vient d'un coup quand elle en sort (`sortir`,
-    /// le filet tant qu'il tourne, sinon le prochain changement de fond : aucune minuterie de plus).
+    /// le filet tant qu'il tourne, sinon le prochain changement de fond : aucune minuterie de plus). Menu
+    /// ouvert non plus, la souris sur le menu : la barre reste telle qu'on l'a quittée jusqu'à sa fermeture.
     func retenirSousLaSouris(force: Bool) -> Bool {
-        guard survol == nil, sourisSurBarreOuApercus() else { return false }
+        guard survol == nil, menuOuvert || sourisSurBarreOuApercus() else { return false }
         dispositionDifferee = true
         forceDifferee = forceDifferee || force
         return true

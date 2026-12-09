@@ -16,6 +16,12 @@ extension BarreVue {
         return couche.convert(calques.fond.bounds, from: calques.fond)
     }
 
+    /// Bas de la pastille de ce bureau dans la vue, telle qu'elle s'affiche (descendue par la loupe comprise).
+    func basPastille(bureau: UInt64) -> CGFloat? {
+        guard let calques = calques(du: bureau), let couche = coucheContenu else { return nil }
+        return couche.convert(calques.cadreForme, from: calques.fond).maxY
+    }
+
     /// Cadre d'un logo dans la vue.
     func cadreLogo(_ id: CGWindowID, bureau: UInt64) -> CGRect? {
         guard let calques = calques(du: bureau), let logo = calques.logos[id], let couche = coucheContenu else {

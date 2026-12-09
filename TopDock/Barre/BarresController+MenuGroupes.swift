@@ -42,8 +42,8 @@ extension BarresController {
         element.toolTip = raison ?? Self.aideGroupe
     }
 
-    /// Section du groupe de `fenetre`, à la fin de `menu` ; pour un logo seul (`seul`), « Grouper avec »
-    /// et « Ajouter au groupe ».
+    /// Section du groupe de `fenetre`, ajoutée à la suite de ce que `menu` contient déjà ; pour un logo seul
+    /// (`seul`) hors de tout groupe, « Grouper avec » et « Ajouter au groupe ».
     func ajouterSectionGroupe(
         _ menu: NSMenu,
         fenetre: Fenetre,
@@ -105,7 +105,6 @@ extension BarresController {
         let autres = contenu.fenetres.filter { $0.id != fenetre.id }
         let groupes = etatGroupes.groupes
         guard !autres.isEmpty || !groupes.isEmpty else { return }
-        menu.addItem(.separator())
         if !autres.isEmpty {
             let avec = NSMenuItem(title: Self.texteGrouperAvec, action: nil, keyEquivalent: "")
             let sousMenu = NSMenu()
@@ -113,7 +112,8 @@ extension BarresController {
             let titres = dependances.fenetres.titres(autres.map(\.id))
             for autre in autres {
                 let nomApp = dependances.actions.nomApp(autre.pid) ?? autre.bundle
-                var titre = titres[autre.id].flatMap { $0.isEmpty ? nil : "\(nomApp) — \($0)" } ?? nomApp
+                let lu = titres[autre.id].flatMap { $0.isEmpty ? nil : MenusContextuels.titreDeListe($0) }
+                var titre = lu.map { "\(nomApp) — \($0.libelle)" } ?? nomApp
                 if let groupe = etatGroupes.groupe(de: autre.id) {
                     titre += " (\(groupe.nom))"
                 }
@@ -121,6 +121,7 @@ extension BarresController {
                     self?.grouperAvec(fenetre, autre: autre, ecran: identifiant)
                 }
                 element.image = dependances.actions.icone(autre.bundle).map(Self.petiteIcone)
+                element.toolTip = lu?.infobulle
             }
             avec.submenu = sousMenu
             avec.toolTip = Self.aideGroupe

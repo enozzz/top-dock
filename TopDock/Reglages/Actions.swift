@@ -19,7 +19,15 @@ extension Reglages {
     enum ActionPastille: String, Codable, CaseIterable, Sendable {
         /// Rester sur ce bureau, le focus à sa fenêtre la plus en avant : le clic habituel.
         case allerAuBureau
+        /// Fermer le bureau s'il n'a aucune fenêtre ni icône ; sinon rien.
+        case fermerSiVide
         case rien
+
+        /// Les choix des Préférences pour `geste` : fermer un bureau, seulement au clic du milieu (un clic pour
+        /// aller sur un bureau vide ne doit pas le fermer).
+        static func offertes(pour geste: GesteSouris) -> [ActionPastille] {
+            geste == .clicMilieu ? allCases : allCases.filter { $0 != .fermerSiVide }
+        }
     }
 
     /// Geste de la souris réglable (le clic droit ouvre toujours le menu).
@@ -127,6 +135,20 @@ extension Reglages {
         case .optionClic: actionOptionClicPastille
         case .clicMilieu: actionClicMilieuPastille
         }
+    }
+
+    /// Clés du clic du milieu quand « Rien » était son défaut.
+    private enum ClesClicMilieu: String, CodingKey {
+        case actionClicMilieuLogo, actionClicMilieuPastille
+    }
+
+    /// Clic du milieu enregistré sous son ancienne clé : seul un choix autre que « Rien » est repris, « Rien »
+    /// (l'ancien défaut) laisse les actions par défaut.
+    static func clicMilieuAncien(_ decoder: Decoder) -> (logo: ActionLogo?, pastille: ActionPastille?) {
+        guard let conteneur = try? decoder.container(keyedBy: ClesClicMilieu.self) else { return (nil, nil) }
+        let logo = try? conteneur.decodeIfPresent(ActionLogo.self, forKey: .actionClicMilieuLogo)
+        let pastille = try? conteneur.decodeIfPresent(ActionPastille.self, forKey: .actionClicMilieuPastille)
+        return (logo.flatMap { $0 == .rien ? nil : $0 }, pastille.flatMap { $0 == .rien ? nil : $0 })
     }
 
     /// Le même raccourci pour deux actions : la seconde ne serait jamais déclenchée.

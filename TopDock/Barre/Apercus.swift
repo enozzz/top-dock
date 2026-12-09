@@ -190,6 +190,9 @@ final class Apercus {
     var clicBureau: ((CaseBureau, String) -> Void)?
     /// Clic droit sur une miniature : (fenêtre, écran, bureau, point de l'écran en coordonnées d'AppKit).
     var clicDroit: ((Fenetre, String, UInt64, CGPoint) -> Void)?
+    /// Clic du milieu sur une miniature : (fenêtre, écran, bureau) ; vrai pour en faire un clic (l'action réglée
+    /// est « Mettre au premier plan »). Le panneau reste ouvert : une fenêtre fermée y garde sa miniature, estompée.
+    var clicMilieu: ((Fenetre, String, UInt64) -> Bool)?
     /// Bouton « Modifier le groupe » d'un aperçu groupé : (groupe, écran, cadre du panneau en
     /// coordonnées d'AppKit) ; le panneau est déjà fermé.
     var edition: ((UUID, String, CGRect) -> Void)?
@@ -327,6 +330,7 @@ final class Apercus {
         vue.clicBureau = { [weak self] bureau in self?.cliquerFond(bureau) }
         vue.survolBureau = { [weak self] bureau, surFond in self?.survolerFond(bureau, surFond: surFond) }
         vue.clicDroit = { [weak self] rang, point in self?.cliquerDroit(rang, point: point) }
+        vue.clicMilieu = { [weak self] rang in self?.cliquerMilieu(rang) }
         vue.sortie = { [weak self] in self?.quitterPanneau() }
         vue.edition = { [weak self] in self?.editerGroupe() }
         vue.positionSouris = { [weak self] in self?.dependances.ecrans.souris ?? .zero }

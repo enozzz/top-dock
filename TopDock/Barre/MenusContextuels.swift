@@ -6,6 +6,9 @@ final class MenusContextuels: NSObject {
     var allerAuBureau: ((Int) -> Void)?
     var afficherFenetre: ((Int, Fenetre) -> Void)?
     var apresAction: (() -> Void)?
+    /// « Fermer la fenêtre » et « Fermer N fenêtres » d'un logo (`BarresController.fermerFenetres` : aussi sur un
+    /// autre bureau que celui affiché) ; sans lui, le bouton de chaque fenêtre est pressé.
+    var fermerFenetres: (([Fenetre]) -> Void)?
     /// « Nouvelle fenêtre » : (fenêtre du logo, moyen trouvé dans les menus de son app). Le bureau est
     /// retrouvé au moment du choix (les pastilles ont pu changer pendant que le menu était ouvert).
     var nouvelleFenetre: ((Fenetre, MoyenNouvelleFenetre) -> Void)?
@@ -58,9 +61,11 @@ final class MenusContextuels: NSObject {
         let titres = fenetres.titres(contenu.fenetres.map(\.id))
         for fenetre in contenu.fenetres {
             let nomApp = actions.nomApp(fenetre.pid) ?? fenetre.bundle
-            let titre = titres[fenetre.id].flatMap { $0.isEmpty ? nil : "\(nomApp) — \($0)" } ?? nomApp
-            let element = ajouter(menu, titre) { [weak self] in self?.afficherFenetre?(index, fenetre) }
+            let titre = titres[fenetre.id].flatMap { $0.isEmpty ? nil : Self.titreDeListe($0) }
+            let libelle = titre.map { "\(nomApp) — \($0.libelle)" } ?? nomApp
+            let element = ajouter(menu, libelle) { [weak self] in self?.afficherFenetre?(index, fenetre) }
             element.image = actions.icone(fenetre.bundle).map(Self.petiteIcone)
+            element.toolTip = titre?.infobulle
         }
         menu.addItem(.separator())
         let offre = offreBureaux?(contenu.bureau)
@@ -110,49 +115,159 @@ final class MenusContextuels: NSObject {
         )
     }
 
-    /// Menu de l'app : afficher la fenêtre, nouvelle fenêtre, la déplacer vers un autre bureau, fermer la
-    /// fenêtre, masquer l'app, quitter l'app. Top Dock ne force rien : une app qui refuse de fermer affiche sa propre
-    /// demande.
-    /// « Nouvelle fenêtre » est lu hors du fil principal dès l'ouverture du menu (grisé en attendant),
-    /// puis prend le vrai titre de l'élément trouvé quand ce n'est pas une fenêtre (« Nouvelle note ») ;
-    /// grisé si l'app n'a ni élément de menu pour cela ni ⌘N. Les fenêtres secondaires rattachées au
-    /// logo (dialogues, palettes, Coup d'œil) suivent les actions sur sa fenêtre, sous leur en-tête, une par
-    /// élément, à leur titre (ou à leur genre, `genres`, sans titre lisible).
+    /// Menu d'un logo, celui du Dock retourné : le Dock s'ouvre vers le haut, ce menu vers le bas, sous l'icône, et
+    /// le plus fort reste près d'elle. D'abord fermer (la fenêtre visée, cochée dans la liste ; ⌥ : quitter l'app,
+    /// à la place de « Fermer la fenêtre » ; une icône réunie : aussi toutes ses fenêtres) et masquer l'app ; puis
+    /// « Déplacer vers ▸ » et ce que l'appelant ajoute (`options` : grouper, garder l'app, sélectionner) ; puis
+    /// « Nouvelle fenêtre » ; enfin les fenêtres du logo à leur titre (un choix l'affiche), et ses fenêtres
+    /// secondaires. Top Dock ne force rien : une app qui refuse de fermer affiche sa propre demande.
+    ///
+    /// `representees` : les fenêtres du logo (celles de son icône réunie), `cible` : celle que « Fermer la
+    /// fenêtre » vise (le logo : la plus récente, celle qu'il montre ; une miniature des aperçus : la sienne).
+    /// « Nouvelle fenêtre » est lu hors du fil principal dès l'ouverture du menu (grisé en attendant), puis prend
+    /// le vrai titre de l'élément trouvé quand ce n'est pas une fenêtre (« Nouvelle note ») ; grisé si l'app n'a
+    /// ni élément de menu pour cela ni ⌘N. Les fenêtres secondaires rattachées au logo (dialogues, palettes,
+    /// Coup d'œil) suivent sa liste, sous leur en-tête, une par élément, à leur titre (ou à leur genre, `genres`,
+    /// sans titre lisible).
     func menuLogo(
         index: Int,
         fenetre: Fenetre,
+        representees: [Fenetre]? = nil,
+        cible: Fenetre? = nil,
         secondaires: [Fenetre] = [],
-        genres: [CGWindowID: GenreFenetre] = [:]
+        genres: [CGWindowID: GenreFenetre] = [:],
+        options: (NSMenu) -> Void = { _ in }
     ) -> NSMenu {
         let menu = nouveauMenu()
         let nom = actions.nomApp(fenetre.pid) ?? fenetre.bundle
-        let afficher = String(localized: "Afficher la fenêtre", comment: "Menu: bring the window to the front")
-        ajouter(menu, afficher) { [weak self] in self?.afficherFenetre?(index, fenetre) }
+        let fenetres = representees.flatMap { $0.isEmpty ? nil : $0 } ?? [fenetre]
+        let visee = cible.flatMap { cible in fenetres.first { $0.id == cible.id } } ?? fenetre
+        let titres = self.fenetres.titres(fenetres.map(\.id)).filter { !$0.value.isEmpty }
+        ajouterFermer(menu, fenetre: fenetre, fenetres: fenetres, visee: visee, titre: titres[visee.id])
+        ajouter(menu, String(localized: "Masquer \(nom)", comment: "Menu: hide the app; app name")) { [weak self] in
+            self?.actions.masquerApp(fenetre.pid)
+            self?.apresAction?()
+        }
+        menu.addItem(.separator())
+        if let deplacer = deplacerVers?(fenetre) {
+            menu.addItem(deplacer)
+        }
+        options(menu)
         if let menusApps {
+            menu.addItem(.separator())
             let element = ajouter(menu, ChoixNouvelleFenetre.libelle) { [weak self] in
                 guard let self, let moyen = moyenAffiche else { return }
                 nouvelleFenetre?(fenetre, moyen)
             }
             lireNouvelleFenetre(fenetre, dans: menusApps, element: element)
         }
-        if let deplacer = deplacerVers?(fenetre) {
-            menu.addItem(deplacer)
-        }
-        ajouter(menu, String(localized: "Fermer la fenêtre", comment: "Menu")) { [weak self] in
-            self?.actions.fermer(fenetre)
-            self?.apresAction?()
-        }
-        ajouterSecondaires(menu, index: index, secondaires: secondaires, genres: genres)
         menu.addItem(.separator())
-        ajouter(menu, String(localized: "Masquer \(nom)", comment: "Menu: hide the app; app name")) { [weak self] in
-            self?.actions.masquerApp(fenetre.pid)
-            self?.apresAction?()
-        }
-        ajouter(menu, String(localized: "Quitter \(nom)", comment: "Menu: quit the app; app name")) { [weak self] in
-            self?.actions.quitterApp(fenetre.pid)
-            self?.apresAction?()
-        }
+        ajouterListe(menu, index: index, fenetres: fenetres, visee: visee, titres: titres)
+        ajouterSecondaires(menu, index: index, secondaires: secondaires, genres: genres)
+        Self.nettoyerSeparateurs(menu)
         return menu
+    }
+
+    /// « Fermer la fenêtre » (sur une icône réunie, la visée à son titre, pour qu'on sache laquelle part), avec
+    /// « Quitter » en alternative (⌥, comme « Forcer à quitter » dans le Dock ; jamais pour le Finder), puis, sur
+    /// une icône réunie, « Fermer les N fenêtres de l'icône ».
+    private func ajouterFermer(
+        _ menu: NSMenu,
+        fenetre: Fenetre,
+        fenetres: [Fenetre],
+        visee: Fenetre,
+        titre: String?
+    ) {
+        let nom = actions.nomApp(fenetre.pid) ?? fenetre.bundle
+        let libelle = fenetres.count > 1 ? titre.map { titre in
+            String(localized: "Fermer « \(Self.abrege(titre)) »", comment: "Menu: close the window; window title")
+        } : nil
+        let fermer = ajouter(menu, libelle ?? String(localized: "Fermer la fenêtre", comment: "Menu")) { [weak self] in
+            self?.fermer([visee])
+        }
+        fermer.keyEquivalentModifierMask = []
+        if fenetre.bundle != Self.finder {
+            fermer.toolTip = String(localized: "Avec ⌥ : Quitter \(nom)", comment: "Tooltip: option key; app name")
+            let titreQuitter = String(localized: "Quitter \(nom)", comment: "Menu: quit the app; app name")
+            let quitter = ajouter(menu, titreQuitter) { [weak self] in
+                self?.actions.quitterApp(fenetre.pid)
+                self?.apresAction?()
+            }
+            quitter.isAlternate = true
+            quitter.keyEquivalentModifierMask = .option
+        }
+        if fenetres.count > 1 {
+            let toutes = String(
+                localized: "Fermer les \(fenetres.count) fenêtres de l'icône",
+                comment: "Menu: close every window of an icon that stacks several; count"
+            )
+            ajouter(menu, toutes) { [weak self] in self?.fermer(fenetres) }
+        }
+    }
+
+    /// Un titre de fenêtre assez court pour un élément de menu (40 caractères au plus, « … » au bout).
+    nonisolated static func abrege(_ titre: String, limite: Int = 40) -> String {
+        guard titre.count > limite else { return titre }
+        return String(titre.prefix(limite - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// Titres des listes de fenêtres des menus : un titre de page web compte parfois 200 caractères, et le menu
+    /// s'élargissait sur presque tout l'écran.
+    nonisolated static let limiteTitreListe = 50
+
+    /// Le titre d'une fenêtre dans une liste d'un menu, abrégé à `limiteTitreListe`, et l'infobulle qui garde le
+    /// titre entier quand il l'est.
+    nonisolated static func titreDeListe(_ titre: String) -> (libelle: String, infobulle: String?) {
+        let libelle = abrege(titre, limite: limiteTitreListe)
+        return (libelle, libelle == titre ? nil : titre)
+    }
+
+    /// Le Finder ne se quitte pas (le Dock ne le propose pas non plus).
+    nonisolated static let finder = "com.apple.finder"
+
+    /// Fermeture par l'appelant (`fermerFenetres`), sinon par le bouton de chaque fenêtre.
+    private func fermer(_ fenetres: [Fenetre]) {
+        if let fermerFenetres {
+            fermerFenetres(fenetres)
+            return
+        }
+        fenetres.forEach(actions.fermer)
+        apresAction?()
+    }
+
+    /// Les fenêtres du logo, une par élément, à leur titre (un choix l'affiche), la visée cochée ; sans titre
+    /// lisible (pas d'Enregistrement de l'écran) : « Afficher la fenêtre » pour une seule, sans coche (rien à
+    /// distinguer), « Fenêtre sans titre » pour une icône réunie.
+    private func ajouterListe(
+        _ menu: NSMenu,
+        index: Int,
+        fenetres liste: [Fenetre],
+        visee: Fenetre,
+        titres: [CGWindowID: String]
+    ) {
+        for fenetre in liste {
+            let titre = titres[fenetre.id].map(Self.titreDeListe)
+            let libelle = titre?.libelle ?? (liste.count > 1 ? Self.nomSansTitre(nil)
+                : String(localized: "Afficher la fenêtre", comment: "Menu: bring the window to the front"))
+            let element = ajouter(menu, libelle) { [weak self] in self?.afficherFenetre?(index, fenetre) }
+            element.state = fenetre.id == visee.id && (titre != nil || liste.count > 1) ? .on : .off
+            element.toolTip = titre?.infobulle
+        }
+    }
+
+    /// Ni séparateur en tête ou en fin, ni deux de suite (les blocs vides n'en laissent pas).
+    static func nettoyerSeparateurs(_ menu: NSMenu) {
+        var precedentSeparateur = true
+        for element in menu.items {
+            if element.isSeparatorItem, precedentSeparateur {
+                menu.removeItem(element)
+            } else {
+                precedentSeparateur = element.isSeparatorItem
+            }
+        }
+        if let dernier = menu.items.last, dernier.isSeparatorItem {
+            menu.removeItem(dernier)
+        }
     }
 
     /// En-tête « Fenêtres secondaires », puis une entrée par fenêtre, à son titre ; sans titre lisible
@@ -168,9 +283,10 @@ final class MenusContextuels: NSObject {
         menu.addItem(.sectionHeader(title: String(localized: "Fenêtres secondaires")))
         let titres = fenetres.titres(secondaires.map(\.id))
         for secondaire in secondaires {
-            let titre = titres[secondaire.id].flatMap { $0.isEmpty ? nil : $0 }
-                ?? Self.nomSansTitre(genres[secondaire.id])
-            ajouter(menu, titre) { [weak self] in self?.afficherFenetre?(index, secondaire) }
+            let titre = titres[secondaire.id].flatMap { $0.isEmpty ? nil : Self.titreDeListe($0) }
+            let libelle = titre?.libelle ?? Self.nomSansTitre(genres[secondaire.id])
+            let element = ajouter(menu, libelle) { [weak self] in self?.afficherFenetre?(index, secondaire) }
+            element.toolTip = titre?.infobulle
         }
     }
 

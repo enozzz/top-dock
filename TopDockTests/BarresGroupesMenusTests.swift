@@ -76,10 +76,12 @@ final class BarresGroupesMenusTests: BancGroupes {
             attendus,
             "« Fermer » en dernier, près de « Dissoudre »"
         )
+        let selectionner = try XCTUnwrap(titres.firstIndex(of: BarresController.texteSelectionner))
+        XCTAssertLessThan(selectionner, debut, "« Sélectionner » avec les actions du logo, avant la section du groupe")
         XCTAssertEqual(
             titres.suffix(4),
-            [BarresController.texteSelectionner, "", "Top Dock", "Activer le masquage"],
-            "« Sélectionner » reste le dernier, avant le masquage de Top Dock"
+            ["Afficher la fenêtre", "", "Top Dock", "Activer le masquage"],
+            "la fenêtre du logo en bas, comme dans le Dock retourné, puis le masquage de Top Dock"
         )
         XCTAssertFalse(titres.contains { $0.hasPrefix("Déplacer") }, "une fenêtre ne change pas de bureau d'ici")
         let dupliquer = try element(menu, "Dupliquer le groupe")
