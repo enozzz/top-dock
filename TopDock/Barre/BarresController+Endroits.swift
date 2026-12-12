@@ -26,6 +26,12 @@ struct TirageEndroit: Equatable {
     /// globales : un appui qui y reste un clic ne va à aucune pastille (le premier clic d'un double-clic ne change
     /// pas de bureau).
     let ecart: ClosedRange<CGFloat>
+    /// Ce que l'étagère cédait à la partie à sa gauche à l'appui (`ajusterEtagere`) : les places sont comptées en
+    /// places posées (`places`).
+    var cession: CessionEtagere?
+    /// Ce que peut prendre la partie à gauche de l'étagère au repos (`bornesPartie`) : au-delà, ce qu'elle a est ce
+    /// que l'étagère lui laisse.
+    var hautVoisine: CGFloat = .infinity
     /// Le premier geste a passé `seuil`.
     var commence = false
     /// Déplacement de l'endroit depuis l'appui, dans `course`.
@@ -54,15 +60,80 @@ struct TirageEndroit: Equatable {
     }
 
     /// Place de chaque partie que l'endroit change, déplacé de `delta` : sa place au repos (celle affichée pour une
-    /// partie que seul le survol montre), plus le changement.
+    /// partie que seul le survol montre), plus le changement. Comptée en place posée : ce que l'étagère cède à sa
+    /// voisine (`cession`) lui revient, sauf pour le trait entre elles (`traitEtagere`), qui pose où il est lâché le
+    /// plus loin que l'étagère peut aller vers la gauche. Tirer le bord droit change donc le maximum de l'étagère
+    /// sans toucher à ce plus loin, et une partie de gauche tirée seule le garde aussi. Un trait de l'étagère que
+    /// seul un survol montre (entre elle et les bureaux d'un autre écran) compte comme celui du repos : la partie
+    /// qui est à sa gauche au repos prend ce que l'étagère gagne ou perd, rien n'est retenu pour l'autre. Ce que
+    /// cette voisine a au-delà de ce qu'elle peut prendre (`hautVoisine`) reste à l'étagère, qui le lui cède.
     func places(_ delta: CGFloat) -> [PartieBarre: CGFloat] {
+        if let tiree = etagereTiree(delta), let voisine = voisineRepos {
+            let gain = tiree - (partiesRepos.last?.largeur ?? tiree)
+            let place = voisine.partie.largeur - gain
+            let surplus = max(0, place - hautVoisine)
+            return [.etagere: tiree + surplus, voisine.partie.partie: place - surplus]
+        }
         var places: [PartieBarre: CGFloat] = [:]
         for rang in endroit.effet.parties {
             guard let partie = parties[safe: rang] else { continue }
             let base = partiesRepos.first { $0.partie == partie.partie }?.largeur ?? partie.largeur
             places[partie.partie] = base + endroit.effet.changement(rang, delta: delta)
         }
+        guard let cession, !traitEtagere else { return places }
+        for (partie, place) in places {
+            places[partie] = place + cession.ecart(partie)
+        }
         return places
+    }
+
+    /// Le trait entre l'étagère et la partie à sa gauche : pendant le tirage, l'étagère prend sa largeur sous la
+    /// souris (`etagereTiree`), le trait suit la souris ; au relâchement, elle se resserre sur ses apps, la partie de
+    /// gauche prenant le reste.
+    var traitEtagere: Bool {
+        let changees = Set(endroit.effet.parties.compactMap { parties[safe: $0]?.partie })
+        return changees.count > 1 && changees.contains(.etagere)
+    }
+
+    /// Pendant le tirage du trait de l'étagère, sa largeur sous la souris au déplacement `delta`, depuis sa place au
+    /// repos (`ParametresMiseEnPage.etagereTiree`) ; `nil` pour un autre endroit.
+    func etagereTiree(_ delta: CGFloat) -> CGFloat? {
+        guard traitEtagere, let etagere = rangEtagere, let repos = partiesRepos.last, repos.partie == .etagere else {
+            return nil
+        }
+        return repos.largeur + endroit.effet.changement(etagere, delta: delta)
+    }
+
+    /// L'écart de l'endroit à la limite `limite` entre les parties `parties` d'une barre de bords `barre` (abscisses
+    /// globales) : entre deux parties, ligne du trait comprise, ou entre un bord et la première pastille.
+    static func ecart(_ limite: Int, parties: [PartiePlacee], barre: ClosedRange<CGFloat>) -> ClosedRange<CGFloat> {
+        let (gauche, droite) = (barre.lowerBound, barre.upperBound)
+        return switch limite {
+        case 0: gauche - dehors ... gauche + parties[0].debut
+        case parties.count: gauche + parties[parties.count - 1].fin ... droite + dehors
+        default: gauche + parties[limite - 1].fin ... gauche + parties[limite].debut + 1
+        }
+    }
+
+    /// Rang de l'étagère dans la barre affichée à l'appui, si elle en est la dernière partie.
+    var rangEtagere: Int? {
+        parties.last?.partie == .etagere ? parties.count - 1 : nil
+    }
+
+    /// La partie qui est à gauche de l'étagère au repos (celle qui reçoit ce qu'elle cède), avec son rang dans la
+    /// barre affichée à l'appui : pendant un survol, les bureaux d'un autre écran peuvent apparaître entre elles.
+    var voisineRepos: (rang: Int, partie: PartiePlacee)? {
+        Self.voisineRepos(parties: parties, repos: partiesRepos)
+    }
+
+    static func voisineRepos(parties: [PartiePlacee], repos: [PartiePlacee]) -> (rang: Int, partie: PartiePlacee)? {
+        guard parties.count >= 2, parties.last?.partie == .etagere, repos.count >= 2, repos.last?.partie == .etagere
+        else {
+            return nil
+        }
+        let voisine = repos[repos.count - 2]
+        guard let rang = parties.dropLast().lastIndex(where: { $0.partie == voisine.partie }) else { return nil }
+        return (rang, voisine)
     }
 
     /// La position retenue au relâchement d'un bord du repos : sans elle, l'autre bout de la barre bougerait.
@@ -165,7 +236,9 @@ extension BarresController {
         let parametres = parametresMiseEnPage(de: identifiant)
         let ecran = barre.ecran.cadre.minX
         let affichee = barre.cadre.minX - ecran ... barre.cadre.maxX - ecran
-        let repos = barre.cadreRepos.minX - ecran ... barre.cadreRepos.maxX - ecran
+        // Pendant un survol, la barre au repos telle que les tirages déjà relâchés l'ont changée.
+        let repos = etatZones.reposEtendus[identifiant]
+            ?? (barre.cadreRepos.minX - ecran ... barre.cadreRepos.maxX - ecran)
         let etalee = survol?.ecran == identifiant ? disposition : nil
         // Au repos, la barre reste dans la place qu'elle peut garder une fois lâchée (`placeDuTirage`), jusqu'à la
         // marge réduite, où vont une place posée qui ne tient pas à la marge normale et la position manuelle que le
@@ -177,19 +250,23 @@ extension BarresController {
             place.bordDroit(marge: marge)
         )
         let etendue = etalee == nil ? libre : barre.ecran.zoneBarre(a: disposition.x)
-        var course = parametres.course(endroit.effet, parties: parties, barre: affichee, etendue: etendue)
+        let cession = etatZones.cessionsEtagere[identifiant]
+        let posees = parties.enPlacesPosees(cession, effet: endroit.effet)
+        var course = parametres.course(endroit.effet, parties: posees, barre: affichee, etendue: etendue)
+        course = parametres.courseEtagere(
+            course,
+            effet: endroit.effet,
+            parties: parties,
+            repos: barre.partiesRepos,
+            cession: cession?.largeur ?? 0
+        )
         if etalee != nil, case let .bord(_, cote, true) = endroit.effet {
             // Le bord de la barre au repos reste dans sa place : c'est là qu'il sera au retour.
             course = cote == .gauche
                 ? max(course.lowerBound, min(0, libre.lowerBound - repos.lowerBound)) ... course.upperBound
                 : course.lowerBound ... min(course.upperBound, max(0, libre.upperBound - repos.upperBound))
         }
-        let (gauche, droite) = (barre.cadre.minX, barre.cadre.maxX)
-        let ecart: ClosedRange<CGFloat> = switch endroit.limite {
-        case 0: gauche - TirageEndroit.dehors ... gauche + parties[0].debut
-        case parties.count: gauche + parties[parties.count - 1].fin ... droite + TirageEndroit.dehors
-        default: gauche + parties[endroit.limite - 1].fin ... gauche + parties[endroit.limite].debut + 1
-        }
+        let voisine = TirageEndroit.voisineRepos(parties: parties, repos: barre.partiesRepos)?.partie
         return TirageEndroit(
             ecran: identifiant,
             endroit: endroit,
@@ -199,7 +276,9 @@ extension BarresController {
             etalee: etalee,
             course: course,
             depart: depart,
-            ecart: ecart,
+            ecart: TirageEndroit.ecart(endroit.limite, parties: parties, barre: barre.cadre.minX ... barre.cadre.maxX),
+            cession: cession,
+            hautVoisine: voisine.map { parametres.bornesPartie($0.partie, logos: $0.logos).upperBound } ?? .infinity,
             debut: horloge()
         )
     }
@@ -251,6 +330,8 @@ extension BarresController {
         etatZones.tirage = nil
         if tirage.commence {
             retenir(tirage)
+            resserrerEtagereEtendue(tirage)
+            noterReposEtendu(tirage)
             barres[tirage.ecran]?.panel.vue.reverifierPoignee()
             // Relâché hors de la barre étendue : le survol finit, comme si la souris venait d'en sortir.
             if tirage.etalee != nil, survol != nil, !sourisSurBarreOuApercus() {
@@ -330,12 +411,21 @@ extension BarresController {
             abandonnerTirage()
             return
         }
-        let etiree = parametresMiseEnPage(de: tirage.ecran).etirer(
-            etalee,
-            parties: tirage.parties,
-            effet: tirage.endroit.effet,
-            delta: tirage.delta
-        )
+        let parametres = parametresMiseEnPage(de: tirage.ecran)
+        let etiree = if case let .bord(rang, .droite, true) = tirage.endroit.effet, rang == tirage.rangEtagere,
+                        let voisine = tirage.voisineRepos
+        {
+            // L'étagère au bout reste ajustée à ses apps, comme au repos : la partie à sa gauche prend le reste.
+            parametres.etirerBordEtagere(
+                etalee,
+                parties: tirage.parties,
+                rangs: RangsEtagere(etagere: rang, voisine: voisine.rang),
+                cession: tirage.cession?.largeur ?? 0,
+                delta: tirage.delta
+            )
+        } else {
+            parametres.etirer(etalee, parties: tirage.parties, effet: tirage.endroit.effet, delta: tirage.delta)
+        }
         barre.disposition = etiree
         barre.cadre = Self.cadre(etiree, ecran: barre.ecran)
         suivreTirage(&barre)

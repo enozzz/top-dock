@@ -32,7 +32,8 @@ extension PreferencesVue {
             trait entre deux parties, comme une colonne de tableur : l'une grandit de ce que l'autre perd. Pendant \
             un survol aussi, y compris sur les bureaux des autres écrans qui apparaissent. Un double-clic rend leur \
             place automatique, celle de leurs icônes. Chaque pastille reste entre ses largeurs minimale et maximale \
-            (page Bureaux), et quand la place manque, les parties se serrent quand même.
+            (page Bureaux), sauf pour prendre la place que l'étagère laisse, et quand la place manque, les parties \
+            se serrent quand même.
             """)
         }
     }
@@ -54,7 +55,10 @@ extension PreferencesVue {
             Text("Choisie").tag(true)
         } label: {
             Text(Self.nom(partie))
-            if choisie.wrappedValue {
+            if choisie.wrappedValue, partie == .etagere {
+                // Un maximum : plus large que ses icônes, elle s'y resserre (`ajusterEtagere`).
+                Text("Un maximum : elle se resserre sur ses icônes, la partie à sa gauche prend le reste.")
+            } else if choisie.wrappedValue {
                 Text("Tirer un bord ou un trait de Top Dock la change aussi.")
             } else if let enCours {
                 Text("La place de ses icônes : \(FormatValeur.points.texte(enCours.place)).")
@@ -115,7 +119,7 @@ extension PreferencesVue {
         switch partie {
         case .bureaux: "Place des bureaux de l'écran"
         case .ecrans: "Place des bureaux des autres écrans"
-        case .etagere: "Place de l'étagère"
+        case .etagere: "Place maximale de l'étagère"
         }
     }
 }

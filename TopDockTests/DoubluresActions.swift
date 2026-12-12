@@ -213,4 +213,13 @@ final class ActionsFactices: ActionsFenetres {
         lecturesNom += 1
         return appsQuittees.contains(pid) ? nil : "App \(pid)"
     }
+
+    /// Noms lus dans le paquet d'une app éteinte, par identifiant de bundle.
+    var nomsPaquets: [String: String] = [:]
+    var lecturesPaquet = 0
+
+    func nomPaquet(_ bundle: String) -> String? {
+        lecturesPaquet += 1
+        return nomsPaquets[bundle]
+    }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Écrans, focus entre écrans et visibilité des apps gardées
+// MARK: - Écrans, focus entre écrans, Mission Control et visibilité des apps gardées
 
 extension PreferencesVue {
     var sectionMasquage: some View {
@@ -71,6 +71,23 @@ extension PreferencesVue {
             aide("""
             Rien ne change tant que la souris reste sur le même écran, ni pendant qu'un bouton est \
             enfoncé ; une fenêtre réduite n'est jamais rouverte. Demande l'Accessibilité.
+            """)
+        }
+    }
+
+    var sectionIconesMissionControl: some View {
+        Section {
+            curseur(
+                "Taille des icônes",
+                \.tailleIconesMissionControl,
+                Reglages.bornesTailleIconesMissionControl,
+                pas: 8,
+                format: .points
+            )
+            .disabled(!modele.reglages.iconesMissionControl || Module.missionControl.indisponible)
+        } footer: {
+            aide("""
+            Sur une petite fenêtre, l'icône est réduite pour ne pas la cacher. Demande l'Accessibilité.
             """)
         }
     }

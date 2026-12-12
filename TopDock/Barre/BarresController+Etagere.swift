@@ -46,7 +46,9 @@ extension BarresController {
     /// ont été gardées), puis les autres apps ouvertes sans fenêtre, dans l'ordre de leur lancement.
     func contenuEtagere(ecran: String? = nil) -> ContenuPastille? {
         let propres = ecran.map { reglages(de: $0) } ?? reglages
-        guard propres.logosAffiches, propres.appsSansFenetre != .non, let source = dependances.appsOuvertes else {
+        guard propres.logosAffiches, propres.appsSansFenetre != .non, let source = dependances.appsOuvertes,
+              etagereMontree(ecran: ecran)
+        else {
             return nil
         }
         let avecFenetre = Set(dependances.index.fenetresParBureau.values.flatMap { $0.map(\.bundle) })
@@ -124,7 +126,8 @@ extension BarresController {
         dependances.appsOuvertes?.rouvrir(fenetre.bundle)
     }
 
-    /// Menu du clic droit sur l'étagère : ouvrir l'app, la garder ou ne plus la garder.
+    /// Menu du clic droit sur l'étagère : ouvrir l'app, la quitter si elle est ouverte, la garder ou ne plus la
+    /// garder.
     func menuEtagere(_ contenu: ContenuPastille, fenetre id: CGWindowID?, identifiant: String) -> NSMenu {
         let menu = NSMenu()
         guard let fenetre = id.flatMap({ id in contenu.fenetres.first { $0.id == id } }) else {
@@ -137,17 +140,20 @@ extension BarresController {
         menus.ajouter(menu, ouvrir) { [weak self] in
             self?.ouvrirDepuisEtagere(fenetre)
         }
+        // À part de l'ouverture, comme dans le menu d'une icône. Le processus relu à l'ouverture du menu : la barre
+        // n'est pas redisposée tant que la souris y est, et l'app a pu être lancée ou quittée depuis.
+        menu.addItem(.separator())
+        if let pid = dependances.appsOuvertes?.pid(de: fenetre.bundle) {
+            menus.ajouterQuitter(menu, fenetre: Fenetre(id: fenetre.id, pid: pid, bundle: fenetre.bundle))
+        }
+        MenusContextuels.nettoyerSeparateurs(menu)
         ajouterAppGardee(menu, bundle: fenetre.bundle, identifiant: identifiant, groupe: nil)
         return menu
     }
 
     /// Nom d'une app de l'étagère : celui du processus, ou du paquet si elle est éteinte.
     func nomEtagere(_ fenetre: Fenetre) -> String {
-        if fenetre.pid != 0, let nom = dependances.actions.nomApp(fenetre.pid) {
-            return nom
-        }
-        let adresse = NSWorkspace.shared.urlForApplication(withBundleIdentifier: fenetre.bundle)
-        return adresse.map { $0.deletingPathExtension().lastPathComponent } ?? fenetre.bundle
+        nomApp(fenetre)
     }
 
     /// Ligne de `--diagnostic` : `Étagère <écran> : x … l … ; apps <bundle> (ouverte | éteinte), …`.

@@ -210,10 +210,10 @@ extension ParametresMiseEnPage {
 
     /// La barre affichée `disposition` (parties `parties`) avec l'endroit `effet` déplacé de `delta` vers la droite
     /// (dans sa course) : seules les parties de l'effet changent de largeur. Une partie dont les pastilles ont les
-    /// largeurs qu'une place posée leur donnerait (`largeursRemplies`) les garde ainsi, comme au repos après le
-    /// relâchement ; sinon ses pastilles se partagent le changement selon ce que chacune peut encore prendre ou céder
-    /// (aucun saut au premier mouvement). Ce qui est au-delà d'un bord tiré suit, l'autre bout de la barre ne bouge
-    /// pas ; le « + » reste après sa pastille. Pur.
+    /// largeurs qu'une place posée leur donnerait (`largeursComblees`, au-delà de leur maximum pour celle qui reçoit ce
+    /// que l'étagère laisse) les garde ainsi, comme au repos après le relâchement ; sinon ses pastilles se partagent le
+    /// changement selon ce que chacune peut encore prendre ou céder (aucun saut au premier mouvement). Ce qui est
+    /// au-delà d'un bord tiré suit, l'autre bout de la barre ne bouge pas ; le « + » reste après sa pastille. Pur.
     func etirer(
         _ disposition: DispositionBarre,
         parties: [PartiePlacee],
@@ -226,8 +226,8 @@ extension ParametresMiseEnPage {
             let somme = largeurs.reduce(0, +)
             if partie.partie != .etagere {
                 let ecarts = CGFloat(largeurs.count - 1) * ecartPastilles
-                let remplies = largeursRemplies(partie.partie, logos: partie.logos, place: somme + changement + ecarts)
-                if largeursRemplies(partie.partie, logos: partie.logos, place: somme + ecarts) == largeurs,
+                let remplies = largeursComblees(partie.partie, logos: partie.logos, place: somme + changement + ecarts)
+                if largeursComblees(partie.partie, logos: partie.logos, place: somme + ecarts) == largeurs,
                    remplies.reduce(0, +) == (somme + changement).rounded()
                 {
                     return remplies

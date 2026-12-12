@@ -129,6 +129,10 @@ extension PreferencesVue {
             Text("Les icônes du bureau courant").tag(PositionBarre.Reference.iconesCourantes)
             Text("L'étagère").tag(PositionBarre.Reference.etagere)
         }
+        // Cachée au repos, l'étagère ne peut pas servir de repère : tout Top Dock est aligné à sa place.
+        if position.wrappedValue.reference == .etagere, modele.reglages.etagereAuSurvol {
+            aide("L'étagère n'apparaissant qu'au survol (page Étagère), c'est tout Top Dock qui est aligné.")
+        }
         Picker("Point aligné", selection: position.alignement) {
             Text("Gauche").tag(PositionBarre.Alignement.gauche)
             Text("Centre").tag(PositionBarre.Alignement.centre)

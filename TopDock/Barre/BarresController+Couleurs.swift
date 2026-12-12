@@ -62,7 +62,12 @@ extension BarresController {
             marquerGroupes(identifiant)
             marquerFocus(identifiant)
             let contraste = dependances.apparence.couleurs.accessibilite.contrasteAugmente
-            vue.marquerEtagere(barre.contenus, contraste: contraste)
+            vue.marquerEtagere(
+                barre.contenus,
+                contraste: contraste,
+                opacite: reglages.opaciteEtagere,
+                enCouleur: reglages.eteintesEnCouleur
+            )
             estomperAutresEcrans(barre)
         }
     }

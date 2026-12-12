@@ -46,7 +46,8 @@ extension BarresController {
             let vue = barre.panel.vue
             guard vue.loupeActive || vue.survolee != nil else { continue }
             let point = vue.convert(barre.panel.convertPoint(fromScreen: souris), from: nil)
-            guard point.y > vue.hauteurBarre else { continue }
+            // Menu refermé souris immobile sur une pastille : elle reste comme pendant le menu.
+            guard point.y > vue.hauteurBarre, !vue.retenueApresMenu(point) else { continue }
             let visee = vue.pastille(a: point)
             guard visee == nil || visee != vue.survolee else { continue }
             noter(
@@ -79,9 +80,8 @@ extension BarresController {
         }
     }
 
-    /// Mouvement de la souris hors des fenêtres de Top Dock, une loupe ouverte : montré à la vue de la barre où
-    /// elle est, sous la bande et hors des pastilles étendues (ailleurs, la vue le reçoit elle-même), au rythme
-    /// de ceux qu'elle reçoit.
+    /// Mouvement de la souris, une loupe ouverte : montré à la vue de la barre où elle est, seulement sous la bande
+    /// et hors des pastilles étendues (ailleurs, la vue le reçoit elle-même), au rythme de ceux qu'elle reçoit.
     func sourisSousLaLoupe() {
         // Une barre cachée ou remontrée referme sa loupe sans passer par `agrandir`, des aperçus s'ouvrent : plus
         // rien à écouter.
@@ -99,10 +99,12 @@ extension BarresController {
         }
     }
 
-    /// Referme la loupe d'une barre, sa pastille survolée oubliée.
+    /// Referme la loupe d'une barre, sa pastille survolée oubliée (et l'attente d'un mouvement après un menu : la
+    /// souris est partie).
     func refermerLoupe(_ identifiant: String) {
         guard let vue = barres[identifiant]?.panel.vue else { return }
         vue.oublierSurvol()
+        vue.pointApresMenu = nil
         if vue.loupeActive {
             vue.arreterLoupe()
         } else {
@@ -111,8 +113,9 @@ extension BarresController {
     }
 
     /// Lignes de `--diagnostic` : `Rangée <écran> : de <x> à <x>, fenêtre de <x> à <x>, cadre de <x> à <x>[, loupe
-    /// ouverte][, défilée]` (abscisses depuis le bord gauche de l'écran). Une rangée qui sort de sa fenêtre sans fondu
-    /// ni glissement, ou une loupe ouverte souris ailleurs, se lit ici.
+    /// ouverte][, défilée][, retenue après un menu]` (abscisses depuis le bord gauche de l'écran). Une rangée qui sort
+    /// de sa fenêtre sans fondu ni glissement, une loupe ouverte souris ailleurs, ou une barre qui attend un mouvement
+    /// de la souris depuis la fermeture d'un menu (`pointApresMenu`), se lit ici.
     func lignesRangee() -> [String] {
         barres.keys.sorted().compactMap { identifiant -> String? in
             guard let barre = barres[identifiant], barre.visible else { return nil }
@@ -127,6 +130,9 @@ extension BarresController {
             }
             if barreDefilee == identifiant {
                 ligne += ", défilée"
+            }
+            if barre.panel.vue.pointApresMenu != nil {
+                ligne += ", retenue après un menu"
             }
             return ligne
         }

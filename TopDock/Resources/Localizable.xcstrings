@@ -4491,6 +4491,34 @@
         }
       }
     },
+    "Afficher de grandes icônes dans Mission Control" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Große Symbole in Mission Control anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show large icons in Mission Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar iconos grandes en Mission Control"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra icone grandi in Mission Control"
+          }
+        }
+      }
+    },
     "Afficher la fenêtre" : {
       "comment" : "Menu: bring the window to the front",
       "localizations" : {
@@ -9036,6 +9064,35 @@
         }
       }
     },
+    "Demande macOS 27 ou plus récent." : {
+      "comment" : "Settings: module is unavailable",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfordert macOS 27 oder neuer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires macOS 27 or later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere macOS 27 o posterior."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede macOS 27 o successivo."
+          }
+        }
+      }
+    },
     "Demande « Apps ouvertes et apps gardées » (Icônes)." : {
       "localizations" : {
         "de" : {
@@ -13374,6 +13431,34 @@
         }
       }
     },
+    "L'étagère est au bout de la barre : les apps ouvertes y sont atténuées avec un point, les apps éteintes un peu plus, sans point. Un clic les ouvre. Pour garder une app : clic droit sur son icône › « Garder l'app » › « Sans bureau (étagère) »." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Regal ist am Ende der Leiste: Offene Apps sind abgeblendet mit einem Punkt, beendete Apps etwas stärker, ohne Punkt. Ein Klick öffnet sie. Um eine App zu behalten: Rechtsklick auf ihr Symbol › „App behalten“ › „Ohne Schreibtisch (Regal)“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shelf is at the end of the bar: open apps are dimmed with a dot, closed apps slightly more, without a dot. A click opens them. To keep an app: right-click its icon › “Keep App” › “No Desktop (Shelf)”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estantería está al final de la barra: las apps abiertas aparecen atenuadas con un punto y las cerradas algo más, sin punto. Un clic las abre. Para guardar una app: clic derecho en su icono › «Guardar la app» › «Sin escritorio (estantería)»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo scaffale è in fondo alla barra: le app aperte sono attenuate con un punto, quelle chiuse un po' di più, senza punto. Un clic le apre. Per tenere un'app: clic destro sulla sua icona › «Tieni l'app» › «Senza scrivania (scaffale)»."
+          }
+        }
+      }
+    },
     "L'étagère unifiée reste sur l'écran principal : seule la préférence de cet écran compte." : {
       "localizations" : {
         "de" : {
@@ -13398,6 +13483,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo scaffale unificato resta sullo schermo principale: conta solo l'impostazione di quello schermo."
+          }
+        }
+      }
+    },
+    "Chaque fenêtre de Mission Control porte en grand l'icône de son app : on la reconnaît d'un coup d'œil." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Fenster in Mission Control zeigt groß das Symbol seiner App, so erkennt man es auf einen Blick."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each window in Mission Control shows a large icon of its app, so you can recognize it at a glance."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada ventana de Mission Control muestra en grande el icono de su app, para reconocerla de un vistazo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni finestra di Mission Control mostra in grande l'icona della sua app, per riconoscerla a colpo d'occhio."
           }
         }
       }
@@ -15602,31 +15715,31 @@
         }
       }
     },
-    "Masquer %@" : {
-      "comment" : "Menu: hide the app; app name",
+    "Masquer" : {
+      "comment" : "Menu: hide the app",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ausblenden"
+            "value" : "Ausblenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide %@"
+            "value" : "Hide"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar %@"
+            "value" : "Ocultar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi %@"
+            "value" : "Nascondi"
           }
         }
       }
@@ -15967,6 +16080,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiornamenti"
+          }
+        }
+      }
+    },
+    "Icônes dans Mission Control" : {
+      "comment" : "Settings module: big app icons in Mission Control",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole in Mission Control"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control Icons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iconos en Mission Control"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icone in Mission Control"
           }
         }
       }
@@ -17020,6 +17162,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opacità delle icone delle altre scrivanie"
+          }
+        }
+      }
+    },
+    "Opacité des icônes de l'étagère" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkraft der Regalsymbole"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacity of shelf icons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidad de los iconos de la estantería"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacità delle icone dello scaffale"
+          }
+        }
+      }
+    },
+    "Étagère : aussi les icônes placées sans fenêtre ; une app éteinte un peu plus estompée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regal: auch platzierte Symbole ohne Fenster; eine beendete App etwas blasser."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf: also placed icons without a window; a closed app is slightly more faded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estantería: también los iconos colocados sin ventana; una app cerrada, algo más tenue."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaffale: anche le icone posizionate senza finestra; un'app chiusa, un po' più tenue."
+          }
+        }
+      }
+    },
+    "Étagère : sans effet, ni étagère ni icône placée (page Étagère)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regal: ohne Wirkung, weder Regal noch platzierte Symbole (Seite Regal)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf: no effect, no shelf and no placed icon (Shelf page)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estantería: sin efecto, ni estantería ni iconos colocados (página Estantería)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaffale: senza effetto, né scaffale né icone posizionate (pagina Scaffale)."
+          }
+        }
+      }
+    },
+    "L'étagère n'apparaissant qu'au survol (page Étagère), c'est tout Top Dock qui est aligné." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da das Regal nur beim Überfahren erscheint (Seite Regal), wird ganz Top Dock ausgerichtet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since the shelf only appears on hover (Shelf page), all of Top Dock is aligned."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como la estantería solo aparece al pasar el ratón (página Estantería), se alinea todo Top Dock."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poiché lo scaffale appare solo al passaggio (pagina Scaffale), viene allineato tutto Top Dock."
           }
         }
       }
@@ -18603,34 +18857,6 @@
         }
       }
     },
-    "Place de l'étagère" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Breite des Regals"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shelf width"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espacio de la estantería"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spazio dello scaffale"
-          }
-        }
-      }
-    },
     "Place des bureaux de l'écran" : {
       "localizations" : {
         "de" : {
@@ -18823,6 +19049,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spazio e posizione memorizzati per questo schermo"
+          }
+        }
+      }
+    },
+    "Place maximale de l'étagère" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Breite des Regals"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum shelf width"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacio máximo de la estantería"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio massimo dello scaffale"
+          }
+        }
+      }
+    },
+    "Place maximale de l'étagère retenue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Breite des Regals gemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum shelf width kept"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacio máximo de la estantería guardado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio massimo dello scaffale memorizzato"
+          }
+        }
+      }
+    },
+    "Place maximale de l'étagère retenue pour cet écran" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Breite des Regals für diesen Bildschirm gemerkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum shelf width kept for this display"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacio máximo de la estantería guardado para esta pantalla"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio massimo dello scaffale memorizzato per questo schermo"
           }
         }
       }
@@ -19646,31 +19956,31 @@
         }
       }
     },
-    "Quitter %@" : {
-      "comment" : "Menu: quit the app; app name",
+    "Quitter" : {
+      "comment" : "Menu: quit the app",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ beenden"
+            "value" : "Beenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quit %@"
+            "value" : "Quit"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salir de %@"
+            "value" : "Salir"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esci da %@"
+            "value" : "Esci"
           }
         }
       }
@@ -21625,6 +21935,174 @@
         }
       }
     },
+    "Cachée le reste du temps, elle apparaît au bout de la barre. Avec VoiceOver, elle reste affichée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonst ausgeblendet, erscheint es am Ende der Leiste. Mit VoiceOver bleibt es sichtbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden the rest of the time, it appears at the end of the bar. With VoiceOver, it stays visible."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta el resto del tiempo, aparece al final de la barra. Con VoiceOver, sigue visible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascosto il resto del tempo, appare in fondo alla barra. Con VoiceOver resta visibile."
+          }
+        }
+      }
+    },
+    "Montrer l'étagère seulement au survol de la barre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regal nur beim Überfahren der Leiste zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the shelf only when hovering the bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la estantería solo al pasar el ratón por la barra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra lo scaffale solo al passaggio sulla barra"
+          }
+        }
+      }
+    },
+    "Avec l'étagère, au survol de la barre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Regal, beim Überfahren der Leiste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the shelf, when hovering the bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la estantería, al pasar el ratón por la barra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con lo scaffale, al passaggio sulla barra"
+          }
+        }
+      }
+    },
+    "Apps éteintes en couleur" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendete Apps in Farbe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed apps in color"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps cerradas en color"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App chiuse a colori"
+          }
+        }
+      }
+    },
+    "Sur une petite fenêtre, l'icône est réduite pour ne pas la cacher. Demande l'Accessibilité." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei einem kleinen Fenster wird das Symbol verkleinert, damit es das Fenster nicht verdeckt. Erfordert Bedienungshilfen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On small windows, the icon is scaled down so it doesn't cover the window. Requires Accessibility."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una ventana pequeña, el icono se reduce para no taparla. Requiere Accesibilidad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su una finestra piccola l'icona viene ridotta per non coprirla. Richiede Accessibilità."
+          }
+        }
+      }
+    },
+    "Une app gardée qui n'est pas ouverte garde ses couleurs au lieu du gris ; le point sous les apps ouvertes les distingue encore. Les icônes placées aussi." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine behaltene App, die nicht geöffnet ist, behält ihre Farben statt Grau; der Punkt unter geöffneten Apps unterscheidet sie weiterhin. Platzierte Symbole ebenso."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kept app that isn't open keeps its colors instead of gray; the dot under open apps still tells them apart. Placed icons too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una app guardada que no está abierta conserva sus colores en lugar del gris; el punto bajo las apps abiertas sigue distinguiéndolas. También los iconos colocados."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'app tenuta che non è aperta conserva i suoi colori invece del grigio; il punto sotto le app aperte continua a distinguerle. Anche le icone posizionate."
+          }
+        }
+      }
+    },
     "Seulement les bureaux de l'app de l'icône" : {
       "comment" : "Preferences toggle: side-by-side desktop previews limited to the hovered icon's app",
       "localizations" : {
@@ -22470,30 +22948,30 @@
         }
       }
     },
-    "Tirez un bord de Top Dock, comme celui d'une fenêtre : la partie de ce côté grandit ou rétrécit, l'autre bout de Top Dock ne bouge pas (sa position passe à « Position choisie » s'il le faut). Tirez le trait entre deux parties, comme une colonne de tableur : l'une grandit de ce que l'autre perd. Pendant un survol aussi, y compris sur les bureaux des autres écrans qui apparaissent. Un double-clic rend leur place automatique, celle de leurs icônes. Chaque pastille reste entre ses largeurs minimale et maximale (page Bureaux), et quand la place manque, les parties se serrent quand même." : {
+    "Tirez un bord de Top Dock, comme celui d'une fenêtre : la partie de ce côté grandit ou rétrécit, l'autre bout de Top Dock ne bouge pas (sa position passe à « Position choisie » s'il le faut). Tirez le trait entre deux parties, comme une colonne de tableur : l'une grandit de ce que l'autre perd. Pendant un survol aussi, y compris sur les bureaux des autres écrans qui apparaissent. Un double-clic rend leur place automatique, celle de leurs icônes. Chaque pastille reste entre ses largeurs minimale et maximale (page Bureaux), sauf pour prendre la place que l'étagère laisse, et quand la place manque, les parties se serrent quand même." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehen Sie einen Rand von Top Dock wie den eines Fensters: Der Bereich auf dieser Seite wird breiter oder schmaler, das andere Ende von Top Dock bleibt, wo es ist (seine Position wechselt bei Bedarf zu „Eigene Position“). Ziehen Sie die Linie zwischen zwei Bereichen wie eine Tabellenspalte: Der eine gewinnt, was der andere verliert. Auch beim Überfahren, einschließlich der Schreibtische der anderen Bildschirme, die dabei erscheinen. Ein Doppelklick gibt ihnen ihre automatische Breite zurück, die ihrer Symbole. Jede Kapsel bleibt zwischen ihrer minimalen und maximalen Breite (Seite Schreibtische), und wenn der Platz knapp wird, rücken die Bereiche trotzdem zusammen."
+            "value" : "Ziehen Sie einen Rand von Top Dock wie den eines Fensters: Der Bereich auf dieser Seite wird breiter oder schmaler, das andere Ende von Top Dock bleibt, wo es ist (seine Position wechselt bei Bedarf zu „Eigene Position“). Ziehen Sie die Linie zwischen zwei Bereichen wie eine Tabellenspalte: Der eine gewinnt, was der andere verliert. Auch beim Überfahren, einschließlich der Schreibtische der anderen Bildschirme, die dabei erscheinen. Ein Doppelklick gibt ihnen ihre automatische Breite zurück, die ihrer Symbole. Jede Kapsel bleibt zwischen ihrer minimalen und maximalen Breite (Seite Schreibtische), außer um den Platz zu übernehmen, den das Regal frei lässt, und wenn der Platz knapp wird, rücken die Bereiche trotzdem zusammen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag an edge of Top Dock, like a window's: the section on that side grows or shrinks, and the other end of Top Dock stays put (its position switches to “Custom position” if needed). Drag the line between two sections, like a spreadsheet column: one grows by what the other loses. During a hover too, including on the other displays' desktops that appear. A double-click gives back their automatic width, the space their icons need. Each pill stays between its minimum and maximum widths (Desktops page), and when space runs short, the sections still tighten."
+            "value" : "Drag an edge of Top Dock, like a window's: the section on that side grows or shrinks, and the other end of Top Dock stays put (its position switches to “Custom position” if needed). Drag the line between two sections, like a spreadsheet column: one grows by what the other loses. During a hover too, including on the other displays' desktops that appear. A double-click gives back their automatic width, the space their icons need. Each pill stays between its minimum and maximum widths (Desktops page), except to take the space the shelf leaves, and when space runs short, the sections still tighten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrastra un borde de Top Dock, como el de una ventana: la sección de ese lado crece o se reduce, y el otro extremo de Top Dock no se mueve (su posición pasa a «Posición elegida» si hace falta). Arrastra la línea entre dos secciones, como una columna de hoja de cálculo: una crece lo que la otra pierde. También durante un paso del ratón, incluidos los escritorios de las otras pantallas que aparecen. Un doble clic les devuelve su espacio automático, el de sus iconos. Cada pastilla se mantiene entre sus anchos mínimo y máximo (página Escritorios), y cuando falta espacio, las secciones se ajustan igualmente."
+            "value" : "Arrastra un borde de Top Dock, como el de una ventana: la sección de ese lado crece o se reduce, y el otro extremo de Top Dock no se mueve (su posición pasa a «Posición elegida» si hace falta). Arrastra la línea entre dos secciones, como una columna de hoja de cálculo: una crece lo que la otra pierde. También durante un paso del ratón, incluidos los escritorios de las otras pantallas que aparecen. Un doble clic les devuelve su espacio automático, el de sus iconos. Cada pastilla se mantiene entre sus anchos mínimo y máximo (página Escritorios), salvo para ocupar el espacio que deja la estantería, y cuando falta espacio, las secciones se ajustan igualmente."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trascina un bordo di Top Dock, come quello di una finestra: la sezione da quel lato si allarga o si restringe, e l'altra estremità di Top Dock resta ferma (la sua posizione passa a «Posizione scelta» se serve). Trascina la linea tra due sezioni, come una colonna di un foglio di calcolo: una guadagna ciò che l'altra perde. Anche durante il passaggio del mouse, comprese le scrivanie degli altri schermi che compaiono. Un doppio clic restituisce il loro spazio automatico, quello delle loro icone. Ogni pastiglia resta tra le sue larghezze minima e massima (pagina Scrivanie), e quando lo spazio manca, le sezioni si stringono comunque."
+            "value" : "Trascina un bordo di Top Dock, come quello di una finestra: la sezione da quel lato si allarga o si restringe, e l'altra estremità di Top Dock resta ferma (la sua posizione passa a «Posizione scelta» se serve). Trascina la linea tra due sezioni, come una colonna di un foglio di calcolo: una guadagna ciò che l'altra perde. Anche durante il passaggio del mouse, comprese le scrivanie degli altri schermi che compaiono. Un doppio clic restituisce il loro spazio automatico, quello delle loro icone. Ogni pastiglia resta tra le sue larghezze minima e massima (pagina Scrivanie), tranne per prendere lo spazio che lo scaffale lascia, e quando lo spazio manca, le sezioni si stringono comunque."
           }
         }
       }
@@ -23536,6 +24014,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un gruppo vive su una sola scrivania: seleziona finestre della stessa pillola"
+          }
+        }
+      }
+    },
+    "Un maximum : elle se resserre sur ses icônes, la partie à sa gauche prend le reste." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Höchstwert: Es passt sich seinen Symbolen an, der Bereich links davon erhält den Rest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A maximum: it shrinks to fit its icons, and the section to its left takes the rest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un máximo: se ajusta a sus iconos y la sección a su izquierda ocupa el resto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un massimo: si stringe sulle sue icone e la sezione alla sua sinistra prende il resto."
           }
         }
       }
@@ -24783,30 +25289,30 @@
         }
       }
     },
-    "« Les autres au survol » : quand la souris arrive sur la barre, les pastilles des autres bureaux apparaissent de part et d'autre, sans déplacer celle du bureau courant ni ses icônes. « Largeur minimale », tout à gauche : la place du numéro et d'une icône. Quand la place manque, les pastilles se serrent quand même." : {
+    "« Les autres au survol » : quand la souris arrive sur la barre, les pastilles des autres bureaux apparaissent de part et d'autre, sans déplacer celle du bureau courant ni ses icônes. « Largeur minimale », tout à gauche : la place du numéro et d'une icône. Quand la place manque, les pastilles se serrent quand même. La place que l'étagère laisse peut les élargir au-delà de leur largeur maximale." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„die anderen beim Überfahren“: Wenn der Zeiger die Leiste erreicht, erscheinen die Kapseln der anderen Schreibtische zu beiden Seiten, ohne die des aktuellen Schreibtischs oder seine Symbole zu verschieben. „Minimale Breite“ ganz links: Platz für die Nummer und ein Symbol. Wenn der Platz knapp wird, rücken die Kapseln trotzdem zusammen."
+            "value" : "„die anderen beim Überfahren“: Wenn der Zeiger die Leiste erreicht, erscheinen die Kapseln der anderen Schreibtische zu beiden Seiten, ohne die des aktuellen Schreibtischs oder seine Symbole zu verschieben. „Minimale Breite“ ganz links: Platz für die Nummer und ein Symbol. Wenn der Platz knapp wird, rücken die Kapseln trotzdem zusammen. Der Platz, den das Regal frei lässt, kann sie über ihre maximale Breite hinaus verbreitern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Others on hover”: when the pointer reaches the bar, the other desktops' pills appear on either side, without moving the current desktop's pill or its icons. “Minimum width”, all the way left: room for the number and one icon. When space runs short, the pills still tighten."
+            "value" : "“Others on hover”: when the pointer reaches the bar, the other desktops' pills appear on either side, without moving the current desktop's pill or its icons. “Minimum width”, all the way left: room for the number and one icon. When space runs short, the pills still tighten. The space the shelf leaves can widen them beyond their maximum width."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Los demás al pasar el puntero»: cuando el puntero llega a la barra, las pastillas de los otros escritorios aparecen a ambos lados, sin mover la del escritorio actual ni sus iconos. «Anchura mínima», del todo a la izquierda: el espacio del número y de un icono. Cuando falta espacio, las pastillas se estrechan igualmente."
+            "value" : "«Los demás al pasar el puntero»: cuando el puntero llega a la barra, las pastillas de los otros escritorios aparecen a ambos lados, sin mover la del escritorio actual ni sus iconos. «Anchura mínima», del todo a la izquierda: el espacio del número y de un icono. Cuando falta espacio, las pastillas se estrechan igualmente. El espacio que deja la estantería puede ensancharlas más allá de su anchura máxima."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«le altre al passaggio»: quando il puntatore arriva sulla barra, le pillole delle altre scrivanie compaiono ai lati, senza spostare quella della scrivania attuale né le sue icone. «Larghezza minima», tutta a sinistra: lo spazio del numero e di un'icona. Quando lo spazio manca, le pillole si restringono comunque."
+            "value" : "«le altre al passaggio»: quando il puntatore arriva sulla barra, le pillole delle altre scrivanie compaiono ai lati, senza spostare quella della scrivania attuale né le sue icone. «Larghezza minima», tutta a sinistra: lo spazio del numero e di un'icona. Quando lo spazio manca, le pillole si restringono comunque. Lo spazio che lo scaffale lascia può allargarle oltre la loro larghezza massima."
           }
         }
       }
@@ -27105,35 +27611,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiudi «%@»"
-          }
-        }
-      }
-    },
-    "Avec ⌥ : Quitter %@" : {
-      "comment" : "Tooltip: option key; app name",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit ⌥: %@ beenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With ⌥: Quit %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con ⌥: Salir de %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con ⌥: Esci da %@"
           }
         }
       }

@@ -180,6 +180,7 @@ extension BarresController {
         lignes += lignesMasquage()
         lignes += lignesParties()
         lignes += lignesRangee()
+        lignes.append(ligneSortiePassage())
         lignes.append("Curseur en arrière-plan : \(curseurArrierePlan ? "autorisé" : "REFUSÉ")")
         lignes += [dependances.basculeEmportee?.ligneDiagnostic, operationsBureaux.ligneDiagnostic].compactMap(\.self)
         lignes += [ligneEnvoi].compactMap(\.self)

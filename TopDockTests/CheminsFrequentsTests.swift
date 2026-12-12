@@ -137,8 +137,9 @@ final class CheminsFrequentsTests: BancGroupes {
                 mt.barres.entrer(identifiant: "A", index: index)
             }
         }
-        // Une lecture des bureaux par entrée (et le bureau de départ) ; rien d'autre.
-        XCTAssertEqual(entrees, Comptes(espaces: 5, noms: 4), "\(entrees)")
+        // Le bureau de départ, lu une fois ; les entrées reprennent les bureaux gardés pour le survol (`EspacesSurvol`,
+        // posés par la dernière redisposition) : pendant la loupe, une lecture attendrait le serveur de fenêtres.
+        XCTAssertEqual(entrees, Comptes(espaces: 1, noms: 4), "\(entrees)")
         let coloriages = vue.coloriagesBulle
         let souris = lectures(mt) {
             for pas in 0 ..< 200 {
@@ -174,7 +175,8 @@ final class CheminsFrequentsTests: BancGroupes {
         _ = noms.nom(Fenetre(id: 3, pid: 4, bundle: "autre"), lire: lire)
         XCTAssertEqual(lus, 2, "numéro de processus repris par une autre app : relu")
         XCTAssertEqual(noms.nom(Fenetre(id: 4, pid: 5, bundle: "b"), lire: { _ in nil }), "b")
-        XCTAssertEqual(noms.nombre, 1, "une app sans nom n'est pas gardée")
+        // Pas gardée par processus ; son paquet introuvable l'est, jusqu'au prochain changement des fenêtres.
+        XCTAssertEqual(noms.nombre, 2, "une app sans nom n'est pas gardée")
         noms.garder([])
         XCTAssertEqual(noms.nombre, 0)
     }

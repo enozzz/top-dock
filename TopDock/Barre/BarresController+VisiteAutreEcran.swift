@@ -51,6 +51,12 @@ extension BarresController {
         else {
             return
         }
+        // De retour sur une pastille, comme sur celle d'un bureau (`entrer`) : la sortie n'est plus à vérifier, et le
+        // « + » effacé avant la fin du survol revient. Sinon la vérification continuait toutes les 100 ms tant que la
+        // souris restait ici, et effaçait le « + » dès qu'elle passait sous la bande (pastille descendue par la loupe).
+        verificationSortie?.cancel()
+        verificationSortie = nil
+        barre.panel.vue.plusEstompes = false
         guard survol?.ecran != identifiant else {
             suivreAjout(identifiant: identifiant, index: index)
             return
@@ -70,6 +76,8 @@ extension BarresController {
         outilsBureaux.ecranAjout = contenu.ecranAutre
         noter(.survol, "pastille \(index) de \(identifiant) : survol sans changer de bureau")
         etendre(identifiant: identifiant, ancre: index)
+        // Ce que le survol a fait entrer (étagère, apps gardées) prend ses couleurs, même sans pastille teintée.
+        colorer()
     }
 
     /// Entrée sur la pastille `index`, bureau d'un autre écran : en « clic seulement », ou sous Mission Control,

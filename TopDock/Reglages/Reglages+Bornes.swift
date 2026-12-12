@@ -75,11 +75,17 @@ extension Reglages {
             Self.bornesDelaiFocusEcrans,
             defaut.delaiFocusEcrans
         )
+        reglages.tailleIconesMissionControl = Self.borner(
+            tailleIconesMissionControl,
+            Self.bornesTailleIconesMissionControl,
+            defaut.tailleIconesMissionControl
+        )
         reglages.opaciteAutresEcrans = Self.borner(
             opaciteAutresEcrans,
             Self.bornesOpacite,
             defaut.opaciteAutresEcrans
         )
+        reglages.opaciteEtagere = Self.borner(opaciteEtagere, Self.bornesOpacite, defaut.opaciteEtagere)
         reglages.surchargesEcrans = surchargesEcrans.mapValues { $0.bornees() }
         reglages.zones = zones.bornees()
     }

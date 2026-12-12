@@ -10,14 +10,16 @@ import AppKit
 extension BarresController {
     /// Fenêtres de l'app de `fenetre` hors de la pastille, dans l'ordre des écrans puis des bureaux. `pastilles` :
     /// celles à considérer comme montrées, par défaut celles de la barre. `app` : l'app de l'icône survolée, pour
-    /// ne garder que ses bureaux (`ReglagesApercus.bureauxMemeApp`).
+    /// ne garder que ses bureaux (`ReglagesApercus.bureauxMemeApp`). `espaces` : où lire les bureaux s'il le faut
+    /// (ceux gardés pendant un survol, `espacesDuSurvol`), sinon lus ici.
     func fenetresAilleurs(
         _ fenetre: Fenetre,
         contenu: ContenuPastille,
         ecran identifiant: String,
         profil: ReglagesApercus,
         pastilles: [ContenuPastille]? = nil,
-        app: String? = nil
+        app: String? = nil,
+        espaces lecture: (() -> [BureauxEcran])? = nil
     ) -> [FenetreAilleurs] {
         // Des bureaux côte à côte : chacun en entier.
         let quoi: Reglages.QuoiApercus = profil.bureauxCoteACote ? .toutes : profil.quoi
@@ -32,7 +34,7 @@ extension BarresController {
         let vues = (pastilles ?? barre.contenus).filter { !$0.etagere }
         let montrees = Set(vues.flatMap { $0.toutesLesFenetres.map(\.id) })
         let ecrans = dependances.ecrans.ecrans.map(\.identifiant)
-        let espaces = dependances.espaces.lire()
+        let espaces = lecture?() ?? dependances.espaces.lire()
         // L'écran de la pastille survolée : une pastille d'un autre écran y prend ses voisines.
         let sonEcran = contenu.ecranAutre ?? identifiant
         let cotes = cotesEcrans(sonEcran)
@@ -61,6 +63,11 @@ extension BarresController {
                     .map { FenetreAilleurs(fenetre: $0, bureau: bureau.id, ecran: ecran, libelle: libelle) }
             }
         }
+    }
+
+    /// Bureaux de chaque écran pour les aperçus d'un survol : lus une fois, puis gardés (`EspacesSurvol`).
+    func espacesDuSurvol() -> [BureauxEcran] {
+        espacesSurvol.lire(maintenant: horloge()) { dependances.espaces.lire() }
     }
 
     /// Des bureaux vides entrent dans la rangée. Une barre sans logos sur ses autres bureaux n'en met aucun en
@@ -140,10 +147,15 @@ extension BarresController {
 
     /// Combien de fenêtres d'ailleurs (dans l'ordre des écrans puis des bureaux) viennent d'écrans placés à
     /// gauche de celui-ci ou de bureaux de cet écran placés avant `bureau` : celles du logo prennent place
-    /// après elles.
-    func ailleursAvant(_ ailleurs: [FenetreAilleurs], bureau: UInt64, ecran: String) -> Int {
+    /// après elles. `espaces` : où lire les bureaux (ceux gardés pendant un survol), sinon lus ici.
+    func ailleursAvant(
+        _ ailleurs: [FenetreAilleurs],
+        bureau: UInt64,
+        ecran: String,
+        espaces lecture: (() -> [BureauxEcran])? = nil
+    ) -> Int {
         let gauche = Set(cotesEcrans(ecran).gauche)
-        let numerotes = dependances.espaces.lire().pour(ecran)?.numerotes ?? []
+        let numerotes = (lecture?() ?? dependances.espaces.lire()).pour(ecran)?.numerotes ?? []
         let rang = numerotes.firstIndex { $0.id == bureau } ?? 0
         let rangs = Dictionary(numerotes.enumerated().map { ($1.id, $0) }) { premier, _ in premier }
         return ailleurs.prefix {

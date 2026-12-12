@@ -34,10 +34,12 @@ extension BarresController {
     }
 
     /// Apps gardées sans bureau que l'étagère montre : toutes, au survol seulement (réglage), et sans celles
-    /// déjà gardées sur un bureau (« sans doublon »).
+    /// déjà gardées sur un bureau (« sans doublon »). L'étagère cachée au repos les montre chaque fois qu'elle
+    /// l'est elle-même (`etagereMontree`), VoiceOver compris.
     var gardeesSansBureauMontrees: [String] {
         guard let apps = dependances.apps,
-              reglages.gardeesSansBureau == .toujours || gardeesRevelees?.barre == true else { return [] }
+              reglages.gardeesSansBureau == .toujours || reglages.etagereAuSurvol || gardeesRevelees?.barre == true
+        else { return [] }
         guard reglages.gardeesSansDoublon else { return apps.gardees }
         let surUnBureau = Set(apps.placees.compactMap { icone -> String? in
             if case .bureau = icone.lieu {
@@ -48,41 +50,52 @@ extension BarresController {
         return apps.gardees.filter { !surUnBureau.contains($0) }
     }
 
+    /// « Seulement au survol de la barre » : l'étagère n'est montrée que révélée par le survol de cette barre
+    /// (`revelerGardees`), sauf avec VoiceOver, dont le curseur ne survole pas.
+    func etagereMontree(ecran: String?) -> Bool {
+        guard reglages.etagereAuSurvol, !voiceOverActif() else { return true }
+        guard let revelees = gardeesRevelees, revelees.barre else { return false }
+        return ecran.map { $0 == revelees.ecran } ?? true
+    }
+
     /// Au début d'un survol : la barre reçoit les apps gardées « au survol » (logos de ses pastilles
-    /// redisposés, étagère ajoutée au bout s'il le faut). Rend vrai si quelque chose change ; `etendre`
-    /// applique la disposition.
+    /// redisposés, étagère ajoutée au bout s'il le faut), et l'étagère cachée au repos. Rend vrai si quelque
+    /// chose change ; `etendre` applique la disposition.
     func revelerGardees(identifiant: String) -> Bool {
-        let auSurvol = [reglages.gardeesCourant, reglages.gardeesAutres, reglages.gardeesSansBureau]
-            .contains(.auSurvol)
-        guard auSurvol, gardeesRevelees?.barre != true, var barre = barres[identifiant], barre.visible,
-              var disposition = barre.disposition, disposition.pastilles.count == barre.contenus.count,
-              let bureaux = dependances.espaces.lire().pour(identifiant)
+        let pastilles = [reglages.gardeesCourant, reglages.gardeesAutres].contains(.auSurvol)
+        let etagere = reglages.gardeesSansBureau == .auSurvol || reglages.etagereAuSurvol
+        guard pastilles || etagere, gardeesRevelees?.barre != true, var barre = barres[identifiant], barre.visible,
+              var disposition = barre.disposition, disposition.pastilles.count == barre.contenus.count
         else {
             return false
         }
         var revelees = revelation(identifiant)
         revelees.barre = true
         gardeesRevelees = revelees
-        let courant = survol?.origine ?? bureauCourant(identifiant) ?? bureaux.actif
-        let rangee = contenus(
-            bureaux,
-            affiche: courant,
-            tousLesBureaux: barre.contenus.count(where: { !$0.horsRangee }) > 1,
-            ecran: identifiant
-        )
-        let parametres = parametresMiseEnPage(de: identifiant)
         var nouveaux = barre.contenus
         var change = false
-        for (rang, ancien) in barre.contenus.enumerated() where !ancien.horsRangee {
-            guard let neuf = rangee.first(where: { $0.bureau == ancien.bureau }), neuf != ancien else { continue }
-            nouveaux[rang] = neuf
-            disposition.pastilles[rang].logos = parametres.disposerLogos(
-                neuf.fenetres.count,
-                dans: disposition.pastilles[rang]
+        if pastilles, let bureaux = dependances.espaces.lire().pour(identifiant) {
+            let courant = survol?.origine ?? bureauCourant(identifiant) ?? bureaux.actif
+            let rangee = contenus(
+                bureaux,
+                affiche: courant,
+                tousLesBureaux: barre.contenus.count(where: { !$0.horsRangee }) > 1,
+                ecran: identifiant
             )
-            change = true
+            let parametres = parametresMiseEnPage(de: identifiant)
+            for (rang, ancien) in barre.contenus.enumerated() where !ancien.horsRangee {
+                guard let neuf = rangee.first(where: { $0.bureau == ancien.bureau }), neuf != ancien else { continue }
+                nouveaux[rang] = neuf
+                disposition.pastilles[rang].logos = parametres.disposerLogos(
+                    neuf.fenetres.count,
+                    dans: disposition.pastilles[rang]
+                )
+                change = true
+            }
         }
-        change = revelerEtagere(&nouveaux, disposition: &disposition, ecran: barre.ecran) || change
+        if etagere {
+            change = revelerEtagere(&nouveaux, disposition: &disposition, ecran: barre.ecran) || change
+        }
         guard change, disposition.valide(pour: nouveaux.count) else { return false }
         barre.contenus = nouveaux
         barre.disposition = disposition
@@ -90,12 +103,17 @@ extension BarresController {
         return true
     }
 
-    /// L'étagère avec les apps gardées sans bureau « au survol » : mise à jour, ou ajoutée au bout.
+    /// L'étagère avec les apps gardées sans bureau « au survol », ou cachée au repos : mise à jour, ou ajoutée au
+    /// bout (étagère unifiée : sur l'écran principal seul).
     private func revelerEtagere(
         _ nouveaux: inout [ContenuPastille],
         disposition: inout DispositionBarre,
         ecran: Ecran
     ) -> Bool {
+        guard reglages.porteeEtagere == .parEcran || ecranPrincipal == nil || ecranPrincipal == ecran.identifiant
+        else {
+            return false
+        }
         let parametres = parametresMiseEnPage(de: ecran.identifiant)
         var change = false
         if let rang = nouveaux.firstIndex(where: \.etagere), let etagere = contenuEtagere(ecran: ecran.identifiant),
@@ -107,18 +125,46 @@ extension BarresController {
                 dans: disposition.pastilles[rang]
             )
             change = true
-        } else if !nouveaux.contains(where: \.etagere), let etagere = contenuEtagere(ecran: ecran.identifiant),
-                  let avec = parametres.ajouterEtagere(
-                      disposition,
-                      logos: etagere.fenetres.count,
-                      place: etatZones.places[ecran.identifiant] ?? dependances.miseEnPage.place(pour: ecran)
-                  )
-        {
+        } else if !nouveaux.contains(where: \.etagere), let etagere = contenuEtagere(ecran: ecran.identifiant) {
+            guard let avec = ajouterEtagereAuSurvol(etagere, a: disposition, ecran: ecran) else {
+                noter(.survol, "étagère sans place au survol de \(ecran.identifiant)")
+                return change
+            }
             nouveaux.append(etagere)
             disposition = avec
             change = true
         }
         return change
+    }
+
+    /// L'étagère au bout de la barre survolée : dans la place du repos, sinon (« Élargir la barre pour tout montrer »)
+    /// dans la zone de l'écran, comme les pastilles qu'un survol étend. Cachée au repos, elle n'a pas fait céder les
+    /// pastilles : sans cela, elle ne viendrait jamais dans une place trop juste.
+    private func ajouterEtagereAuSurvol(
+        _ etagere: ContenuPastille,
+        a disposition: DispositionBarre,
+        ecran: Ecran
+    ) -> DispositionBarre? {
+        let parametres = parametresMiseEnPage(de: ecran.identifiant)
+        let logos = etagere.fenetres.count
+        let repos = etatZones.places[ecran.identifiant] ?? dependances.miseEnPage.place(pour: ecran)
+        if let avec = parametres.ajouterEtagere(disposition, logos: logos, place: repos) {
+            noter(.survol, "étagère révélée au survol de \(ecran.identifiant)")
+            return avec
+        }
+        guard reglages.extensionAuSurvol else { return nil }
+        let zone = ecran.zoneBarre(a: disposition.x)
+        let largeur = ecran.cadre.width
+        let ecranEntier = PlaceBarre(
+            largeurEcran: largeur,
+            finMenus: zone.lowerBound,
+            debutIcones: largeur - zone.upperBound
+        )
+        let avec = parametres.ajouterEtagere(disposition, logos: logos, place: ecranEntier)
+        if avec != nil {
+            noter(.survol, "étagère révélée au survol de \(ecran.identifiant), hors de la place du repos")
+        }
+        return avec
     }
 
     /// Entrée dans une pastille dont les apps gardées se montrent « au survol de leur pastille » : elles y

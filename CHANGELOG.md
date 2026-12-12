@@ -4,6 +4,49 @@ Toutes les versions de Top Dock, la plus récente en haut.
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-12
+
+Quatrième bêta : en option, la grande icône de chaque app sur ses fenêtres dans Mission Control, une
+étagère plus réglable, et des menus qui suivent la souris aussi bien que celui du Dock.
+
+- Nouveau, coupé par défaut (Préférences › Icônes dans Mission Control, macOS 27 ou plus) : chaque
+  fenêtre de Mission Control porte la grande icône de son app, pour la reconnaître d'un coup d'œil. La taille
+  des icônes se règle ; sur une petite fenêtre, l'icône est réduite pour ne pas la cacher.
+- L'étagère peut se cacher au repos et n'apparaître qu'au survol de la barre, et ses apps éteintes peuvent
+  garder leurs couleurs au lieu du gris (Préférences › Étagère) ; l'opacité de ses icônes se règle dans
+  Préférences › Apparence. Au survol d'une app éteinte, la bulle donne son nom (« App Store ») et non plus
+  son identifiant.
+- L'étagère ne laisse plus de vide à côté de ses icônes : la place qu'on lui donne (en tirant son trait ou le
+  bord droit de la barre, ou dans les Préférences) devient un maximum. Elle se resserre sur ses icônes et les
+  pastilles à sa gauche prennent le reste, même au-delà de leur largeur maximale (Préférences › Bureaux) ; une
+  app de plus la fait grandir vers la gauche jusqu'à ce maximum, puis ses icônes se chevauchent comme avant.
+- « Quitter » est maintenant toujours visible dans le menu d'une icône, sans ⌥, sous « Masquer » et séparé
+  de « Fermer la fenêtre » par un trait (sauf pour le Finder, comme dans le Dock). Il apparaît aussi pour les
+  apps de l'étagère et celles gardées sur un bureau ou dans un groupe, quand elles sont ouvertes. « Masquer »
+  et « Quitter » ne répètent plus le nom de l'app, comme dans le Dock.
+- Les menus de Top Dock (clic droit, icône de la barre de menus) suivent la souris aussi bien que celui du
+  Dock, même quand elle va vite, et la ligne sous le curseur arrêté est surlignée. Comme dans le Dock,
+  l'icône cliquée du bouton droit s'assombrit légèrement tant que son menu est ouvert.
+- Le clic droit sur la pastille d'un bureau d'un autre écran, ou sur l'une de ses icônes, ouvre le même menu
+  que sur la barre de son écran.
+- Après un menu du clic droit, la barre reste telle quelle tant que la souris ne bouge pas : un clic droit
+  sur une autre icône ouvre son menu sans que la loupe se déplace entre les deux.
+- Avec le bureau en miniature dans les aperçus, passer d'une pastille à sa voisine le long de la barre
+  montre son bureau aussitôt, sans le léger temps d'attente d'avant.
+- Quand la souris reste entre la barre et les aperçus, par exemple pour cliquer en haut d'une fenêtre ou
+  saisir son bord, les aperçus se referment et l'écran revient au bureau de départ, comme quand la souris
+  quitte la barre : dès qu'elle s'y arrête si elle n'est pas encore allée sur les aperçus, et dans tous les
+  cas au bout de 0,4 seconde. Aller et venir entre la barre et les aperçus les garde ouverts, et un clic à
+  cet endroit atteint toujours la fenêtre dessous.
+- La loupe suit la souris sans à-coups au survol des icônes, et la pastille d'un bout de la barre y descend
+  dans le prolongement de son bord, d'un seul tenant, sans encoche.
+- Corrections : la pastille dont les aperçus sont ouverts ne clignote plus quand la souris passe sur son
+  bas ; un morceau du fond de la barre ne reste plus à côté d'elle quand la loupe passe d'un coup d'une
+  pastille à l'autre ; le « + » qui crée un bureau ne disparaît et ne réapparaît plus quand la souris se
+  promène sur l'étagère ou sur la pastille d'un bureau d'un autre écran.
+- macOS 14 ou plus, puce Apple ou Intel. Cette version n'est pas notarisée par Apple et ne se met pas
+  encore à jour toute seule.
+
 ## [0.3.0] - 2026-12-09
 
 Troisième bêta : le clic du milieu ferme une fenêtre ou un bureau vide, et le menu d'une icône suit celui

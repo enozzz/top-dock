@@ -331,16 +331,16 @@ final class MenusContextuelsTests: XCTestCase {
         var apres = 0
         menus.apresAction = { apres += 1 }
         let menu = menus.menuLogo(index: 0, fenetre: fenetre)
-        // Le menu du Dock retourné : fermer et masquer en haut, près de l'icône ; la fenêtre en bas.
-        let titres = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
+        // Le menu du Dock retourné : fermer en haut, près de l'icône, puis à part masquer et quitter l'app ; la
+        // fenêtre en bas.
         XCTAssertEqual(
-            titres,
-            ["Fermer la fenêtre", "Quitter App 42", "Masquer App 42", "Afficher la fenêtre"]
+            menu.items.map(\.title),
+            ["Fermer la fenêtre", "", "Masquer", "Quitter", "", "Afficher la fenêtre"]
         )
-        let quitter = try XCTUnwrap(menu.items.first { $0.title == "Quitter App 42" })
-        XCTAssertTrue(quitter.isAlternate, "« Quitter » ne paraît qu'avec ⌥, à la place de « Fermer la fenêtre »")
-        XCTAssertEqual(quitter.keyEquivalentModifierMask, .option)
-        XCTAssertEqual(menu.items.first?.keyEquivalentModifierMask, [])
+        let quitter = try XCTUnwrap(menu.items.first { $0.title == "Quitter" })
+        XCTAssertFalse(quitter.isAlternate, "« Quitter » toujours visible, sans ⌥")
+        XCTAssertTrue(menu.items.allSatisfy { !$0.isAlternate })
+        XCTAssertNil(menu.items.first?.toolTip)
         XCTAssertEqual(menu.items.last?.state, .off, "sans titre lisible, rien à cocher")
 
         for element in menu.items where !element.isSeparatorItem && element.title != "Afficher la fenêtre" {
@@ -371,11 +371,10 @@ final class MenusContextuelsTests: XCTestCase {
         XCTAssertEqual(
             menu.items.filter { !$0.isSeparatorItem }.map(\.title),
             [
-                "Fermer « Accueil »", "Quitter App 42", "Fermer les 3 fenêtres de l'icône", "Masquer App 42",
+                "Fermer « Accueil »", "Fermer les 3 fenêtres de l'icône", "Masquer", "Quitter",
                 "Accueil", "Documentation", "GitHub",
             ]
         )
-        XCTAssertEqual(menu.items.first?.toolTip, "Avec ⌥ : Quitter App 42")
         XCTAssertEqual(menu.items.filter { $0.state == .on }.map(\.title), ["Accueil"])
         try menus.choisir(XCTUnwrap(menu.items.first { $0.title == "Fermer « Accueil »" }))
         try menus.choisir(XCTUnwrap(menu.items.first { $0.title == "Fermer les 3 fenêtres de l'icône" }))
@@ -433,7 +432,26 @@ final class MenusContextuelsTests: XCTestCase {
     func testMenuDuFinderSansQuitter() {
         let menus = MenusContextuels(actions: ActionsFactices(), fenetres: FenetresFactices())
         let finder = Fenetre(id: 10, pid: 42, bundle: MenusContextuels.finder)
-        XCTAssertFalse(menus.menuLogo(index: 0, fenetre: finder).items.contains { $0.title.hasPrefix("Quitter") })
+        let titres = menus.menuLogo(index: 0, fenetre: finder).items.map(\.title)
+        XCTAssertFalse(titres.contains { $0.hasPrefix("Quitter") })
+        XCTAssertEqual(titres.prefix(3), ["Fermer la fenêtre", "", "Masquer"])
+    }
+
+    /// Coup d'œil, avec son propre logo, est un service de macOS : rien à quitter.
+    func testMenuDeCoupDOeilSansQuitter() {
+        let menus = MenusContextuels(actions: ActionsFactices(), fenetres: FenetresFactices())
+        let apercu = Fenetre(id: 10, pid: 42, bundle: ClasseurFenetres.prefixeCoupDOeil + "UIService")
+        XCTAssertFalse(menus.menuLogo(index: 0, fenetre: apercu).items.contains { $0.title.hasPrefix("Quitter") })
+    }
+
+    /// Sans vrai processus (le `pid` fictif, négatif, d'une icône placée) : rien à quitter.
+    func testQuitterSansVraiProcessus() {
+        let menus = MenusContextuels(actions: ActionsFactices(), fenetres: FenetresFactices())
+        for pid: pid_t in [0, -3] {
+            let menu = NSMenu()
+            menus.ajouterQuitter(menu, fenetre: Fenetre(id: 10, pid: pid, bundle: "app"))
+            XCTAssertTrue(menu.items.isEmpty, "pid \(pid)")
+        }
     }
 
     func testSeparateursNettoyes() {

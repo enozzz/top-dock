@@ -4,6 +4,10 @@ import AppKit
 
 /// Entrée sur une pastille, sortie de la barre et clics.
 extension BarresController {
+    var enSurvol: Bool {
+        survol != nil
+    }
+
     /// Un bureau montré le temps d'un survol, autre que celui d'où l'on vient : on ne fait que regarder.
     var enVisite: Bool {
         visiteApercu != nil || visiteAutreEcran.map { $0.vu != $0.origine } ?? false
@@ -74,16 +78,37 @@ extension BarresController {
             survol?.bascule = true
             dependances.bascule.aller(vers: cible, ecran: identifiant)
         }
-        colorer()
+        // Les bureaux gardés pour le survol : pendant la loupe, une lecture attendrait le serveur de fenêtres. Un
+        // changement de bureau redispose, et les relit.
+        colorer(espaces: espacesDuSurvol())
     }
 
     func abandonner(_ ancien: Survol) {
-        if ancien.bascule {
-            retenir(ancien.origine, ecran: ancien.ecran)
-            dependances.bascule.aller(vers: ancien.origine, ecran: ancien.ecran)
-        }
+        ramenerAuDepart(ancien)
         survol = nil
         rafraichir()
+    }
+
+    /// L'écran d'un survol revient au bureau d'où il était parti (rien sans changement de bureau au survol).
+    func ramenerAuDepart(_ ancien: Survol) {
+        guard ancien.bascule else { return }
+        retenir(ancien.origine, ecran: ancien.ecran)
+        dependances.bascule.aller(vers: ancien.origine, ecran: ancien.ecran)
+    }
+
+    /// Un clic sur cette barre termine le survol en cours. Sur un autre écran, sans entrée ici (clic qui referme un
+    /// menu, souris immobile depuis), cet écran-là revient à son bureau de départ, comme à une entrée ici ; sans
+    /// redisposer sous la souris : le clic redispose peu après. Cet écran visité depuis la barre d'un autre (le
+    /// menu d'un de ses logos y a été ouvert) : la visite s'arrête là, l'écran reste sur le bureau du clic.
+    private func finirSurvol(pourUnClicSur identifiant: String) {
+        if let ancien = survol, ancien.ecran != identifiant {
+            ramenerAuDepart(ancien)
+        }
+        if visiteAutreEcran?.ecran == identifiant {
+            finirVisiteAutreEcran(resteSur: identifiant)
+        }
+        survol = nil
+        pastilleSurvolee = nil
     }
 
     /// Bureau de départ d'un survol : un retour (ou un clic) récent, peut-être pas encore arrivé,
@@ -144,13 +169,15 @@ extension BarresController {
             }
             return
         }
+        terminerSortie(survol)
+    }
+
+    /// Fin du survol `survol` à la sortie de la barre : retour au bureau de départ.
+    func terminerSortie(_ survol: Survol) {
         self.survol = nil
         barreDefilee = nil
         noter(.survol, "sortie de la barre : retour au bureau \(survol.origine) de \(survol.ecran)")
-        if survol.bascule {
-            retenir(survol.origine, ecran: survol.ecran)
-            dependances.bascule.aller(vers: survol.origine, ecran: survol.ecran)
-        }
+        ramenerAuDepart(survol)
         // Retour à la taille normale à la sortie, sans recouvrir les icônes qui ont grandi sous la
         // barre étendue (les sonder attend la fin du survol ; l'icône de Top Dock, elle, se lit tout de suite).
         dependances.miseEnPage.prendreBorneIcones()
@@ -231,6 +258,9 @@ extension BarresController {
     func verifierSouris() {
         finirVisiteAutreEcranSiPartie()
         fermerLoupesOubliees()
+        // Sans moniteur, ou le passage venu sous une souris immobile : elle y est vue ici (et l'écoute qui aurait
+        // manqué l'ouverture des aperçus démarre).
+        suivreSourisPassage()
         guard !menuOuvert, !sourisSurBarreOuApercus() else { return }
         oublierSurvolSousMissionControl()
         verifierSortieSelection()
@@ -279,8 +309,7 @@ extension BarresController {
         ignorerJusquaSortie = true
         verificationSortie?.cancel()
         verificationSortie = nil
-        survol = nil
-        pastilleSurvolee = nil
+        finirSurvol(pourUnClicSur: identifiant)
         barre.panel.vue.oublierSurvol()
         fermerApercus()
         dependances.bascule.aller(vers: cible, ecran: identifiant)

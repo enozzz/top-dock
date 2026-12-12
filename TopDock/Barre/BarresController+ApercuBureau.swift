@@ -48,7 +48,7 @@ extension BarresController {
         let memePastille = apercus.ouverts?.contenu.bureau == contenu.bureau
         survole.appVisee = survolee?.bundle ?? (memePastille ? apercus.ouverts?.appVisee : nil)
         mettreCoteACote(&survole, identifiant: identifiant, profil: reglages.reglagesApercus(courant: courant))
-        apercus.survoler(survole, loupe: barre.panel.vue.loupeActive)
+        apercus.survoler(survole, loupe: barre.panel.vue.loupeActive, trajet: barre.panel.suiviLogos.trajet)
     }
 
     /// Clic sur le fond d'un aperçu de bureau : comme un clic sur sa pastille (on reste sur ce bureau, le focus
@@ -84,14 +84,16 @@ extension BarresController {
             contenu: survole.contenu,
             ecran: identifiant,
             profil: profil,
-            app: survole.appVisee
+            app: survole.appVisee,
+            espaces: espacesDuSurvol
         )
         guard !ailleurs.isEmpty else { return }
         let ici = survole.contenu
         survole.groupe = nil
         survole.quoi = .toutes
         survole.ailleurs = ailleurs
-        survole.ailleursAvant = ailleursAvant(ailleurs, bureau: ici.bureau, ecran: ici.ecranAutre ?? identifiant)
+        let ecran = ici.ecranAutre ?? identifiant
+        survole.ailleursAvant = ailleursAvant(ailleurs, bureau: ici.bureau, ecran: ecran, espaces: espacesDuSurvol)
         survole.fenetresIci = apercu.fenetres.map(\.fenetre)
         var caseIci = ApercuGroupe.caseBureau(
             CaseBureau(bureau: ici.bureau, ecran: ici.ecranAutre ?? identifiant),

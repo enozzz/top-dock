@@ -138,7 +138,7 @@ final class BarresSelectionActionsTests: BancSelection {
             menu.items.map(\.title),
             [
                 "Fermer 2 fenêtres", "", "Tout désélectionner", "",
-                "App 6", "Fermer la fenêtre", "Quitter App 6", "Masquer App 6", "", "Afficher la fenêtre",
+                "App 6", "Fermer la fenêtre", "", "Masquer", "Quitter", "", "Afficher la fenêtre",
                 "", "Top Dock", "Activer le masquage",
             ],
             "les actions groupées, puis celles de l'élément cliqué sous son nom, et le masquage de Top Dock"

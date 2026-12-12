@@ -3,6 +3,14 @@ import AppKit
 // MARK: - Journal d'activité et rapport d'un problème
 
 extension Coordinateur {
+    /// Lignes de `--diagnostic` de l'app en marche (aussi jointes à un rapport).
+    var lignesEtat: [String] {
+        let clavier = "Clavier : \(miseEnPage.clavierAilleurs ? "sur un autre Mac" : "sur ce Mac")"
+        return barres.lignesDiagnostic() + [adaptateurs.gestionBureaux?.ligneVoie].compactMap(\.self)
+            + miseEnPage.lignesSonde + lignesFocus
+            + [suiviBarreMenus.ligneDiagnostic, clavier, sourceSouris.ligneDiagnostic]
+    }
+
     /// Enregistre tout de suite un rapport dans `~/Library/Logs/Top Dock` (`rapport-AAAA-MM-JJ-HHMMSS.txt`),
     /// sans fenêtre ni envoi : l'utilisateur le joint à son signalement s'il le veut. L'activité
     /// est figée à l'instant de la demande ; le journal de macOS, lu hors du fil principal, complète ensuite

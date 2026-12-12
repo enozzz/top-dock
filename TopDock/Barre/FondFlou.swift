@@ -110,6 +110,17 @@ final class FondFlou: NSView {
 
     // MARK: - Forme
 
+    /// Cadre du fond tel qu'il s'affiche, dans le repère de cette vue : verre liquide, celui du verre (posé
+    /// à chaque image pendant un glissement, coupé au bas de la barre) ; en repli, celui du masque coupé par la
+    /// vue, sa présentation pendant un glissement seulement (hors glissement, elle n'a pas encore vu un
+    /// changement fait dans la transaction en cours).
+    var cadreAffiche: CGRect {
+        guard variante == .effetVisuel else { return effet.frame }
+        let glisse = masque.animationKeys()?.contains { $0.hasPrefix("glissement.") } == true
+        let affiche = glisse ? masque.presentation() ?? masque : masque
+        return affiche.frame.intersection(bounds)
+    }
+
     /// Place le fond sous la rangée. `anime` : glissement avec le ressort de la rangée.
     func placer(_ nouveau: CGRect, anime: Bool) {
         // Au repos, le verre a le cadre précédent (pendant un glissement, ce départ ne sert pas).

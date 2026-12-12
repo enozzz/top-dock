@@ -40,6 +40,8 @@ Control, which you have to open. It is especially handy with the Dock hidden.
 - The bar sits in the free space between the app menus and the menu bar icons. You can let it overlap
   them, move it by dragging a pill sideways, or resize its parts by dragging their edges.
 - Magnification like the Dock, with the title of the window under the pointer.
+- Optionally, a large app icon on every window in Mission Control, to tell them apart at a glance
+  (macOS 27 or later).
 
 <p align="center"><img src="docs/images/loupe-et-titre.png" width="679" alt="The pill under the pointer magnified, with the title of the window below its icon"></p>
 
@@ -121,11 +123,11 @@ are in `~/Library/Preferences/io.github.enozzz.topdock.plist` and its reports in
 ## Privacy
 
 - No account, no analytics, no tracking. This version makes no network request at all.
-- **Accessibility** is used to switch desktops, measure the menu bar, focus and close windows, and
-  receive clicks on the bar itself. The keyboard is only watched for Esc, while you drag or select
-  something in the bar, and Top Dock checks how long ago a key was last pressed, never which one. The
-  optional global shortcuts use the standard system hotkeys. Without this permission, Top Dock shows
-  your desktops but cannot switch between them.
+- **Accessibility** is used to switch desktops, measure the menu bar, focus and close windows, receive
+  clicks on the bar itself and, if you turn them on, place app icons on windows in Mission Control. The
+  keyboard is only watched for Esc, while you drag or select something in the bar, and Top Dock checks
+  how long ago a key was last pressed, never which one. The optional global shortcuts use the standard
+  system hotkeys. Without this permission, Top Dock shows your desktops but cannot switch between them.
 - **Screen Recording** is used only for window previews and titles. Captures stay in memory and are
   never written to disk. macOS may briefly show its recording indicator while a preview is captured, and
   from macOS 15 on it asks from time to time to confirm this permission. Without it, there are no

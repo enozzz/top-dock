@@ -9,7 +9,7 @@ extension Coordinateur {
         let fenetres = adaptateurs.fenetres
         let actions = adaptateurs.actions
         return FocusEntreEcrans.Dependances(
-            souris: SourisAppKit(),
+            souris: SourisSysteme(source: sourceSouris),
             ecrans: { PortCGEventTap.bornesEcrans() },
             fenetres: { fenetres.affichees() },
             bundle: { fenetres.bundle(de: $0) },
@@ -68,15 +68,16 @@ extension Coordinateur {
     }
 
     var lignesFocus: [String] {
-        [focusEcrans.ligne()]
+        [focusEcrans.ligne(), iconesMissionControl.ligne()]
     }
 
-    /// Raccourcis globaux et focus entre écrans, à chaque changement de réglages.
+    /// Raccourcis globaux, focus entre écrans et icônes de Mission Control, à chaque changement de réglages.
     func appliquerModulesSysteme(_ reglages: Reglages) {
         appliquerRaccourcis(reglages)
         brancherBadges()
         focusEcrans.delai = TimeInterval(reglages.delaiFocusEcrans)
         focusEcrans.activer(reglages.focusEntreEcrans)
+        appliquerIconesMissionControl(reglages)
         indexFenetres.modeSecondaires = reglages.fenetresSecondaires
     }
 }

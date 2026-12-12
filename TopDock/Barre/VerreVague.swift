@@ -71,15 +71,19 @@ final class VerreVague: NSObject {
         }
     }
 
-    /// Recale les bosses sur les formes affichées ; une horloge les suit tant qu'une forme bouge. `anime` :
-    /// juste après un changement animé, pas encore affiché (la présentation donne déjà l'arrivée) : les
-    /// bosses restent où elles sont, et l'horloge les pose dès l'image suivante.
+    /// Recale les bosses sur les formes des pastilles : celles qu'elles prennent si rien ne glisse, sinon celles
+    /// affichées, qu'une horloge suit tant qu'une forme bouge. `anime` : juste après un changement animé, pas encore
+    /// affiché : les bosses restent où elles sont, et l'horloge les pose dès l'image suivante.
     func actualiser(anime: Bool = false) {
         guard let formes else { return }
         let lues = formes()
         guard lues.bougent else {
             arreterHorloge()
-            poser(lues.affichees)
+            // Rien ne glisse : les formes du modèle sont celles qui s'afficheront. Les formes affichées, elles,
+            // n'ont pas encore vu un changement fait dans la transaction en cours (la loupe qui saute d'une
+            // pastille à l'autre) : la bosse garderait l'ancienne forme, sans pastille au-dessus, jusqu'au
+            // changement suivant.
+            poser(lues.arrivees)
             return
         }
         if lancerHorloge(nouvelleAnimation: anime), anime {
@@ -99,15 +103,68 @@ final class VerreVague: NSObject {
 
     /// Cadre du verre sous une pastille de forme `forme` (repère de la vue), `nil` si elle tient dans la
     /// barre de menus.
-    static func bosse(_ forme: CGRect, basBarre: CGFloat) -> CGRect? {
+    ///
+    /// Au bout de la barre (son bord à moins de `aimantBout` de celui de `barre`, le verre de la barre tel qu'il
+    /// s'affiche), la bosse monte jusqu'au haut de la barre, moins `retraitHaut` : la barre et la pastille n'ont
+    /// plus qu'un côté, droit. Sinon, le coin du bas de la barre et celui du haut de la bosse, arrondis l'un sous
+    /// l'autre au même bord, y creusaient une encoche (une forme en B). Le coin du haut de la bosse se perd alors
+    /// dans la barre : dans son coin, moins arrondi (verre liquide), ou sous lui (`retraitHaut`, repli aux coins
+    /// du haut droits).
+    ///
+    /// Son bord ne va jamais au-delà du sien : une barre qui s'élargit (un « + » qui arrive au bout) la couvre
+    /// déjà, et la bosse ne pousse pas d'épaule de verre sous elle. Il rentre jusqu'au bord d'une barre plus
+    /// étroite (en retard d'une image sur la pastille), d'une marge au plus : la pastille ne sort jamais de son
+    /// verre.
+    static func bosse(
+        _ forme: CGRect,
+        basBarre: CGFloat,
+        barre: CGRect? = nil,
+        retraitHaut: CGFloat = 0
+    ) -> CGRect? {
         let bas = forme.maxY + marge
         guard bas > basBarre + 1, forme.width > 0 else { return nil }
-        let haut = basBarre - dansLaBarre
-        return CGRect(x: forme.minX - marge, y: haut, width: forme.width + 2 * marge, height: bas - haut)
+        var gauche = forme.minX - marge
+        var droite = forme.maxX + marge
+        var haut = basBarre - dansLaBarre
+        if let barre, !barre.isEmpty {
+            let hautAuBout = min(haut, barre.minY + retraitHaut)
+            if abs(gauche - barre.minX) < aimantBout {
+                haut = hautAuBout
+                gauche = min(max(gauche, barre.minX), forme.minX)
+            }
+            if abs(barre.maxX - droite) < aimantBout {
+                haut = hautAuBout
+                droite = max(min(droite, barre.maxX), forme.maxX)
+            }
+        }
+        return CGRect(x: gauche, y: haut, width: droite - gauche, height: bas - haut)
+    }
+
+    /// En deçà, la bosse est au bout de la barre : une pastille au bout de la rangée en touche le bord (même
+    /// marge), un « + » ou une autre pastille au bout l'en écarte bien plus ; entre les deux, les glissements, que
+    /// la barre et la bosse suivent chacune à son horloge.
+    static let aimantBout: CGFloat = rayon
+
+    /// Le verre de la barre tel qu'il s'affiche (repère de la vue), et de combien une bosse à son bout commence
+    /// sous son haut : verre liquide, tous ses coins sont arrondis, plus que ceux de la barre ; en repli, ceux du
+    /// haut sont droits et dépasseraient du coin arrondi de la barre.
+    private var barreAffichee: (cadre: CGRect, retraitHaut: CGFloat) {
+        let cadre = fond.cadreAffiche.offsetBy(dx: fond.frame.minX, dy: fond.frame.minY)
+        return (cadre, fond.variante == .verreLiquide ? 0 : fond.rayonCoins)
+    }
+
+    /// Cadre du verre sous une pastille de forme `forme` (repère de la vue), d'après le verre de la barre tel
+    /// qu'il s'affiche (`bosse(_:basBarre:barre:retraitHaut:)`).
+    func bosse(sous forme: CGRect) -> CGRect? {
+        let barre = barreAffichee
+        return Self.bosse(forme, basBarre: basBarre, barre: barre.cadre, retraitHaut: barre.retraitHaut)
     }
 
     private func poser(_ formes: [UInt64: CGRect]) {
-        let voulues = fond.isHidden ? [:] : formes.compactMapValues { Self.bosse($0, basBarre: basBarre) }
+        let barre = barreAffichee
+        let voulues = fond.isHidden ? [:] : formes.compactMapValues {
+            Self.bosse($0, basBarre: basBarre, barre: barre.cadre, retraitHaut: barre.retraitHaut)
+        }
         for (bureau, bosse) in bosses where voulues[bureau] == nil && !bosse.isHidden {
             bosse.isHidden = true
         }

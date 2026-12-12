@@ -20,6 +20,7 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
     case place
     case ecrans
     case focusEcrans
+    case missionControl
     case performance
 
     var id: String {
@@ -32,8 +33,8 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
         case .etagere, .organiser: .icones
         case .sansClic: .apercus
         case .focusEcrans: .ecrans
-        case .actions, .apercus, .apparence, .bureaux, .ecrans, .general, .icones, .performance, .place,
-             .position: nil
+        case .actions, .apercus, .apparence, .bureaux, .ecrans, .general, .icones, .missionControl, .performance,
+             .place, .position: nil
         }
     }
 
@@ -72,6 +73,10 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
                 localized: "Focus entre écrans",
                 comment: "Settings module: focus follows the display"
             )
+        case .missionControl: String(
+                localized: "Icônes dans Mission Control",
+                comment: "Settings module: big app icons in Mission Control"
+            )
         case .place: String(
                 localized: "Ordre d'importance",
                 comment: "Settings module: what gives way first when space runs out"
@@ -104,6 +109,7 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
         case .apparence: "paintbrush"
         case .ecrans: "display.2"
         case .focusEcrans: "cursorarrow.rays"
+        case .missionControl: "rectangle.3.group"
         case .place: "arrow.left.and.right"
         case .position: "arrow.left.and.right.square"
         case .actions: "cursorarrow.click.2"
@@ -120,6 +126,7 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
         case .apercus: \.apercus
         case .sansClic: \.modeSansClic
         case .focusEcrans: \.focusEntreEcrans
+        case .missionControl: \.iconesMissionControl
         case .performance: \.modePerformance
         case .actions, .apparence, .ecrans, .etagere, .general, .place, .position: nil
         }
@@ -134,6 +141,7 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
         case .apercus: String(localized: "Afficher les aperçus au survol")
         case .sansClic: String(localized: "Choisir une fenêtre sans cliquer")
         case .focusEcrans: String(localized: "Donner le focus à l'écran où arrive la souris")
+        case .missionControl: String(localized: "Afficher de grandes icônes dans Mission Control")
         case .performance: String(localized: "Mode performance", comment: "Settings switch and menu item")
         case .actions, .apparence, .ecrans, .etagere, .general, .place, .position: titre
         }
@@ -157,6 +165,9 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
             Une pause sur une miniature retient sa fenêtre ; quitter les aperçus la met au premier plan.
             """)
         case .focusEcrans: String(localized: "La fenêtre la plus en avant de cet écran reçoit le focus.")
+        case .missionControl: String(localized: """
+            Chaque fenêtre de Mission Control porte en grand l'icône de son app : on la reconnaît d'un coup d'œil.
+            """)
         case .performance: String(localized: """
             Réduit le travail de Top Dock (processeur, batterie) en coupant ce qui n'est pas indispensable. Vos \
             préférences sont gardées et reviennent quand vous le désactivez.
@@ -191,9 +202,9 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
             ]
         case .etagere:
             [
-                ChampReglage(\.appsSansFenetre), ChampReglage(\.gardeesCourant), ChampReglage(\.gardeesAutres),
-                ChampReglage(\.gardeesSansBureau), ChampReglage(\.gardeesSansDoublon),
-                ChampReglage(\.gardeesRestent),
+                ChampReglage(\.appsSansFenetre), ChampReglage(\.etagereAuSurvol), ChampReglage(\.eteintesEnCouleur),
+                ChampReglage(\.gardeesCourant), ChampReglage(\.gardeesAutres), ChampReglage(\.gardeesSansBureau),
+                ChampReglage(\.gardeesSansDoublon), ChampReglage(\.gardeesRestent),
             ]
         case .organiser:
             [ChampReglage(\.glisserDeposer)]
@@ -209,7 +220,10 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
                 ChampReglage(\.sansClicBureau), ChampReglage(\.sansClicBureauSeul),
             ]
         case .apparence:
-            [ChampReglage(\.fondFlou), ChampReglage(\.opaciteLogoActif), ChampReglage(\.opaciteLogoAutre)]
+            [
+                ChampReglage(\.fondFlou), ChampReglage(\.opaciteLogoActif), ChampReglage(\.opaciteLogoAutre),
+                ChampReglage(\.opaciteEtagere),
+            ]
         case .ecrans:
             [
                 ChampReglage(\.ecransMasques), ChampReglage(\.suivreBarreMenus), ChampReglage(\.masquageAutomatique),
@@ -220,6 +234,8 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
             ]
         case .focusEcrans:
             [ChampReglage(\.focusEntreEcrans), ChampReglage(\.delaiFocusEcrans)]
+        case .missionControl:
+            [ChampReglage(\.iconesMissionControl), ChampReglage(\.tailleIconesMissionControl)]
         case .performance:
             [ChampReglage(\.modePerformance)]
         case .place:
@@ -283,7 +299,11 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
             return String(localized: "Demande : \(parent.titre)", comment: "Settings: module needs another one")
         }
         switch self {
-        case .apercus where reglages.modePerformance, .focusEcrans where reglages.modePerformance:
+        // Avant le mode performance : le couper ne rendrait pas le module disponible.
+        case .missionControl where indisponible:
+            return String(localized: "Demande macOS 27 ou plus récent.", comment: "Settings: module is unavailable")
+        case .apercus where reglages.modePerformance, .focusEcrans where reglages.modePerformance,
+             .missionControl where reglages.modePerformance:
             return String(
                 localized: "Coupé par le mode performance. Vos préférences sont gardées.",
                 comment: "Settings: module is turned off"
@@ -300,8 +320,14 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
 extension Module {
     /// Module coupé en entier par le mode performance : son interrupteur ne ferait rien.
     func coupeParPerformance(_ reglages: Reglages) -> Bool {
-        guard reglages.modePerformance else { return false }
-        return self == .apercus || self == .focusEcrans || (self == .sansClic && reglages.apercus)
+        guard reglages.modePerformance, !indisponible else { return false }
+        return self == .apercus || self == .focusEcrans || self == .missionControl
+            || (self == .sansClic && reglages.apercus)
+    }
+
+    /// Module que ce macOS ne permet pas : son interrupteur et ses réglages sont grisés.
+    var indisponible: Bool {
+        self == .missionControl && !IconesMissionControl.disponible
     }
 
     /// Ce que le mode performance change sur cette page (`nil` : rien, ou le module est coupé en entier).

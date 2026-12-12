@@ -37,6 +37,8 @@ extension BarresController {
         masquage.retenues[identifiant] = nil
         masquage.premierSurvol.remove(identifiant)
         barre.panel.vue.oublierAttenteMouvement()
+        // Cachée, elle ne retient plus rien après un menu : revenue, elle suit la souris dès son arrivée.
+        barre.panel.vue.pointApresMenu = nil
         fermerApercus(sur: identifiant)
         noter(.survol, "masquage : barre de \(identifiant) se cache")
         demanderZones()

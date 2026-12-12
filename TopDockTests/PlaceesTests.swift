@@ -65,6 +65,25 @@ final class PlaceesTests: XCTestCase {
         XCTAssertFalse(mt.barres.descriptionLogos().contains { $0.contains("fenêtre \(placee) ") }, "pas de ligne Logo")
     }
 
+    /// Le logo d'une icône placée porte un numéro de processus fictif : « Quitter » vise l'app ouverte, et
+    /// n'est pas proposé pour une app éteinte.
+    func testMenu_quitterLAppOuverte() throws {
+        let mt = monter([IconePlacee(bundle: "com.x", lieu: .bureau(ecran: "A", numero: 1))])
+        let un = try XCTUnwrap(contenu(mt, 0))
+        let (id, icone) = try XCTUnwrap(un.placees.first)
+        let fenetre = try XCTUnwrap(un.fenetres.first { $0.id == id })
+        let eteinte = mt.barres.menuPlacee(icone, fenetre: fenetre, identifiant: "A", index: 0)
+        XCTAssertFalse(eteinte.items.contains { $0.title.hasPrefix("Quitter") }, "éteinte : rien à quitter")
+
+        source.apps = [AppOuverte(bundle: "com.x", pid: 77)]
+        let ouverte = mt.barres.menuPlacee(icone, fenetre: fenetre, identifiant: "A", index: 0)
+        let quitter = try XCTUnwrap(ouverte.items.first { $0.title.hasPrefix("Quitter") })
+        XCTAssertEqual(ouverte.items.firstIndex(of: quitter), 3, "à part de « Ouvrir une fenêtre ici »")
+        XCTAssertTrue(ouverte.items[2].isSeparatorItem)
+        mt.barres.menus.choisir(quitter)
+        XCTAssertEqual(mt.actions.quittees, [77])
+    }
+
     func testClic_ouvreLAppSurSonBureau() throws {
         let mt = monter([IconePlacee(bundle: "com.x", lieu: .bureau(ecran: "A", numero: 1))])
         let un = try XCTUnwrap(contenu(mt, 0))

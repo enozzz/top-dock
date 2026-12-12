@@ -136,10 +136,10 @@ extension BarresController {
     /// une barre nouvelle naît cachée, une barre dont le masquage est coupé ou suspendu revient, une barre affichée que
     /// la souris a quittée se cachera.
     func actualiserMasquage() {
+        observerVoiceOver(voiceOverUtile)
         guard actif, reglages.masquageAutomatique || masquage.phases.values.contains(where: { $0 != .affichee }) else {
             return
         }
-        observerVoiceOver(reglages.masquageAutomatique)
         // Mission Control refermé, la souris restée au bord : le prochain mouvement réessaie (une lecture de
         // CGWindowList par rafraîchissement au plus).
         masquage.refusMissionControl.removeAll()
@@ -174,7 +174,7 @@ extension BarresController {
     func masquageReglageChange() {
         noter(.reglages, reglages.masquageAutomatique ? "masquage automatique allumé" : "masquage automatique coupé")
         guard reglages.masquageAutomatique else {
-            observerVoiceOver(false)
+            observerVoiceOver(voiceOverUtile)
             return
         }
         // Une barre cachée pour une autre raison (plein écran) reviendra cachée.
@@ -184,8 +184,13 @@ extension BarresController {
         }
     }
 
-    /// VoiceOver allumé ou coupé en cours de route : le masquage se suspend ou reprend aussitôt, sans attendre le filet
-    /// des barres. Observé seulement le réglage allumé.
+    /// VoiceOver compte pour le masquage automatique (suspendu) et pour l'étagère cachée au repos (montrée).
+    var voiceOverUtile: Bool {
+        actif && (reglages.masquageAutomatique || reglages.etagereAuSurvol)
+    }
+
+    /// VoiceOver allumé ou coupé en cours de route : le masquage se suspend ou reprend aussitôt, et l'étagère cachée au
+    /// repos apparaît ou repart, sans attendre le filet des barres. Observé seulement l'un de ces réglages allumé.
     func observerVoiceOver(_ utile: Bool) {
         guard utile != (observationVoiceOver != nil) else { return }
         guard utile else {
@@ -196,10 +201,20 @@ extension BarresController {
         observationVoiceOver = NSWorkspace.shared.observe(\.isVoiceOverEnabled) { [weak self] _, _ in
             let barres = self
             Task { @MainActor in
-                barres?.noter(.reglages, "VoiceOver changé : masquage relu")
-                barres?.actualiserMasquage()
+                barres?.noter(.reglages, "VoiceOver changé : masquage et étagère relus")
+                barres?.voiceOverChange()
             }
         }
+    }
+
+    /// VoiceOver changé : l'étagère cachée au repos est relue (`etagereMontree`), puis le masquage (`rafraichir` le
+    /// fait aussi).
+    func voiceOverChange() {
+        guard reglages.etagereAuSurvol else {
+            actualiserMasquage()
+            return
+        }
+        rafraichir(force: true)
     }
 
     /// Le moniteur des zones est utile au masquage : une barre visible au moins où il vaut.

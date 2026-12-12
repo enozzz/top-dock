@@ -56,16 +56,20 @@ final class ApercusSortieTests: XCTestCase {
         XCTAssertNotNil(mt.barres.survol, "souris encore sur la barre : le survol continue")
     }
 
-    /// Entre la barre de menus et le panneau (le passage), la souris peut rester le temps qu'il faut : rien ne
-    /// se referme ; partie ailleurs, le filet referme les aperçus et ramène le bureau de départ.
-    func testPassage_laSourisYReste_lesApercusRestent() async throws {
+    /// Entre la barre de menus et le panneau, sous la pastille tenue, la souris peut rester le temps qu'il faut :
+    /// rien ne se referme (ailleurs dans le passage, Top Dock se referme si elle y reste, `SortiePassageTests`) ;
+    /// partie ailleurs, le filet referme les aperçus et ramène le bureau de départ.
+    func testPassageSousLaPastilleTenue_laSourisYReste_lesApercusRestent() async throws {
         let attente = AttenteFactice()
         let mt = monter(attente: attente)
+        let horloge = mt.horloge
+        mt.barres.horloge = { horloge.maintenant }
         try mt.survolerLogo()
         let apercus = try XCTUnwrap(mt.apercus)
         let barre = try XCTUnwrap(mt.barres.barres["A"])
         let panneau = apercus.panel.corps
         mt.ecrans.souris = CGPoint(x: panneau.midX, y: (panneau.maxY + barre.cadre.minY) / 2)
+        XCTAssertEqual(mt.barres.lieuPassage(mt.ecrans.souris), .ailleurs, "sous la pastille tenue")
         mt.barres.quitterPastille()
         mt.quitterLogo()
         XCTAssertTrue(mt.barres.sourisSurApercus(), "entre la barre de menus et le panneau")

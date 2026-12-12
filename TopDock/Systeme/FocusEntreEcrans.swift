@@ -194,33 +194,96 @@ final class FocusEntreEcrans {
     }
 }
 
-/// Mouvements de la souris lus par deux moniteurs d'AppKit (hors de l'app et dans l'app). `local` faux : hors de
-/// l'app seulement (ailleurs, ses fenêtres reçoivent déjà la souris).
+/// Mouvements de la souris, dans l'app et hors d'elle, reçus par un abonnement à la source de l'app (`SourceSouris`).
+///
+/// Rien n'est écouté tant qu'un menu de l'app est ouvert : l'abonnement est retiré au début du suivi du premier menu
+/// et repris à la fin du dernier. Les barres sont figées le temps d'un menu et relisent la souris à sa fermeture, et
+/// les moniteurs d'AppKit du repli de la source priveraient le menu d'une partie des mouvements de la souris
+/// (éléments sautés, curseur arrêté sur un élément qui n'est pas surligné).
 @MainActor
-final class SourisAppKit: SourisMouvements {
-    private var moniteurs: [Any] = []
-    private let aussiDansLApp: Bool
+final class SourisSysteme: SourisMouvements {
+    /// Abonnement et désabonnement : à une `SourceSouris`, ou une doublure dans les tests.
+    struct Moniteurs {
+        var poser: @MainActor (@escaping @MainActor (CGPoint) -> Void) -> Any?
+        var retirer: @MainActor (Any) -> Void
 
-    init(local: Bool = true) {
-        aussiDansLApp = local
+        static func abonnement(_ source: SourceSouris) -> Moniteurs {
+            Moniteurs(
+                poser: { source.abonner($0) },
+                retirer: { numero in
+                    if let numero = numero as? Int {
+                        source.desabonner(numero)
+                    }
+                }
+            )
+        }
+    }
+
+    private let moniteurs: Moniteurs
+    private let centre: NotificationCenter
+    private var deplacee: (@MainActor (CGPoint) -> Void)?
+    private var moniteur: Any?
+    /// Menus de l'app dont le suivi a commencé et pas encore fini.
+    private var menusOuverts: Set<ObjectIdentifier> = []
+    private var observations: [NSObjectProtocol] = []
+
+    /// Abonné à `source`, partagée par l'app ; sans elle, une source propre (tests, doublures par défaut).
+    convenience init(source: SourceSouris = SourceSouris()) {
+        self.init(moniteurs: .abonnement(source))
+    }
+
+    init(moniteurs: Moniteurs, centre: NotificationCenter = .default) {
+        self.moniteurs = moniteurs
+        self.centre = centre
+        // Sans file : AppKit les envoie sur le fil principal, au début et à la fin du suivi de chaque menu.
+        let debut = NSMenu.didBeginTrackingNotification
+        let fin = NSMenu.didEndTrackingNotification
+        observations = [
+            centre.addObserver(forName: debut, object: nil, queue: nil) { [weak self] avis in
+                let menu = avis.object.map { ObjectIdentifier($0 as AnyObject) }
+                MainActor.assumeIsolated { self?.menuOuvert(menu) }
+            },
+            centre.addObserver(forName: fin, object: nil, queue: nil) { [weak self] avis in
+                let menu = avis.object.map { ObjectIdentifier($0 as AnyObject) }
+                let racine = (avis.object as? NSMenu)?.supermenu == nil
+                MainActor.assumeIsolated { self?.menuFerme(menu, racine: racine) }
+            },
+        ]
+    }
+
+    isolated deinit {
+        observations.forEach(centre.removeObserver)
+        arreter()
     }
 
     func demarrer(_ deplacee: @escaping @MainActor (CGPoint) -> Void) {
         arreter()
-        let types: NSEvent.EventTypeMask = [.mouseMoved]
-        let lire = { (evenement: NSEvent) in
-            // Coordonnées globales en haut à gauche, comme CGWindowList et CGDisplayBounds.
-            guard let point = evenement.cgEvent?.location else { return }
-            MainActor.assumeIsolated { deplacee(point) }
+        self.deplacee = deplacee
+        if menusOuverts.isEmpty {
+            moniteur = moniteurs.poser(deplacee)
         }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: types, handler: lire) {
-            moniteurs.append(global)
+    }
+
+    /// Un menu de l'app commence son suivi : l'écoute est fermée jusqu'à la fin du dernier.
+    private func menuOuvert(_ menu: ObjectIdentifier?) {
+        guard let menu else { return }
+        menusOuverts.insert(menu)
+        if let moniteur {
+            moniteurs.retirer(moniteur)
+            self.moniteur = nil
         }
-        if aussiDansLApp, let local = NSEvent.addLocalMonitorForEvents(matching: types, handler: { evenement in
-            lire(evenement)
-            return evenement
-        }) {
-            moniteurs.append(local)
+    }
+
+    /// Fin du suivi d'un menu ; celle d'un menu sans parent clôt aussi ses sous-menus, même sans leur fin.
+    private func menuFerme(_ menu: ObjectIdentifier?, racine: Bool) {
+        guard let menu, menusOuverts.contains(menu) else { return }
+        if racine {
+            menusOuverts.removeAll()
+        } else {
+            menusOuverts.remove(menu)
+        }
+        if menusOuverts.isEmpty, moniteur == nil, let deplacee {
+            moniteur = moniteurs.poser(deplacee)
         }
     }
 
@@ -231,8 +294,11 @@ final class SourisAppKit: SourisMouvements {
     }
 
     func arreter() {
-        moniteurs.forEach(NSEvent.removeMonitor)
-        moniteurs.removeAll()
+        if let moniteur {
+            moniteurs.retirer(moniteur)
+        }
+        moniteur = nil
+        deplacee = nil
     }
 
     var boutonsEnfonces: Bool {

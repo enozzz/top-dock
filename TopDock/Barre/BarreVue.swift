@@ -78,6 +78,12 @@ final class BarreVue: NSView {
         didSet { effacerBullePourMenu() }
     }
 
+    /// Menu contextuel refermé la souris sur une pastille : où elle était (point de l'écran). La barre garde son
+    /// état tant que la souris n'en a pas bougé (`retenueApresMenu`) ; `nil` : elle suit la souris.
+    var pointApresMenu: NSPoint?
+    /// Logo assombri le temps de son menu, comme une icône du Dock, et le calque qui l'assombrit (`assombrir`).
+    var assombri: (id: CGWindowID, voile: CALayer)?
+
     var sortieIgnoreeSignalee: (() -> Void)?
     /// Coin haut gauche du menu contextuel qui s'ouvre (repère de la vue), posé par le contrôleur le temps de
     /// l'ouvrir (`BarresController.presenterMenu`) ; `nil` : au point du clic.
@@ -140,6 +146,11 @@ final class BarreVue: NSView {
     }
 
     private var icones: [String: NSImage] = [:]
+    /// Icônes en gris des apps éteintes (`IconeEteinte`), gardées comme `icones`.
+    private var iconesEteintes: [String: NSImage] = [:]
+    /// Apps de la dernière étagère posée : leurs icônes restent en cache pendant qu'elle est cachée (au repos avec
+    /// « seulement au survol », ou faute de place), pour ne pas relire le disque à chaque survol.
+    private var bundlesEtagere: Set<String> = []
     /// Hauteur de la barre de menus : le bas de la bande des pastilles (la fenêtre peut s'agrandir
     /// vers le bas pour la loupe).
     var hauteurBarre: CGFloat = 0
@@ -286,8 +297,12 @@ final class BarreVue: NSView {
             dernierEtat = nil
             suivreRangs(depuis: ancienOrdre)
         }
-        let bundles = Set(contenus.flatMap { $0.fenetres.map(\.bundle) })
+        if let etagere = contenus.first(where: \.etagere) {
+            bundlesEtagere = Set(etagere.fenetres.map(\.bundle))
+        }
+        let bundles = Set(contenus.flatMap { $0.fenetres.map(\.bundle) }).union(bundlesEtagere)
         icones = icones.filter { bundles.contains($0.key) }
+        iconesEteintes = iconesEteintes.filter { bundles.contains($0.key) }
         // Loupe ouverte : la vague est réappliquée aussitôt après (`reappliquerLoupe`).
         let garderVague = loupeActive && pointLoupe != nil
         for (index, contenu) in contenus.enumerated() {
@@ -403,16 +418,6 @@ final class BarreVue: NSView {
         dernierEtat = nil
     }
 
-    private func iconeEnCache(_ bundle: String) -> NSImage? {
-        if let connue = icones[bundle] {
-            return connue
-        }
-        // Une icône introuvable n'est pas retenue : elle sera redemandée au prochain changement.
-        let image = icone?(bundle)
-        icones[bundle] = image
-        return image
-    }
-
     /// Calques d'une pastille (pour les tests).
     func calques(du bureau: UInt64) -> CalquesPastille? {
         pastilles[bureau]
@@ -449,5 +454,30 @@ extension BarreVue {
     /// Pastille gardée quand les zones se chevauchent (glissement) : celle déjà survolée, ou celle de la loupe.
     var retenueSurvol: Int? {
         survolee ?? (loupeActive ? pastilleLoupe : nil)
+    }
+}
+
+// MARK: - Icônes en cache
+
+extension BarreVue {
+    /// Icône d'une app, lue une fois tant qu'elle reste dans la barre (ou dans l'étagère cachée).
+    func iconeEnCache(_ bundle: String) -> NSImage? {
+        if let connue = icones[bundle] {
+            return connue
+        }
+        // Une icône introuvable n'est pas retenue : elle sera redemandée au prochain changement.
+        let image = icone?(bundle)
+        icones[bundle] = image
+        return image
+    }
+
+    /// Icône en gris d'une app éteinte, composée une fois par app.
+    func iconeEteinte(_ bundle: String) -> NSImage? {
+        if let connue = iconesEteintes[bundle] {
+            return connue
+        }
+        let image = IconeEteinte.compose(iconeEnCache(bundle))
+        iconesEteintes[bundle] = image
+        return image
     }
 }

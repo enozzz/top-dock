@@ -35,6 +35,8 @@ final class BasculeBureau: ServiceBascule {
 
     /// Changement instantané disponible (sinon repli sur Ctrl + flèche).
     private(set) var instantane = false
+    /// Prévenu de chaque changement envoyé, avant que macOS l'affiche : bureau visé et tous les bureaux de son écran.
+    var envoye: ((_ cible: UInt64, _ bureauxEcran: Set<UInt64>) -> Void)?
     private var demandes: [String: UInt64] = [:]
     private var dernierEnvoi: [String: ContinuousClock.Instant] = [:]
     private var reports: [String: Task<Void, Never>] = [:]
@@ -105,6 +107,7 @@ final class BasculeBureau: ServiceBascule {
         }
         guard instantane else {
             replier(bureaux: bureaux, vers: index, ecran: identifiant)
+            envoye?(cible, Set(bureaux.tous.map(\.id)))
             return
         }
         switch commutateur.allerA(index: index, ecran: ecran) {
@@ -113,10 +116,11 @@ final class BasculeBureau: ServiceBascule {
             verifier(cible: cible, ecran: ecran, essai: 1)
         case .dejaLa, .horsBornes:
             // Rien n'est parti : la demande suivante n'a pas à attendre.
-            break
+            return
         case .echec:
             replier(bureaux: bureaux, vers: index, ecran: identifiant)
         }
+        envoye?(cible, Set(bureaux.tous.map(\.id)))
     }
 
     func abandonner(ecran identifiant: String) {
@@ -151,12 +155,15 @@ final class BasculeBureau: ServiceBascule {
             guard !Task.isCancelled, demandes[identifiant] == cible,
                   let affiche = await bureauStable(ecran: identifiant), !Task.isCancelled, affiche.actif != cible,
                   let index = affiche.index(de: cible) else { return }
+            // Chaque renvoi est annoncé comme le premier envoi : le bureau visé reste celui qu'on attend.
             guard essai < reglages.essaisMax else {
                 replier(bureaux: affiche, vers: index, ecran: identifiant)
+                envoye?(cible, Set(affiche.tous.map(\.id)))
                 return
             }
             commutateur.oublierPredictions()
             if commutateur.allerA(index: index, ecran: ecran) == .envoye {
+                envoye?(cible, Set(affiche.tous.map(\.id)))
                 verifier(cible: cible, ecran: ecran, essai: essai + 1)
             }
         }

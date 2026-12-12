@@ -102,3 +102,113 @@ final class LoupeCasLimitesTests: XCTestCase {
         XCTAssertEqual(barre.panel.frame.height, hauteur, "la place sous la barre reste")
     }
 }
+
+/// Verre des pastilles posé dans la même transaction qu'un changement sans animation.
+extension LoupeSurLaBarreTests {
+    /// Bosses visibles qui ne sont pas sous la forme de leur pastille.
+    private func bossesDecalees(_ vue: BarreVue) -> [UInt64] {
+        let formes = vue.formesAffichees()
+        return vue.verre.bosses.filter { !$0.value.isHidden }.compactMap { bureau, bosse in
+            let voulue = formes.affichees[bureau].flatMap { vue.verre.bosse(sous: $0) }
+            // Bords alignés sur les pixels de l'écran : un demi-point au plus.
+            guard let voulue, abs(voulue.minX - bosse.frame.minX) <= 0.5, abs(voulue.maxX - bosse.frame.maxX) <= 0.5,
+                  abs(voulue.maxY - bosse.frame.maxY) <= 0.5
+            else {
+                return bureau
+            }
+            return nil
+        }
+    }
+
+    /// Constaté : un bord de verre dépassait de la barre, sans pastille au-dessus, pendant un menu ouvert sur une
+    /// icône. La loupe venait de sauter d'une pastille à l'autre sans animation, et le verre avait été posé sur les
+    /// formes affichées, que le changement en cours n'avait pas encore atteintes : il gardait l'ancienne forme. Les
+    /// bosses suivent la forme que les pastilles prennent.
+    func testLoupeQuiSaute_leVerreSuitLesPastilles() async throws {
+        let mt = monter(logos: [1: 2, 2: 2, 3: 2], etroite: false)
+        let barre = try XCTUnwrap(mt.barres.barres["E0"])
+        let vue = barre.panel.vue
+        // Sans animation : rien ne glisse, le verre est posé d'un coup, dans la transaction du changement (réglage
+        // de l'apparence : une redisposition ne le défait pas).
+        mt.apparence.animationsReduites = true
+        mt.barres.rafraichir(force: true)
+        let couche = try XCTUnwrap(vue.contenu.layer)
+        try mt.sourisSurLaBarre("E0")
+        // Les glissements de l'arrivée sur la barre finis.
+        mt.barres.finirGlissement("E0")
+        try await Task.sleep(for: .milliseconds(450))
+        let centre = { (bureau: UInt64) throws -> CGPoint in
+            let calques = try XCTUnwrap(vue.calques(du: bureau))
+            let logo = try XCTUnwrap(calques.montrees.first?.cadre)
+            return couche.convert(CGPoint(x: logo.midX, y: 12), from: calques.fond)
+        }
+        try vue.suivre(point: centre(1))
+        CATransaction.flush()
+        XCTAssertTrue(vue.loupeActive)
+        XCTAssertFalse(vue.verre.bosses.values.allSatisfy(\.isHidden), "la pastille survolée a son verre")
+        XCTAssertEqual(bossesDecalees(vue), [])
+        try vue.suivre(point: centre(2))
+        CATransaction.flush()
+        XCTAssertEqual(vue.survolee, vue.ordre.firstIndex(of: 2))
+        XCTAssertEqual(bossesDecalees(vue), [], "chaque bosse sous sa pastille")
+        XCTAssertEqual(vue.verre.bosses[2]?.isHidden, false, "la nouvelle pastille survolée a son verre")
+    }
+
+    /// Verre mesuré, la loupe sur une pastille : sa bosse, sa forme et le verre de la barre (repère de la vue).
+    private struct VerreMesure {
+        var bosse: CGRect?
+        var forme: CGRect
+        var barre: CGRect
+        var basBarre: CGFloat
+        /// De combien une bosse au bout commence sous le haut de la barre (repli : coins du haut droits).
+        var retrait: CGFloat
+    }
+
+    /// La loupe entrée sur `bureau` (trois pastilles de deux logos, la première au bout gauche de la barre).
+    private func mesurerVerre(sur bureau: UInt64) async throws -> VerreMesure {
+        let mt = monter(logos: [1: 2, 2: 2, 3: 2], etroite: false)
+        mt.apparence.animationsReduites = true
+        mt.barres.rafraichir(force: true)
+        try await entrerDansLaLoupe(mt, ecran: "E0", bureau: bureau)
+        let vue = try XCTUnwrap(mt.barres.barres["E0"]?.panel.vue)
+        let couche = try XCTUnwrap(vue.contenu.layer)
+        let calques = try XCTUnwrap(vue.calques(du: bureau))
+        // Les horloges d'images ne tournent pas sur les écrans factices : le verre de la barre et les bosses sont
+        // posés comme à la fin de leurs glissements.
+        vue.fond.arreterGlissement()
+        vue.verre.actualiser()
+        CATransaction.flush()
+        let bosse = vue.verre.bosses[bureau].flatMap { $0.isHidden ? nil : $0.frame }
+        return VerreMesure(
+            bosse: bosse,
+            forme: couche.convert(calques.cadreForme, from: calques.fond),
+            barre: vue.fond.cadreAffiche.offsetBy(dx: vue.fond.frame.minX, dy: vue.fond.frame.minY),
+            basBarre: vue.verre.basBarre,
+            retrait: vue.fond.variante == .verreLiquide ? 0 : FondFlou.rayon
+        )
+    }
+
+    /// Loupe sur la première pastille : elle descend avec son verre, au bout gauche de la barre.
+    func testLoupeAuBout_premierePastilleAuBout() async throws {
+        let mesure = try await mesurerVerre(sur: 1)
+        XCTAssertNotNil(mesure.bosse, "la pastille descend avec son verre")
+        XCTAssertEqual(mesure.forme.minX - VerreVague.marge, mesure.barre.minX, accuracy: 0.5, "au bout de la barre")
+    }
+
+    /// Au bout gauche, le verre de la pastille en prend le bord et monte jusqu'au haut de la barre : pas d'encoche
+    /// entre les deux arrondis.
+    func testLoupeAuBout_leVerreMonteDansLaBarre() async throws {
+        let mesure = try await mesurerVerre(sur: 1)
+        let bosse = try XCTUnwrap(mesure.bosse)
+        XCTAssertEqual(bosse.minX, mesure.barre.minX, accuracy: 0.5, "le bord de la barre")
+        XCTAssertLessThanOrEqual(bosse.minY, mesure.barre.minY + mesure.retrait + 0.5, "jusqu'au haut de la barre")
+    }
+
+    /// Sur la pastille du milieu, le verre n'entre que de `dansLaBarre` dans la barre, à son bord.
+    func testLoupeAuMilieu_leVerreResteSousLaPastille() async throws {
+        let mesure = try await mesurerVerre(sur: 2)
+        let bosse = try XCTUnwrap(mesure.bosse, "la pastille descend avec son verre")
+        XCTAssertEqual(bosse.minY, mesure.basBarre - VerreVague.dansLaBarre, accuracy: 0.5)
+        XCTAssertEqual(bosse.minX, mesure.forme.minX - VerreVague.marge, accuracy: 0.5)
+    }
+}

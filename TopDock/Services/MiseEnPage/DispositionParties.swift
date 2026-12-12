@@ -53,6 +53,28 @@ extension ParametresMiseEnPage {
         return largeurs
     }
 
+    /// Largeurs des pastilles d'une partie qui a la place `place` (écarts compris) : celles d'une place posée
+    /// (`largeursRemplies`) jusqu'à ce que la partie peut prendre (`bornesPartie`). Au-delà, ce que l'étagère laisse à
+    /// la partie à sa gauche (`ajusterEtagere`) : chaque pastille à sa largeur maximale, puis le reste en parts égales,
+    /// sans aucun vide ; une pastille vide garde son numéro quand « Pastilles vides » est coupé (si toutes le sont,
+    /// elles se partagent quand même le reste). Les points qu'une part entière laisse vont aux premières : la somme
+    /// est exacte.
+    func largeursComblees(_ partie: PartieBarre, logos: [Int], place: CGFloat) -> [CGFloat] {
+        guard !logos.isEmpty, partie != .etagere, place > bornesPartie(partie, logos: logos).upperBound else {
+            return largeursRemplies(partie, logos: logos, place: place)
+        }
+        var largeurs = logos.map { limitesPastille($0, partie: partie).haut }
+        let confort = partie != .bureaux || pastillesConfort
+        let ouvertes = logos.indices.filter { confort || logos[$0] > 0 }
+        let rangs = ouvertes.isEmpty ? Array(logos.indices) : ouvertes
+        let ecarts = CGFloat(logos.count - 1) * ecartPastilles
+        let reste = max(0, Int((place - ecarts - largeurs.reduce(0, +)).rounded(.down)))
+        for (ordre, rang) in rangs.enumerated() {
+            largeurs[rang] += CGFloat(reste / rangs.count + (ordre < reste % rangs.count ? 1 : 0))
+        }
+        return largeurs
+    }
+
     /// Place qu'une partie peut prendre, écarts entre ses pastilles compris (`limitesPastille`) ; l'étagère (`logos` :
     /// son seul nombre d'apps), de son « +n » seul (ses apps entières si elle ne peut pas passer en « +n ») à ce que
     /// l'on veut.

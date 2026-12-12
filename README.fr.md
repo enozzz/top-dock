@@ -42,6 +42,8 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
   laisser passer sur eux, la déplacer en emmenant une pastille de côté, ou redimensionner ses parties en
   tirant leurs bords.
 - Effet loupe comme le Dock, avec le titre de la fenêtre pointée.
+- En option, chaque fenêtre de Mission Control porte la grande icône de son app, pour les reconnaître
+  d'un coup d'œil (macOS 27 ou plus).
 
 <p align="center"><img src="docs/images/loupe-et-titre.png" width="679" alt="La pastille sous la souris grossie, avec le titre de la fenêtre sous son logo"></p>
 
@@ -130,11 +132,12 @@ rapports dans `~/Library/Logs/Top Dock` (dans le Finder, **Aller › Aller au do
 ## Vie privée
 
 - Pas de compte, pas de statistiques, pas de pistage. Cette version ne fait aucune requête réseau.
-- **Accessibilité** : changer de bureau, mesurer la barre de menus, donner le focus, fermer des fenêtres
-  et recevoir les clics sur la barre. Le clavier n'est écouté que pour Échap, pendant un glisser ou une
-  sélection dans la barre, et Top Dock regarde depuis quand une touche a été pressée, jamais laquelle.
-  Les raccourcis globaux facultatifs passent par les raccourcis standard du système. Sans cette
-  autorisation, Top Dock montre les bureaux mais ne permet pas d'en changer.
+- **Accessibilité** : changer de bureau, mesurer la barre de menus, donner le focus, fermer des fenêtres,
+  recevoir les clics sur la barre et, si vous les activez, poser les icônes des apps sur les fenêtres de
+  Mission Control. Le clavier n'est écouté que pour Échap, pendant un glisser ou une sélection dans la
+  barre, et Top Dock regarde depuis quand une touche a été pressée, jamais laquelle. Les raccourcis
+  globaux facultatifs passent par les raccourcis standard du système. Sans cette autorisation, Top Dock
+  montre les bureaux mais ne permet pas d'en changer.
 - **Enregistrement de l'écran** : seulement pour les aperçus et les titres des fenêtres. Les captures
   restent en mémoire et ne sont jamais écrites sur le disque. macOS peut afficher un instant son
   indicateur d'enregistrement pendant la capture d'un aperçu, et à partir de macOS 15 il demande de

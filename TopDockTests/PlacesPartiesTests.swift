@@ -119,15 +119,21 @@ final class PlacesPartiesTests: XCTestCase {
         XCTAssertTrue(etroite.contient(gauche: disposition.x, droite: disposition.x + disposition.largeur))
     }
 
-    func testEtagerePosee_aSaLargeur_logosContreSonTrait() throws {
+    func testEtagerePosee_unMaximum_logosContreSonTrait() throws {
         var poses = parametres
         poses.placesParties.etagere = 200
         let base = try XCTUnwrap(poses.disposer(logos: [2], place: large))
         let avec = try XCTUnwrap(poses.ajouterEtagere(base, logos: 2, place: large))
         let etagere = try XCTUnwrap(avec.pastilles.last)
-        XCTAssertEqual(etagere.largeur, 200)
+        XCTAssertEqual(etagere.largeur, poses.largeurEtagere(2), "plus large que ses apps : elle s'y resserre")
+        XCTAssertEqual(poses.excedentEtagere(2), 200 - poses.largeurEtagere(2))
         let premier = try XCTUnwrap(etagere.logos.positions.first)
         XCTAssertEqual(premier, ParametresMiseEnPage.finPastille, accuracy: 1, "à gauche, pas centrés")
+        // Pendant le tirage de son trait, sa place telle quelle.
+        poses.etagereTiree = 200
+        let tiree = try XCTUnwrap(poses.ajouterEtagere(base, logos: 2, place: large))
+        XCTAssertEqual(tiree.pastilles.last?.largeur, 200)
+        XCTAssertEqual(poses.excedentEtagere(2), 0)
     }
 
     func testPastillesDesAutresEcrans_placePosee() throws {

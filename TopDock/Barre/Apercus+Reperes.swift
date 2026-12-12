@@ -49,16 +49,22 @@ extension Apercus {
     /// (une fenêtre saisie par son bord haut) en refermant l'interface (`BarresController.traverser`). La
     /// pastille étendue qui la traverse reste une pastille.
     var passage: ZoneApercus? {
+        guard let ouverts, let cadre = cadrePassage else { return nil }
+        let haut = CGRect(
+            x: cadre.minX,
+            y: Self.hautPrincipal(ouverts.ecran) - cadre.maxY,
+            width: cadre.width,
+            height: cadre.height
+        )
+        return ZoneApercus(ecran: ouverts.ecran.identifiant, cadre: haut, fenetre: panel.windowNumber)
+    }
+
+    /// Le passage en coordonnées d'AppKit : du haut du panneau au bas de la bande de la barre.
+    var cadrePassage: CGRect? {
         guard let ouverts, panel.isVisible else { return nil }
         let cadre = panel.corps
         guard ouverts.pont > cadre.maxY else { return nil }
-        let haut = CGRect(
-            x: cadre.minX,
-            y: Self.hautPrincipal(ouverts.ecran) - ouverts.pont,
-            width: cadre.width,
-            height: ouverts.pont - cadre.maxY
-        )
-        return ZoneApercus(ecran: ouverts.ecran.identifiant, cadre: haut, fenetre: panel.windowNumber)
+        return CGRect(x: cadre.minX, y: cadre.maxY, width: cadre.width, height: ouverts.pont - cadre.maxY)
     }
 
     /// Clic intercepté (coordonnées du haut) : vrai s'il tombe sur le panneau, et il est alors traité.
@@ -88,6 +94,9 @@ final class SuiviLogos {
     private(set) var logo: (index: Int, fenetre: CGWindowID)?
     /// Pastille sous la souris, logo ou non.
     private(set) var pastille: Int?
+    /// Derniers points de la souris sur la barre, celui de ce mouvement compris : où elle va, vers les aperçus ou le
+    /// long de la barre.
+    private(set) var trajet = TrajetSouris()
 
     func recevoir(_ evenement: NSEvent, vue: BarreVue) {
         guard rappel != nil else { return }
@@ -102,6 +111,7 @@ final class SuiviLogos {
                 deplacement?(fenetre.convertPoint(toScreen: evenement.locationInWindow).x)
             }
         case .mouseExited:
+            trajet.oublier()
             signaler(nil, pastille: nil)
         default:
             break
@@ -116,6 +126,9 @@ final class SuiviLogos {
 
     /// Souris à `point` (coordonnées de la vue).
     func suivre(point: NSPoint, vue: BarreVue) {
+        if let fenetre = vue.window {
+            trajet.noter(fenetre.convertPoint(toScreen: vue.convert(point, to: nil)))
+        }
         let index = vue.pastilleSurvolable(a: point)
         signaler(index.flatMap { index in vue.fenetre(a: point, pastille: index).map { (index, $0) } }, pastille: index)
     }

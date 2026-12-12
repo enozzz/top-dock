@@ -54,7 +54,8 @@ final class PassageApercusTests: XCTestCase {
     /// Constaté : la souris descend de la pastille tenue dans le passage, juste à côté. Seule la
     /// pastille sous la souris descend : sa voisine reste dans la bande de la barre, et sous elle la souris
     /// n'est sur aucune pastille. Rien n'y est survolé (le bureau affiché reste) ni cliqué (l'appui va à ce qui est
-    /// dessous) ; la loupe se referme, les aperçus et la pastille tenue restent.
+    /// dessous) ; la loupe se referme, les aperçus et la pastille tenue restent (jusqu'à la sortie par le passage,
+    /// si la souris y reste : `SortiePassageTests`).
     func testACoteDeLaPastilleTenueDansLePassage_niSurvoleNiClique() throws {
         let (mt, _) = try monter()
         let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
@@ -115,6 +116,31 @@ final class PassageApercusTests: XCTestCase {
         let origine = mt.barres.origineHaut(barre)
         let haut = CGPoint(x: origine.x + dessous.x, y: origine.y + dessous.y)
         XCTAssertTrue(interception.zones.traverse(haut), "l'appui y passe à ce qui est dessous")
+    }
+
+    /// Constaté : la souris sur le bas de la pastille tenue, sous la bande de la barre, la pastille clignotait. La
+    /// loupe qui s'ouvre sur elle monte en douceur (`LissageLoupe`), et la pastille tenue suivait cette montée :
+    /// elle remontait presque jusqu'à la barre, quittait la souris, la loupe se refermait, elle redescendait sous
+    /// la souris, et ainsi de suite, jusqu'à 25 fois par seconde. Elle reste descendue, et survolée.
+    func testSurvolDuBasDeLaPastilleTenue_elleResteDescendue() throws {
+        let (mt, _) = try monter()
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        vue.loupeLissee = true
+        vue.ressorts.animationsReduites = false
+        let couche = try XCTUnwrap(vue.contenu.layer)
+        let tenue = try XCTUnwrap(vue.pastilleTenue)
+        let calques = try XCTUnwrap(vue.pastilles[vue.ordre[tenue]])
+        XCTAssertFalse(vue.loupeActive)
+        let forme = { couche.convert(calques.cadreForme, from: calques.fond) }
+        let repos = forme()
+        let bas = CGPoint(x: repos.midX, y: repos.maxY - 3)
+        XCTAssertGreaterThan(bas.y, vue.hauteurBarre, "sous la bande de la barre")
+        for mouvement in 1 ... 4 {
+            vue.suivre(point: bas)
+            XCTAssertEqual(vue.survolee, tenue, "mouvement \(mouvement) : toujours survolée")
+            XCTAssertTrue(vue.loupeActive, "mouvement \(mouvement) : la loupe reste ouverte")
+            XCTAssertGreaterThanOrEqual(forme().maxY, repos.maxY, "mouvement \(mouvement) : elle ne remonte pas")
+        }
     }
 
     /// Menu contextuel ouvert : aucune zone, aucun passage (l'appui ferme le menu, comme ailleurs).

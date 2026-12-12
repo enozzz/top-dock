@@ -47,9 +47,11 @@ extension BarreVue {
     @objc private func imageMouvements(_: CADisplayLink) {
         if let point = rythmeMouvements.prendre() {
             suivre(point: point)
-        } else if loupeLissee, loupeActive, !lissageLoupe.arrive, !ressorts.animationsReduites, !geleeParMenu {
-            // Menu ouvert : la loupe reste où elle est, sans finir de rejoindre la souris (une voisine survolée
-            // ferait remonter la pastille du menu).
+        } else if loupeLissee, loupeActive, !lissageLoupe.arrive, !ressorts.animationsReduites, !geleeParMenu,
+                  pointApresMenu == nil
+        {
+            // Menu ouvert, ou refermé souris immobile : la loupe reste où elle est, sans finir de rejoindre la
+            // souris (une voisine survolée ferait remonter la pastille du menu).
             continuerLoupe()
         } else {
             arreterHorlogeMouvements()
@@ -97,6 +99,7 @@ extension BarreVue {
             return
         }
         sortieIgnoree = false
+        pointApresMenu = nil
         oublierAttenteMouvement()
         arreterHorlogeMouvements()
         poignee = nil
@@ -212,10 +215,11 @@ extension BarreVue {
         point.y > hauteurBarre - Self.margeBasSurvol && point.y <= hauteurBarre
     }
 
-    /// Souris à `point` (coordonnées de la vue).
+    /// Souris à `point` (coordonnées de la vue). Menu ouvert, ou refermé sans que la souris ait bougé depuis
+    /// (`retenueApresMenu`) : rien ne bouge.
     func suivre(point: NSPoint) {
         rythmeMouvements.oublier()
-        guard !geleeParMenu else { return }
+        guard !geleeParMenu, !retenueApresMenu(point) else { return }
         arriveeDansMargeBas = arriveeDansMargeBas && dansMargeBas(point)
         noterMouvementDepuisApparition(point)
         suivrePoignee(point)

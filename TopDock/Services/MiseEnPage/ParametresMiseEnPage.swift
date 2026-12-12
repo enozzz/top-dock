@@ -25,6 +25,11 @@ struct ParametresMiseEnPage: Equatable, Sendable {
     /// « Apps sans fenêtre : peuvent passer en « +n » » : coupé, une place posée ne serre pas l'étagère sous ses
     /// apps (`bornesPartie`).
     var etagerePlusN = true
+    /// Pendant le tirage du trait entre l'étagère et la partie à sa gauche, la largeur de l'étagère sous la souris :
+    /// elle la prend telle quelle, même plus large que ses apps (`largeurEtagereVoulue`), et ne cède à sa voisine que
+    /// ce que sa place posée a de plus (`ajusterEtagere`, une voisine au-delà de son maximum) : le trait suit la
+    /// souris.
+    var etagereTiree: CGFloat?
 
     static let standard = ParametresMiseEnPage(
         largeurMinPastille: 26,

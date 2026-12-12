@@ -84,15 +84,19 @@ final class TraitsPartiesTests: XCTestCase {
         XCTAssertNil(parties.ecrans)
         XCTAssertEqual(recues?.zones.parties, PlacesParties(), "les autres écrans n'en voient rien")
 
+        // Plus large que ses apps, l'étagère s'y resserre : les bureaux reprennent ce qu'elle laisse, le trait revient.
         let apres = try XCTUnwrap(mt.barres.barres["A"]?.partiesRepos)
-        XCTAssertEqual(apres[0].largeur, avant[0].largeur - 30)
-        XCTAssertEqual(apres[1].largeur, avant[1].largeur + 30)
-        XCTAssertEqual(mt.barres.barres["A"]?.cadreRepos.width, cadre.width, "la barre garde sa largeur")
+        XCTAssertEqual(apres.map(\.largeur), avant.map(\.largeur))
+        XCTAssertEqual(mt.barres.barres["A"]?.cadreRepos, cadre, "la barre garde sa largeur et sa place")
         let ligne = try XCTUnwrap(mt.barres.lignesParties().first { $0.hasPrefix("Parties A : ") })
         XCTAssertTrue(ligne.contains("bureaux x "), ligne)
         XCTAssertTrue(ligne.contains("(posée)"), ligne)
-        XCTAssertFalse(ligne.hasSuffix("traits aucun"), ligne)
-        XCTAssertEqual(mt.barres.partiesEnCours(ecran: "A")[.etagere]?.place, avant[1].largeur + 30)
+        XCTAssertFalse(ligne.contains("traits aucun"), ligne)
+        XCTAssertTrue(ligne.hasSuffix(" ; étagère ajustée, 30 pt à bureaux"), ligne)
+        // Les Préférences comptent en places posées.
+        let enCours = mt.barres.partiesEnCours(ecran: "A")
+        XCTAssertEqual(enCours[.etagere]?.place, avant[1].largeur + 30)
+        XCTAssertEqual(enCours[.bureaux]?.place, avant[0].largeur - 30)
     }
 
     func testUnSeulEcran_retenuesPourTous() throws {
@@ -154,11 +158,11 @@ final class TraitsPartiesTests: XCTestCase {
         var recues: Reglages?
         retenir(mt) { recues = $0 }
         let x = try trait(mt)
-        tirer(mt, de: x, a: x - 30)
+        tirer(mt, de: x, a: x + 10)
         XCTAssertNotNil(recues?.surchargesEcrans["A"]?.parties?.bureaux)
         mt.barres.finirGlissement("A")
         let pose = try trait(mt)
-        XCTAssertEqual(pose, x - 30, accuracy: 0.5)
+        XCTAssertEqual(pose, x + 10, accuracy: 0.5, "plus étroite que ses apps, l'étagère y reste")
         tirer(mt, de: pose, a: pose)
         XCTAssertNotNil(recues?.surchargesEcrans["A"]?.parties?.bureaux, "un clic seul ne change rien")
         tirer(mt, de: pose, a: pose)
@@ -179,14 +183,15 @@ final class TraitsPartiesTests: XCTestCase {
         // Comme un survol qui a étendu la barre vers la gauche : l'appui part de la barre au repos.
         mt.barres.barres["A"]?.disposition?.x = depart - 40
         let y: CGFloat = 10
+        // Vers la droite : l'étagère, plus étroite que ses apps, le reste une fois lâchée.
         mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: x, y: y)))
-        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: x - 30, y: y), phase: .glisse))
+        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: x + 15, y: y), phase: .glisse))
         mt.barres.rafraichir(force: true)
         let pendant = try XCTUnwrap(mt.barres.barres["A"])
-        XCTAssertEqual(pendant.partiesRepos.first?.largeur, avant[0].largeur - 30, "le tirage est appliqué")
+        XCTAssertEqual(pendant.partiesRepos.first?.largeur, avant[0].largeur + 15, "le tirage est appliqué")
         XCTAssertEqual(pendant.disposition?.x, depart, "la barre ne bouge pas")
-        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: x - 30, y: y), phase: .relache))
-        XCTAssertEqual(mt.barres.barres["A"]?.disposition?.x, depart + 30, "relâchée, elle reprend sa position")
+        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: x + 15, y: y), phase: .relache))
+        XCTAssertEqual(mt.barres.barres["A"]?.disposition?.x, depart - 15, "relâchée, elle reprend sa position")
     }
 
     /// Place libre de `largeur` points au milieu de l'écran.

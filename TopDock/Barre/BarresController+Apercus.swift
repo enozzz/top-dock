@@ -17,6 +17,7 @@ extension BarresController {
             ecrans: dependances.ecrans,
             ressorts: ressorts,
             bureauAffiche: { [weak self] ecran, bureau in self?.bureauAfficheOuVu(ecran, bureau) ?? false },
+            mouvementsSouris: dependances.sourisApercus ?? SourisSysteme(),
             attendre: dependances.attendre
         )
     }
@@ -75,7 +76,7 @@ extension BarresController {
     }
 
     /// Bureau affiché sur cet écran, ou demandé par le survol en cours (le changement est presque
-    /// instantané) : lu au moment de chaque capture.
+    /// instantané) : demandé à chaque capture, d'après les bureaux gardés pour le survol (`espacesDuSurvol`).
     func bureauAfficheOuVu(_ ecran: String, _ bureau: UInt64) -> Bool {
         if survol?.ecran == ecran, survol?.vu == bureau {
             return true
@@ -83,7 +84,7 @@ extension BarresController {
         if visiteAutreEcran?.ecran == ecran, visiteAutreEcran?.vu == bureau {
             return true
         }
-        return dependances.espaces.lire().pour(ecran)?.actif == bureau
+        return espacesDuSurvol().pour(ecran)?.actif == bureau
     }
 
     /// Le bureau de la pastille `index` est le bureau courant de cet écran (celui de départ pendant un
@@ -100,6 +101,10 @@ extension BarresController {
     /// Pastille et logo sous la souris dans la barre `identifiant` (`nil` : sur aucun logo, ou sur aucune
     /// pastille). Bureau en miniature (réglage) : la pastille suffit, le logo passe sa fenêtre devant.
     func survolerLogo(identifiant: String, index: Int?, fenetre id: CGWindowID?) {
+        // Hors des pastilles : le prochain survol relit les bureaux.
+        if index == nil {
+            espacesSurvol.oublier()
+        }
         guard let apercus, !tirageEnCours else { return }
         // Mission Control montre déjà chaque bureau et ses fenêtres ; la pastille tenue sous les aperçus changerait le
         // cadre de la barre (`BarresController+MissionControl`).
@@ -180,10 +185,12 @@ extension BarresController {
             contenu: ici,
             ecran: identifiant,
             profil: profil,
-            app: survole.appVisee
+            app: survole.appVisee,
+            espaces: espacesDuSurvol
         )
         survole.ailleurs = ailleurs
-        survole.ailleursAvant = ailleursAvant(ailleurs, bureau: ici.bureau, ecran: ici.ecranAutre ?? identifiant)
+        let ecran = ici.ecranAutre ?? identifiant
+        survole.ailleursAvant = ailleursAvant(ailleurs, bureau: ici.bureau, ecran: ecran, espaces: espacesDuSurvol)
         // Plusieurs fenêtres : les groupes parmi elles, de ce bureau comme d'ailleurs, suivent le réglage.
         inclure(ailleurs, dans: &survole, barre: barre, profil: profil)
     }
@@ -388,6 +395,7 @@ extension BarresController {
         }
         demanderZones()
         surveillerSouris()
+        suivreSourisPassage()
     }
 
     /// Fenêtre de barre recréée : si les aperçus sont ouverts sous elle, elle masque la bulle et tient leur

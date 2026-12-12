@@ -85,6 +85,11 @@ final class ModulesTests: XCTestCase {
         reglages.delaiFocusEcrans = 0.2
         reglages.opaciteAutresEcrans = 0.4
         reglages.masquageAutomatique = true
+        reglages.etagereAuSurvol = true
+        reglages.opaciteEtagere = 0.8
+        reglages.eteintesEnCouleur = true
+        reglages.iconesMissionControl = true
+        reglages.tailleIconesMissionControl = 96
     }
 
     func testArbre_enfantsSousLeurParentDansLaBarreLaterale() {
@@ -105,7 +110,7 @@ final class ModulesTests: XCTestCase {
             Module.ordreAffichage,
             [
                 .general, .bureaux, .icones, .etagere, .organiser, .apercus, .sansClic, .actions, .apparence,
-                .position, .place, .ecrans, .focusEcrans, .performance,
+                .position, .place, .ecrans, .focusEcrans, .missionControl, .performance,
             ]
         )
     }
@@ -194,7 +199,7 @@ final class ModulesTests: XCTestCase {
     /// chaque réglage appartient à un module.
     func testChaqueReglageAppartientAUnModule() {
         var reglages = toutChange()
-        XCTAssertEqual(Module.modificationsTotales(dans: reglages), 66)
+        XCTAssertEqual(Module.modificationsTotales(dans: reglages), 71)
         for module in Module.allCases {
             reglages = module.reinitialiser(reglages)
         }

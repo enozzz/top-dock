@@ -54,6 +54,20 @@ static inline bool SLSProprieteConnexionDisponible(void) {
     return &SLSMainConnectionID != NULL && &SLSSetConnectionProperty != NULL;
 }
 
+/// Rappel d'une notification du serveur de fenêtres adressée à une connexion : type, données, taille, contexte.
+typedef void (*SLSRappelNotification)(uint32_t type, void *data, size_t length, void *context);
+
+/// Notifications du serveur de fenêtres pour une connexion (`TransitionsSkyLight`).
+extern CGError SLSRegisterConnectionNotifyProc(
+    SLSConnectionID cid, SLSRappelNotification handler, uint32_t type, void *context) __attribute__((weak_import));
+extern CGError SLSRemoveConnectionNotifyProc(
+    SLSConnectionID cid, SLSRappelNotification handler, uint32_t type, void *context) __attribute__((weak_import));
+
+static inline bool SLSNotificationsConnexionDisponibles(void) {
+    return &SLSMainConnectionID != NULL && &SLSRegisterConnectionNotifyProc != NULL
+        && &SLSRemoveConnectionNotifyProc != NULL;
+}
+
 /// Met une app au premier plan en ne levant que sa fenêtre la plus en avant (Process Manager de Carbon,
 /// public mais retiré de Swift). `kAXFrontmostAttribute` ramène aussi ses autres fenêtres, jusque sur
 /// l'autre écran, et peut rendre le focus à la dernière fenêtre utilisée. Vrai si macOS l'a fait.

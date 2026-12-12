@@ -40,7 +40,8 @@ extension BarresController {
     /// Écart entre le bas de la pastille et le haut du menu.
     static let ecartMenu: CGFloat = 4
 
-    /// Le menu, sous la barre, toutes les barres gelées tant qu'il est ouvert.
+    /// Le menu, sous la barre, toutes les barres gelées tant qu'il est ouvert. L'icône cliquée s'assombrit, comme
+    /// dans le Dock (pas pour une miniature des aperçus : ce n'est pas l'icône qu'on a cliquée).
     private func presenter(
         _ menu: NSMenu,
         vue: BarreVue,
@@ -49,10 +50,34 @@ extension BarresController {
         evenement: NSEvent
     ) {
         gelerBarres(true)
-        vue.ancreMenu = Self.ancreMenu(vue: vue, contenu: contenu, fenetre: id, evenement: evenement)
+        let ancre = Self.ancreMenu(vue: vue, contenu: contenu, fenetre: id, evenement: evenement)
+        vue.ancreMenu = ancre
+        if ancre != nil, let id {
+            vue.assombrir(id, bureau: contenu.bureau)
+        }
+        let retards = RetardsPendantMenu()
+        retards.demarrer()
         ouvrirMenuContextuel(menu, evenement, vue)
+        noter(.menu, "menu fermé : " + retards.arreter())
+        vue.assombrir(nil)
         vue.ancreMenu = nil
         gelerBarres(false)
+    }
+
+    /// Menu refermé la souris sur une pastille : sa barre reste telle qu'elle était pendant le menu jusqu'à ce que
+    /// la souris bouge (`BarreVue.retenueApresMenu`). Un clic droit sur une autre icône referme le menu et en ouvre
+    /// un autre aussitôt : rien ne bouge entre les deux, comme rien ne bougeait pendant le premier.
+    private func retenirApresMenu() {
+        let souris = dependances.ecrans.souris
+        for barre in barres.values {
+            let vue = barre.panel.vue
+            let point = vue.convert(barre.panel.convertPoint(fromScreen: souris), from: nil)
+            let dessus = barre.visible && Self.contient(barre.panel.frame, souris) && vue.pastille(a: point) != nil
+            vue.pointApresMenu = dessus ? souris : nil
+            if dessus {
+                noter(.menu, "menu fermé : \(barre.ecran.identifiant) retenue jusqu'à un mouvement de la souris")
+            }
+        }
     }
 
     /// Coin haut gauche du menu, comme le Dock retourné : juste sous la pastille telle qu'elle s'affiche (descendue
@@ -87,6 +112,36 @@ extension BarresController {
         }
     }
 
+    /// Pastille dont le menu prend les actions : celle du clic, ou pour un bureau d'un autre écran, la même sur la
+    /// barre de son écran (`surSonEcran`).
+    struct PastilleDuMenu {
+        let ecran: String
+        let index: Int
+        let contenu: ContenuPastille
+    }
+
+    /// Le menu de la pastille (ou de son logo `id`) et ses actions. Élément sélectionné : les actions groupées,
+    /// puis ses éléments habituels ; sinon son menu habituel avec « Sélectionner » (la sélection est vidée).
+    private func construireMenu(_ pastille: PastilleDuMenu, fenetre id: CGWindowID?, cible: Fenetre?) -> NSMenu {
+        let (ecran, index, contenu) = (pastille.ecran, pastille.index, pastille.contenu)
+        brancherMenus(identifiant: ecran, contenu: contenu)
+        let choisi = id.map { selection.contenu.contient(fenetre: $0) } ?? selection.contenu
+            .contient(bureau: contenu.bureau)
+        dernierMenu = "Menu : pastille \(contenu.numero), fenêtre \(id.map(String.init) ?? "aucune"), "
+            + "sélectionnée \(choisi ? "oui" : "non")"
+        let placee = id.flatMap { id in contenu.placees[id].map { ($0, id) } }
+        if let (icone, id) = placee, let fenetre = contenu.fenetres.first(where: { $0.id == id }) {
+            return menuPlacee(icone, fenetre: fenetre, identifiant: ecran, index: index)
+        }
+        if contenu.ecranAutre != nil {
+            return menuAutreEcran(contenu, fenetre: id)
+        }
+        if contenu.etagere {
+            return menuEtagere(contenu, fenetre: id, identifiant: ecran)
+        }
+        return menuAvecSelection(identifiant: ecran, index: index, contenu: contenu, fenetre: id, cible: cible)
+    }
+
     /// Clic droit : le menu s'ouvre sans quitter le bureau prévisualisé (ni le filet, ni les
     /// rafraîchissements, ni la sortie de la souris vers le menu ne ramènent au bureau de départ) ;
     /// fermé sans choix, on revient au bureau de départ si la souris a quitté la barre. `cible` : la fenêtre que
@@ -106,24 +161,12 @@ extension BarresController {
         guard let barre = barres[identifiant], index < barre.contenus.count else { return }
         noter(.menu, "menu de la pastille \(index) de \(identifiant)" + (id.map { ", fenêtre \($0)" } ?? ""))
         let contenu = barre.contenus[index]
-        brancherMenus(identifiant: identifiant, contenu: contenu)
-        // Élément sélectionné : les actions groupées, puis ses éléments habituels ; sinon son menu
-        // habituel avec « Sélectionner » (la sélection est vidée).
         let avaitSelection = selectionActive
-        let choisi = id.map { selection.contenu.contient(fenetre: $0) } ?? selection.contenu
-            .contient(bureau: contenu.bureau)
-        dernierMenu = "Menu : pastille \(contenu.numero), fenêtre \(id.map(String.init) ?? "aucune"), "
-            + "sélectionnée \(choisi ? "oui" : "non")"
-        let placee = id.flatMap { id in contenu.placees[id].map { ($0, id) } }
-        let menu = if let (icone, id) = placee, let fenetre = contenu.fenetres.first(where: { $0.id == id }) {
-            menuPlacee(icone, fenetre: fenetre, identifiant: identifiant, index: index)
-        } else if contenu.ecranAutre != nil {
-            menuAutreEcran(contenu, fenetre: id)
-        } else if contenu.etagere {
-            menuEtagere(contenu, fenetre: id, identifiant: identifiant)
-        } else {
-            menuAvecSelection(identifiant: identifiant, index: index, contenu: contenu, fenetre: id, cible: cible)
-        }
+        let menu = construireMenu(
+            surSonEcran(contenu, fenetre: id) ?? PastilleDuMenu(ecran: identifiant, index: index, contenu: contenu),
+            fenetre: id,
+            cible: cible
+        )
         let selectionVidee = avaitSelection && !selectionActive
         ajouterElementMasquage(menu, ecran: identifiant)
         suspendreSurveillancePourMenu()
@@ -144,6 +187,7 @@ extension BarresController {
         publierZones()
         reprendreSurveillanceApresMenu()
         barre.panel.vue.oublierSurvol()
+        retenirApresMenu()
         // Le menu tient les événements de la souris tant qu'il est ouvert : la vue ne voit pas la souris partir
         // vers un clic ailleurs ou vers un élément du menu, et sa loupe restait ouverte, logos agrandis, jusqu'au
         // survol suivant. Refermée ici si la souris a quitté la barre, avant la sortie, comme après une sortie vue.

@@ -26,12 +26,14 @@ final class MontageApercus {
 
     /// Bureau 2 de A : deux fenêtres de « app » (10, 11) et une d'« autre » (12) ; bureau 3 : une de
     /// « app » (30) ; bureau 8 de B : une de « app » (80).
-    /// `attente` : délais pilotés à la main (filet de la souris et aperçus) ; sinon, en temps réel.
+    /// `attente` : délais pilotés à la main (filet de la souris et aperçus) ; sinon, en temps réel. `sourisPassage` :
+    /// mouvements de la souris entre la barre et les aperçus (sans lui, seul le filet la voit).
     init(
         interception: InterceptionFactice? = nil,
         attente: AttenteFactice? = nil,
         groupes: ServiceGroupes? = nil,
-        depot: DependancesDepot? = nil
+        depot: DependancesDepot? = nil,
+        sourisPassage: SourisMouvements? = nil
     ) {
         self.interception = interception
         ecrans = EcransFactices(ecrans: [ecranA, ecranB])
@@ -70,6 +72,7 @@ final class MontageApercus {
         dependances.depot = depot
         // Jamais la vraie souris.
         dependances.sourisLoupe = nil
+        dependances.sourisPassage = sourisPassage
         barres = BarresController(dependances: dependances)
         autoriseLu = { [weak self] in self?.autorise ?? false }
         brancherApercus(attente: attente)

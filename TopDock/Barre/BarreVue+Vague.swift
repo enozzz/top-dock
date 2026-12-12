@@ -72,6 +72,11 @@ extension BarreVue {
         appliquerLoupe(point, sous: survolee ?? pastille(a: point), reprise: true, apresAnimation: apresAnimation)
     }
 
+    /// Descente de la pastille tenue telle qu'elle est posée (0 sans pastille tenue).
+    private var descenteAfficheeTenue: CGFloat {
+        pastilleTenue.flatMap { ordre[safe: $0] }.flatMap { pastilles[$0]?.etendue?.descente } ?? 0
+    }
+
     /// La loupe pour la souris à `point` (coordonnées de la vue), sur la pastille `sous` : celle sous la vraie
     /// souris (pas celle que la loupe adoucie suit), dès la frontière franchie la précédente remonte et la
     /// nouvelle descend. `reprise` (souris immobile) : bords du dernier mouvement gardés s'ils tiennent dans la
@@ -83,6 +88,11 @@ extension BarreVue {
             lissageLoupe.avancer(vers: point.x, a: CACurrentMediaTime())
         }
         vague.loupe = loupeAffichee
+        // La pastille tenue (aperçus ouverts sous elle) ne remonte pas avec la montée de la loupe qui s'ouvre sur
+        // elle : ce qui est déjà descendu le reste. Elle remontait presque jusqu'à la barre, quittait la souris posée
+        // sur son bas, la loupe se refermait, elle redescendait sous la souris, et la pastille clignotait. Tenue
+        // pendant la montée (aperçus ouverts aussitôt), elle finit de descendre avec la loupe, sans à-coup.
+        let descenteTenue = max(vague.descenteMax, descenteAfficheeTenue)
         let decalage = rangee.frame.minX
         let pointeur = pointAffiche(point).x - decalage
         let calques = ordre.map { pastilles[$0] }
@@ -115,7 +125,7 @@ extension BarreVue {
             etiree: sous == nil && surLePlus(point),
             limite: (bords.lowerBound - decalage) ... (bords.upperBound - decalage),
             tenue: pastilleTenue,
-            descenteTenue: vague.descenteMax
+            descenteTenue: descenteTenue
         )
         for (calques, etendue) in zip(calques, etendues) {
             calques?.etendre(etendue, anime: false)
@@ -224,7 +234,10 @@ extension BarreVue {
     /// Formes des pastilles étendues ou qui glissent (repère de la vue), pour le verre sous elles :
     /// affichées, et à l'arrivée pour celles qui restent étendues ; et si l'une bouge encore.
     func formesAffichees() -> FormesVague {
-        let glisse = { (calque: CALayer) in calque.animationKeys()?.contains { $0.hasPrefix("glissement.") } == true }
+        // Glissements de la rangée et des pastilles, et ceux du rangement des bureaux (sur le fond).
+        let glisse = { (calque: CALayer) in
+            calque.animationKeys()?.contains { $0.hasPrefix("glissement.") || $0.hasPrefix("rangement.") } == true
+        }
         let affichee = { (calque: CALayer) in (calque.presentation() ?? calque).frame }
         let rangeeLue = affichee(rangee).origin
         var formes = FormesVague(bougent: glisse(rangee))

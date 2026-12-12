@@ -110,6 +110,24 @@ final class BasculeBureauTests: XCTestCase {
         XCTAssertEqual(commutateur.envois, [0, 1], "pas d'attente : rien n'était parti")
     }
 
+    /// Un changement envoyé est annoncé aussitôt avec les bureaux de son écran ; rien quand rien ne part.
+    func testEnvoi_annonceAvecLesBureauxDeLEcran() {
+        let commutateur = CommutateurFactice()
+        let espaces = EspacesFactices(ecrans: [
+            Fabrique.bureaux("A", [1, 2], actif: 1),
+            Fabrique.bureaux("B", [7, 8], actif: 7),
+        ])
+        let service = bascule(commutateur, espaces)
+        var annonces: [(UInt64, Set<UInt64>)] = []
+        service.envoye = { annonces.append(($0, $1)) }
+        service.aller(vers: 2, ecran: "A")
+        XCTAssertEqual(annonces.map(\.0), [2])
+        XCTAssertEqual(annonces.first?.1, [1, 2])
+        commutateur.resultat = .dejaLa
+        service.aller(vers: 8, ecran: "B")
+        XCTAssertEqual(annonces.count, 1, "déjà là : rien d'annoncé")
+    }
+
     func testHorsBornes_pasDeRepliCtrlFleche() {
         let commutateur = CommutateurFactice()
         commutateur.resultat = .horsBornes
@@ -122,10 +140,14 @@ final class BasculeBureauTests: XCTestCase {
         let attente = AttenteFactice()
         let commutateur = CommutateurFactice()
         let espaces = EspacesFactices(ecrans: [Fabrique.bureaux("A", [1, 2], actif: 1)])
-        bascule(commutateur, espaces, attente: attente).aller(vers: 2, ecran: "A")
+        let service = bascule(commutateur, espaces, attente: attente)
+        var annonces: [UInt64] = []
+        service.envoye = { cible, _ in annonces.append(cible) }
+        service.aller(vers: 2, ecran: "A")
 
         await attente.avancer(.milliseconds(300))
         XCTAssertEqual(commutateur.envois, [1, 1, 1])
+        XCTAssertEqual(annonces, [2, 2, 2, 2], "envoi, deux renvois et repli, chacun annoncé")
         XCTAssertEqual(commutateur.oublis, 2)
         XCTAssertEqual(commutateur.fleches.map(\.0), [0])
         XCTAssertEqual(commutateur.fleches.map(\.1), [1])
@@ -220,7 +242,11 @@ final class BasculeBureauTests: XCTestCase {
         let commutateur = CommutateurFactice()
         commutateur.resultat = .echec
         let espaces = EspacesFactices(ecrans: [Fabrique.bureaux("A", [1, 2], actif: 1)])
-        bascule(commutateur, espaces).aller(vers: 2, ecran: "A")
+        let service = bascule(commutateur, espaces)
+        var annonces: [UInt64] = []
+        service.envoye = { cible, _ in annonces.append(cible) }
+        service.aller(vers: 2, ecran: "A")
         XCTAssertEqual(commutateur.fleches.count, 1)
+        XCTAssertEqual(annonces, [2], "repli annoncé")
     }
 }

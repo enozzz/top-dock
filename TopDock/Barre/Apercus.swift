@@ -17,8 +17,8 @@ struct DependancesApercus {
     }
 
     /// Mouvements de la souris sur tout l'écran, et souris posée à un point (coordonnées du haut).
-    var mouvementsSouris: SourisMouvements = SourisAppKit()
-    var remettreSouris: @MainActor (CGPoint) -> Void = SourisAppKit.remettre
+    var mouvementsSouris: SourisMouvements = SourisSysteme()
+    var remettreSouris: @MainActor (CGPoint) -> Void = SourisSysteme.remettre
     /// Attente d'un délai (remplacée dans les tests) ; lève une erreur si la tâche est annulée.
     var attendre: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     var maintenant: @MainActor () -> Date = Date.init
@@ -104,6 +104,12 @@ struct LogoSurvole: Equatable {
             return false
         }
         return Set(bureaux) == Set(autre.groupesInclus.map(\.caseBureau))
+    }
+
+    /// Pastille d'un autre bureau, ou d'un autre écran, que celle de `autre`.
+    func autrePastille(que autre: LogoSurvole) -> Bool {
+        ecran.identifiant != autre.ecran.identifiant || contenu.bureau != autre.contenu.bureau
+            || contenu.ecranAutre != autre.contenu.ecranAutre
     }
 
     /// Mêmes miniatures : même écran, même bureau, même app ; ou même groupe sur le même écran.
@@ -373,7 +379,9 @@ final class Apercus {
     // MARK: - Survol des logos
 
     /// Souris sur un logo d'une barre, ou sur aucun (`nil`). `loupe` : la loupe est active (délai court).
-    func survoler(_ logo: LogoSurvole?, loupe: Bool) {
+    /// `trajet` : où va la souris, pour un bureau en miniature ; arrivée sur une autre pastille sans aller vers le
+    /// panneau (le long de la barre, en remontant), les aperçus la suivent aussitôt, sans la visée, comme la loupe.
+    func survoler(_ logo: LogoSurvole?, loupe: Bool, trajet: TrajetSouris? = nil) {
         self.logo = logo
         guard let logo else {
             [ouverture, changementApp].forEach { $0?.cancel() }
@@ -396,9 +404,14 @@ final class Apercus {
         }
         ouverture?.cancel()
         ouverture = nil
-        if ouverts != nil {
-            // Autre app, panneau ouvert : passage après la visée, annulé si la souris entre sur le panneau.
+        if let ouverts {
             changementApp?.cancel()
+            changementApp = nil
+            if let trajet, ouverts.autrePastille(que: logo), trajet.suivreAussitot(panel.corps) {
+                ouvrir(logo)
+                return
+            }
+            // Autre app, panneau ouvert : passage après la visée, annulé si la souris entre sur le panneau.
             changementApp = apres(delais.visee) { [weak self] in
                 guard let self, self.logo == logo else { return }
                 changementApp = nil

@@ -230,9 +230,9 @@ final class BarresEnvoiTests: BancGroupes {
         let menu = try menu(mt, en: logo(mt, "A", f10, bureau: 1))
         let titres = menu.items.map(\.title)
         XCTAssertEqual(
-            titres.prefix(5),
-            ["Fermer la fenêtre", "Quitter App 4", "Masquer App 4", "", "Déplacer vers"],
-            "« Déplacer vers ▸ » ouvre les options, sous fermer et masquer"
+            titres.prefix(6),
+            ["Fermer la fenêtre", "", "Masquer", "Quitter", "", "Déplacer vers"],
+            "« Déplacer vers ▸ » ouvre les options, sous fermer, masquer et quitter"
         )
         let bureaux = try sousMenu(menu, "Déplacer vers")
         XCTAssertEqual(

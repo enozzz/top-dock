@@ -3,23 +3,26 @@ import AppKit
 // MARK: - Étagère des apps sans fenêtre
 
 /// Rendu de l'étagère (`ContenuPastille.etagere`) : sans fond de pastille, un séparateur fin à gauche ;
-/// une app ouverte sans fenêtre est atténuée, avec un point dessous ; une app éteinte est en gris, sans
-/// point. Reposé après chaque coloration.
+/// une app ouverte sans fenêtre est atténuée (`opacite`, réglage), avec un point dessous ; une app éteinte est
+/// en gris (ou en couleur, réglage), sans point, un peu plus atténuée. Reposé après chaque coloration.
 extension BarreVue {
     static let nomSeparateurEtagere = CalquesPastille.nomSeparateur
     static let nomPointEtagere = "pointEtagere"
-    private static let cleEteinte = "eteinte"
+    private static let cleGris = "gris"
+    /// Opacité d'une app éteinte rapportée à celle d'une app ouverte : 0,55 pour 0,6 par défaut.
+    static let attenuationEteinte: Float = 11 / 12
 
-    func marquerEtagere(_ contenus: [ContenuPastille], contraste: Bool) {
+    func marquerEtagere(_ contenus: [ContenuPastille], contraste: Bool, opacite: CGFloat, enCouleur: Bool) {
         let sombre = fond.sombre
         let couleur = CGColor(gray: sombre ? 1 : 0, alpha: sombre ? 0.9 : 0.75)
+        let style = StyleEtagere(couleur: couleur, contraste: contraste, opacite: Float(opacite), enCouleur: enCouleur)
         changerCalques(anime: false) {
             for (rang, contenu) in contenus.enumerated() {
                 guard let calques = calques(du: contenu.bureau) else { continue }
                 // Icônes placées sans fenêtre : le même état visuel que l'étagère.
                 for (id, icone) in contenu.placees {
                     let eteinte = !contenu.placeesOuvertes.contains(id)
-                    marquer(id, dans: calques, bundle: icone.bundle, eteinte: eteinte, style: (couleur, contraste))
+                    marquer(id, dans: calques, bundle: icone.bundle, eteinte: eteinte, style: style)
                 }
                 // Bureaux des autres écrans : un séparateur fin entre eux et ceux de l'écran.
                 if contenu.ecranAutre != nil || !contenu.etagere {
@@ -38,13 +41,7 @@ extension BarreVue {
                 poserSeparateur(calques, couleur: couleur.copy(alpha: contraste ? 0.8 : 0.35) ?? couleur)
                 for fenetre in contenu.fenetres {
                     let eteinte = fenetre.pid == 0
-                    marquer(
-                        fenetre.id,
-                        dans: calques,
-                        bundle: fenetre.bundle,
-                        eteinte: eteinte,
-                        style: (couleur, contraste)
-                    )
+                    marquer(fenetre.id, dans: calques, bundle: fenetre.bundle, eteinte: eteinte, style: style)
                 }
             }
         }
@@ -78,16 +75,17 @@ extension BarreVue {
         dans calques: CalquesPastille,
         bundle: String,
         eteinte: Bool,
-        style: (couleur: CGColor, contraste: Bool)
+        style: StyleEtagere
     ) {
         guard let logo = calques.logos[id] else { return }
-        let (couleur, contraste) = style
-        if logo.value(forKey: Self.cleEteinte) as? Bool != eteinte {
-            logo.setValue(eteinte, forKey: Self.cleEteinte)
-            let icone = icone?(bundle)
-            calques.poserImage(eteinte ? IconeEteinte.compose(icone) : icone, pour: id)
+        let (couleur, contraste) = (style.couleur, style.contraste)
+        let gris = eteinte && !style.enCouleur
+        if logo.value(forKey: Self.cleGris) as? Bool != gris {
+            logo.setValue(gris, forKey: Self.cleGris)
+            // Par les caches de la vue : un calque neuf (étagère revenue au survol) ne relit pas le disque.
+            calques.poserImage(gris ? iconeEteinte(bundle) : iconeEnCache(bundle), pour: id)
         }
-        logo.opacity = eteinte ? 0.55 : 0.6
+        logo.opacity = eteinte ? style.opacite * Self.attenuationEteinte : style.opacite
         let point = logo.sublayers?.first { $0.name == Self.nomPointEtagere }
         guard !eteinte else {
             point?.removeFromSuperlayer()
@@ -101,6 +99,15 @@ extension BarreVue {
         }()
         StyleRepereFocus(forme: .point, contraste: contraste).appliquer(repere, couleur: couleur, logo: logo)
     }
+}
+
+/// Couleur du point et du séparateur, contraste augmenté, opacité des icônes de l'étagère et apps éteintes en
+/// couleur plutôt qu'en gris.
+struct StyleEtagere {
+    let couleur: CGColor
+    let contraste: Bool
+    let opacite: Float
+    let enCouleur: Bool
 }
 
 /// Icône d'une app éteinte : en gris (désaturée), de la même forme.

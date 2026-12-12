@@ -113,6 +113,12 @@ struct Reglages: Codable, Equatable, Sendable {
     var repereFocus: RepereFocus = .aucun
     /// Étagère des apps sans fenêtre (`AppsOuvertes`, `DonneesApps.gardees`).
     var appsSansFenetre: AppsSansFenetre = .non
+    /// L'étagère cachée au repos, montrée pendant un survol, sauf avec VoiceOver (`etagereMontree`).
+    var etagereAuSurvol = false
+    /// Opacité des icônes de l'étagère et des icônes placées sans fenêtre ; une app éteinte un peu moins.
+    var opaciteEtagere: CGFloat = 0.6
+    /// Apps éteintes de l'étagère et icônes placées d'une app éteinte en couleur, plutôt qu'en gris.
+    var eteintesEnCouleur = false
     /// Multi-écran : bureaux (unifié : chaque barre montre aussi les pastilles des autres écrans), icônes
     /// seules (unifié : les fenêtres de tous les écrans), étagère (unifié : sur l'écran principal seul).
     var porteeBureaux: PorteeEcrans = .parEcran
@@ -138,6 +144,9 @@ struct Reglages: Codable, Equatable, Sendable {
     /// la fenêtre la plus en avant de cet écran, après `delaiFocusEcrans` secondes.
     var focusEntreEcrans = false
     var delaiFocusEcrans: CGFloat = 0
+    /// Module « Mission Control » (`IconesMissionControl`, `Reglages+DecodageModules`).
+    var iconesMissionControl = false
+    var tailleIconesMissionControl: CGFloat = 128
     /// Marge avec les menus et les icônes, puis marge de dernier recours (points).
     var margeNormale: CGFloat = 60
     var margeReduite: CGFloat = 30
@@ -298,7 +307,7 @@ struct Reglages: Codable, Equatable, Sendable {
 
     // MARK: Décodage tolérant
 
-    private enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey {
         case survol, extensionAuSurvol, loupe, agrandissementLoupe, largeurMaxPastille, bureauxMontres, boutonAjout
         case cacherBureauxVides, largeurMinPastille
         case margeNormale, margeReduite, tailleLogo, contenu, importance, iconesDe, ordreLogos
@@ -308,12 +317,12 @@ struct Reglages: Codable, Equatable, Sendable {
         case modeSansClic, dureeSansClic, sansClicMouvement, sansClicBureau, sansClicBureauSeul
         case glisserFenetres, glisserDeposer, regrouperParApp, repereFocus, appsSansFenetre
         case margeIcones, opaciteAutresEcrans, regrouperDansLesGroupes, focusEntreEcrans, delaiFocusEcrans
+        case iconesMissionControl, tailleIconesMissionControl
         case fenetresReduites, rouvrirReduite, gardeesCourant, gardeesAutres, gardeesSansBureau, gardeesSansDoublon
         case fenetresSecondaires
         case badgesApps, badgesSur, gardeesRestent, pastillesConfort, etagerePlusN, etagereSeCache
         case ecransMasques, suivreBarreMenus, masquageAutomatique, surchargesEcrans, porteeBureaux, porteeIconesSeules
-        case porteeEtagere
-        case autresEcransAuSurvol
+        case porteeEtagere, etagereAuSurvol, opaciteEtagere, eteintesEnCouleur, autresEcransAuSurvol
         case actionClicLogo, actionOptionClicLogo
         // Clés du clic du milieu renommées quand il a reçu ses actions par défaut (fermer) : sous l'ancienne
         // clé, « Rien » était le défaut, que rien ne distingue d'un choix (`clicMilieuAncien`).
@@ -421,18 +430,6 @@ extension Reglages {
         case non, ouvertes, ouvertesEtGardees
     }
 
-    /// Mode sans clic (même décodage tolérant).
-    private mutating func lireSansClic(_ conteneur: KeyedDecodingContainer<CodingKeys>, defaut: Reglages) {
-        func lire<T: Decodable>(_ cle: CodingKeys, _ valeur: T) -> T {
-            (try? conteneur.decodeIfPresent(T.self, forKey: cle)) ?? valeur
-        }
-        modeSansClic = lire(.modeSansClic, defaut.modeSansClic)
-        dureeSansClic = lire(.dureeSansClic, defaut.dureeSansClic)
-        sansClicMouvement = lire(.sansClicMouvement, defaut.sansClicMouvement)
-        sansClicBureau = lire(.sansClicBureau, defaut.sansClicBureau)
-        sansClicBureauSeul = lire(.sansClicBureauSeul, defaut.sansClicBureauSeul)
-    }
-
     /// Réglages des modules ajoutés depuis la refonte (même décodage tolérant).
     private mutating func lireModules(
         _ conteneur: KeyedDecodingContainer<CodingKeys>,
@@ -469,8 +466,12 @@ extension Reglages {
         etagerePlusN = lire(.etagerePlusN, defaut.etagerePlusN)
         etagereSeCache = lire(.etagereSeCache, defaut.etagereSeCache)
         delaiFocusEcrans = lire(.delaiFocusEcrans, defaut.delaiFocusEcrans)
+        lireMissionControl(conteneur, defaut: defaut)
         repereFocus = lire(.repereFocus, defaut.repereFocus)
         appsSansFenetre = lire(.appsSansFenetre, defaut.appsSansFenetre)
+        etagereAuSurvol = lire(.etagereAuSurvol, defaut.etagereAuSurvol)
+        opaciteEtagere = lire(.opaciteEtagere, defaut.opaciteEtagere)
+        eteintesEnCouleur = lire(.eteintesEnCouleur, defaut.eteintesEnCouleur)
         // Ancien réglage « Fenêtres de l'app montrées » (une seule dimension) : repris s'il est seul.
         porteeBureaux = lire(.porteeBureaux, defaut.porteeBureaux)
         autresEcransAuSurvol = lire(.autresEcransAuSurvol, defaut.autresEcransAuSurvol)
@@ -482,10 +483,8 @@ extension Reglages {
         actionClicMilieuLogo = lire(.actionClicMilieuLogo, ancienClic.logo ?? defaut.actionClicMilieuLogo)
         actionClicPastille = lire(.actionClicPastille, defaut.actionClicPastille)
         actionOptionClicPastille = lire(.actionOptionClicPastille, defaut.actionOptionClicPastille)
-        actionClicMilieuPastille = lire(
-            .actionClicMilieuPastille,
-            ancienClic.pastille ?? defaut.actionClicMilieuPastille
-        )
+        actionClicMilieuPastille =
+            lire(.actionClicMilieuPastille, ancienClic.pastille ?? defaut.actionClicMilieuPastille)
         margeHautBureau = lire(.margeHautBureau, defaut.margeHautBureau)
         margeHautSaufCourant = lire(.margeHautSaufCourant, defaut.margeHautSaufCourant)
         raccourcis = lire(.raccourcis, defaut.raccourcis)

@@ -129,7 +129,7 @@ struct PreferencesVue: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
-                .disabled(module.coupeParPerformance(modele.reglages))
+                .disabled(module.coupeParPerformance(modele.reglages) || module.indisponible)
             }
         }
         .padding(.leading, CGFloat(module.profondeur) * 14)
@@ -398,13 +398,13 @@ private extension PreferencesVue {
             sectionsApercus
         case .sansClic:
             sectionSansClic
-        case .actions, .apparence, .ecrans, .focusEcrans, .performance, .place, .position:
+        case .actions, .apparence, .ecrans, .focusEcrans, .missionControl, .performance, .place, .position:
             sectionsSuite(module)
         }
     }
 
-    /// Suite de `sections` : Clics et raccourcis, Apparence, Position, Ordre d'importance, Écrans et Focus entre
-    /// écrans.
+    /// Suite de `sections` : Clics et raccourcis, Apparence, Position, Ordre d'importance, Écrans, Focus entre
+    /// écrans et Mission Control.
     @ViewBuilder
     func sectionsSuite(_ module: Module) -> some View {
         switch module {
@@ -428,6 +428,8 @@ private extension PreferencesVue {
             }
         case .focusEcrans:
             sectionFocusEcrans
+        case .missionControl:
+            sectionIconesMissionControl
         case .performance:
             sectionPerformance
         default:
@@ -446,7 +448,7 @@ private extension PreferencesVue {
                     Text(module.libelleInterrupteur)
                     Text(module.resume)
                 }
-                .disabled(module.coupeParPerformance(modele.reglages))
+                .disabled(module.coupeParPerformance(modele.reglages) || module.indisponible)
             }
         }
     }

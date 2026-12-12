@@ -57,7 +57,7 @@ extension PreferencesVue {
             « Les autres au survol » : quand la souris arrive sur la barre, les pastilles des autres bureaux \
             apparaissent de part et d'autre, sans déplacer celle du bureau courant ni ses icônes. « Largeur \
             minimale », tout à gauche : la place du numéro et d'une icône. Quand la place manque, les pastilles se \
-            serrent quand même.
+            serrent quand même. La place que l'étagère laisse peut les élargir au-delà de leur largeur maximale.
             """)
         }
     }
@@ -160,6 +160,11 @@ extension PreferencesVue {
         }
     }
 
+    /// L'opacité de l'étagère a un effet : une étagère montrée sur un écran au moins, ou des icônes placées.
+    private var opaciteEtagereUtile: Bool {
+        etagereQuelquePart || !(modele.apps?.placees.isEmpty ?? true)
+    }
+
     var sectionTransparence: some View {
         Section {
             curseur(
@@ -176,11 +181,25 @@ extension PreferencesVue {
                 pas: 0.05,
                 format: .pourcentage
             )
+            curseur(
+                "Opacité des icônes de l'étagère",
+                \.opaciteEtagere,
+                Reglages.bornesOpacite,
+                pas: 0.05,
+                format: .pourcentage
+            )
+            .disabled(!opaciteEtagereUtile)
         } header: {
             Text("Transparence")
         } footer: {
             if !modele.reglages.contenuElargi.logosAffiches {
                 aide("Sans effet : les icônes sont coupées (page Icônes).")
+            } else if opaciteEtagereUtile {
+                aide("""
+                Étagère : aussi les icônes placées sans fenêtre ; une app éteinte un peu plus estompée.
+                """)
+            } else {
+                aide("Étagère : sans effet, ni étagère ni icône placée (page Étagère).")
             }
         }
         .disabled(!modele.reglages.contenuElargi.logosAffiches)

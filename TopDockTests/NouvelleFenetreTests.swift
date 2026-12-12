@@ -193,7 +193,7 @@ final class MenusBureauxTests: XCTestCase {
         let menu = menus.menuLogo(index: 1, fenetre: fenetre)
         XCTAssertEqual(
             titres(menu),
-            ["Fermer la fenêtre", "Quitter App 42", "Masquer App 42", "Nouvelle fenêtre", "Afficher la fenêtre"]
+            ["Fermer la fenêtre", "Masquer", "Quitter", "Nouvelle fenêtre", "Afficher la fenêtre"]
         )
         let nouvelle = try element(menu, "Nouvelle fenêtre")
         XCTAssertFalse(nouvelle.isEnabled, "grisé pendant la lecture")

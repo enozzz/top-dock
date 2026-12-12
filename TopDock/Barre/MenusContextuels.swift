@@ -116,8 +116,9 @@ final class MenusContextuels: NSObject {
     }
 
     /// Menu d'un logo, celui du Dock retourné : le Dock s'ouvre vers le haut, ce menu vers le bas, sous l'icône, et
-    /// le plus fort reste près d'elle. D'abord fermer (la fenêtre visée, cochée dans la liste ; ⌥ : quitter l'app,
-    /// à la place de « Fermer la fenêtre » ; une icône réunie : aussi toutes ses fenêtres) et masquer l'app ; puis
+    /// le plus fort reste près d'elle. D'abord fermer (la fenêtre visée, cochée dans la liste ; une icône réunie :
+    /// aussi toutes ses fenêtres) ; puis, à part, masquer et quitter l'app (masquer d'abord : la main qui dépasse
+    /// « Fermer la fenêtre » d'une ligne ne quitte pas l'app) ; puis
     /// « Déplacer vers ▸ » et ce que l'appelant ajoute (`options` : grouper, garder l'app, sélectionner) ; puis
     /// « Nouvelle fenêtre » ; enfin les fenêtres du logo à leur titre (un choix l'affiche), et ses fenêtres
     /// secondaires. Top Dock ne force rien : une app qui refuse de fermer affiche sa propre demande.
@@ -139,15 +140,17 @@ final class MenusContextuels: NSObject {
         options: (NSMenu) -> Void = { _ in }
     ) -> NSMenu {
         let menu = nouveauMenu()
-        let nom = actions.nomApp(fenetre.pid) ?? fenetre.bundle
         let fenetres = representees.flatMap { $0.isEmpty ? nil : $0 } ?? [fenetre]
         let visee = cible.flatMap { cible in fenetres.first { $0.id == cible.id } } ?? fenetre
         let titres = self.fenetres.titres(fenetres.map(\.id)).filter { !$0.value.isEmpty }
-        ajouterFermer(menu, fenetre: fenetre, fenetres: fenetres, visee: visee, titre: titres[visee.id])
-        ajouter(menu, String(localized: "Masquer \(nom)", comment: "Menu: hide the app; app name")) { [weak self] in
+        ajouterFermer(menu, fenetres: fenetres, visee: visee, titre: titres[visee.id])
+        menu.addItem(.separator())
+        // Sans le nom de l'app, comme dans le Dock et comme « Fermer la fenêtre » : les mêmes mots pour toutes.
+        ajouter(menu, String(localized: "Masquer", comment: "Menu: hide the app")) { [weak self] in
             self?.actions.masquerApp(fenetre.pid)
             self?.apresAction?()
         }
+        ajouterQuitter(menu, fenetre: fenetre)
         menu.addItem(.separator())
         if let deplacer = deplacerVers?(fenetre) {
             menu.addItem(deplacer)
@@ -168,33 +171,14 @@ final class MenusContextuels: NSObject {
         return menu
     }
 
-    /// « Fermer la fenêtre » (sur une icône réunie, la visée à son titre, pour qu'on sache laquelle part), avec
-    /// « Quitter » en alternative (⌥, comme « Forcer à quitter » dans le Dock ; jamais pour le Finder), puis, sur
+    /// « Fermer la fenêtre » (sur une icône réunie, la visée à son titre, pour qu'on sache laquelle part), puis, sur
     /// une icône réunie, « Fermer les N fenêtres de l'icône ».
-    private func ajouterFermer(
-        _ menu: NSMenu,
-        fenetre: Fenetre,
-        fenetres: [Fenetre],
-        visee: Fenetre,
-        titre: String?
-    ) {
-        let nom = actions.nomApp(fenetre.pid) ?? fenetre.bundle
+    private func ajouterFermer(_ menu: NSMenu, fenetres: [Fenetre], visee: Fenetre, titre: String?) {
         let libelle = fenetres.count > 1 ? titre.map { titre in
             String(localized: "Fermer « \(Self.abrege(titre)) »", comment: "Menu: close the window; window title")
         } : nil
-        let fermer = ajouter(menu, libelle ?? String(localized: "Fermer la fenêtre", comment: "Menu")) { [weak self] in
+        ajouter(menu, libelle ?? String(localized: "Fermer la fenêtre", comment: "Menu")) { [weak self] in
             self?.fermer([visee])
-        }
-        fermer.keyEquivalentModifierMask = []
-        if fenetre.bundle != Self.finder {
-            fermer.toolTip = String(localized: "Avec ⌥ : Quitter \(nom)", comment: "Tooltip: option key; app name")
-            let titreQuitter = String(localized: "Quitter \(nom)", comment: "Menu: quit the app; app name")
-            let quitter = ajouter(menu, titreQuitter) { [weak self] in
-                self?.actions.quitterApp(fenetre.pid)
-                self?.apresAction?()
-            }
-            quitter.isAlternate = true
-            quitter.keyEquivalentModifierMask = .option
         }
         if fenetres.count > 1 {
             let toutes = String(
@@ -224,6 +208,22 @@ final class MenusContextuels: NSObject {
 
     /// Le Finder ne se quitte pas (le Dock ne le propose pas non plus).
     nonisolated static let finder = "com.apple.finder"
+
+    /// « Quitter », comme dans le Dock : l'app entière, toutes ses fenêtres, à part de « Fermer la fenêtre ».
+    /// Ni pour le Finder, ni pour Coup d'œil (un service de macOS, pas une app), ni sans vrai processus (`pid` 0
+    /// d'une app éteinte de l'étagère, `pid` négatif d'une icône placée). L'app qui a des documents à enregistrer le
+    /// demande elle-même : Top Dock ne force rien.
+    func ajouterQuitter(_ menu: NSMenu, fenetre: Fenetre) {
+        guard fenetre.bundle != Self.finder, !fenetre.bundle.hasPrefix(ClasseurFenetres.prefixeCoupDOeil),
+              fenetre.pid > 0
+        else {
+            return
+        }
+        ajouter(menu, String(localized: "Quitter", comment: "Menu: quit the app")) { [weak self] in
+            self?.actions.quitterApp(fenetre.pid)
+            self?.apresAction?()
+        }
+    }
 
     /// Fermeture par l'appelant (`fermerFenetres`), sinon par le bouton de chaque fenêtre.
     private func fermer(_ fenetres: [Fenetre]) {

@@ -156,6 +156,34 @@ final class EndroitsSurvolTests: XCTestCase {
         XCTAssertEqual(apres.cadre.minX, repos.cadre.minX - 30)
     }
 
+    /// Deux tirages de l'ancien bord dans le même survol : le second part de ce que le premier a retenu, et la barre
+    /// au repos est celle que montrait la barre étendue.
+    func testSurvol_tirerDeuxFoisLAncienBord_leSecondPartDuPremier() async throws {
+        let banc = monter()
+        let mt = banc.mt
+        let repos = try XCTUnwrap(mt.barres.barres["A"])
+        let largeur = try XCTUnwrap(repos.partiesRepos.first?.largeur)
+        try entrer(mt, bureau: 1)
+        var recues: Reglages?
+        retenir(mt) { recues = $0 }
+        for _ in 0 ..< 2 {
+            let x = try abscisse(mt, endroits(mt)[1])
+            appuyer(mt, x)
+            appuyer(mt, x - 30, .glisse)
+            await banc.attente.avancer(.milliseconds(20))
+            appuyer(mt, x - 30, .relache)
+        }
+        XCTAssertNotNil(mt.barres.survol)
+        XCTAssertEqual(recues?.surchargesEcrans["A"]?.parties?.bureaux, largeur + 60, "les deux tirages comptent")
+
+        mt.sourisAilleurs()
+        mt.barres.sortir()
+        mt.barres.finirGlissement("A")
+        let apres = try XCTUnwrap(mt.barres.barres["A"])
+        XCTAssertEqual(apres.cadre.maxX, repos.cadre.maxX)
+        XCTAssertEqual(apres.cadre.minX, repos.cadre.minX - 60)
+    }
+
     func testSurvol_tirerLeNouveauBord_lesBureauxDeBGardentLeurPlaceAuSurvolSuivant() async throws {
         let banc = monter()
         let mt = banc.mt
@@ -313,5 +341,48 @@ final class EndroitsSurvolTests: XCTestCase {
         XCTAssertNil(recues)
         XCTAssertEqual(mt.barres.barres["A"]?.cadre, avant)
         XCTAssertNotNil(mt.barres.survol)
+    }
+}
+
+/// Les bureaux de l'écran au-delà de leur largeur maximale par ce que l'étagère leur cède.
+extension EndroitsSurvolTests {
+    /// B posé à droite, les bureaux de A au-delà de leur largeur maximale par ce que l'étagère leur cède : pendant un
+    /// survol, le trait entre les pastilles de B et l'étagère ne la serre pas (les bureaux de A, qui prendraient ce
+    /// qu'elle perd, n'en peuvent pas plus, comme au repos), rien n'est retenu, et la barre au repos reste celle
+    /// d'avant.
+    func testSurvol_autreEcranADroite_bureauxAuDelaDuMaximum_leTraitNeSerrePasLEtagere() async throws {
+        let banc = monter(aDroite: true)
+        let mt = banc.mt
+        mt.miseEnPage.placeFixe = PlaceBarre(largeurEcran: 2560, finMenus: 300, debutIcones: 300)
+        let parametres = mt.barres.parametresMiseEnPage(de: "A")
+        let maximum = 3 * parametres.largeurMaxPastille + 2 * parametres.ecartPastilles
+        let places = PlacesParties(bureaux: maximum, etagere: parametres.largeurEtagere(2) + 50)
+        var reglages = mt.barres.reglages
+        reglages.zones.parties = places
+        mt.barres.reglages = reglages
+        retenir(mt) { _ in }
+        mt.barres.rafraichir(force: true)
+        mt.barres.finirGlissement("A")
+        let repos = try XCTUnwrap(mt.barres.barres["A"])
+        XCTAssertEqual(repos.partiesRepos.first?.largeur, maximum + 50, "au-delà de leur maximum")
+        let (cadre, avant) = (repos.cadre, repos.partiesRepos)
+        try entrer(mt, bureau: 1)
+        let parties = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue.resize.parties)
+        XCTAssertEqual(parties.map(\.partie), [.bureaux, .ecrans, .etagere])
+        let trait = try XCTUnwrap(endroits(mt).first { $0.effet == .partage(gauche: 1, droite: 2) })
+        let x = try abscisse(mt, trait)
+        appuyer(mt, x)
+        appuyer(mt, x + 30, .glisse)
+        await banc.attente.avancer(.milliseconds(20))
+        XCTAssertEqual(mt.barres.barres["A"]?.panel.vue.resize.parties, parties, "aucune course vers la droite")
+        appuyer(mt, x + 30, .relache)
+        mt.barres.finirGlissement("A")
+        XCTAssertEqual(mt.barres.reglages(de: "A").zones.parties, places, "rien de changé")
+
+        mt.sourisAilleurs()
+        mt.barres.sortir()
+        mt.barres.finirGlissement("A")
+        XCTAssertEqual(mt.barres.barres["A"]?.cadre, cadre, "la barre au repos d'avant")
+        XCTAssertEqual(mt.barres.barres["A"]?.partiesRepos, avant)
     }
 }

@@ -57,6 +57,9 @@ protocol ActionsFenetres {
     func icone(_ bundle: String) -> NSImage?
     /// Nom de l'app d'un processus ; `nil` seulement si ce processus n'existe plus (app quittée).
     func nomApp(_ pid: pid_t) -> String?
+    /// Nom d'une app d'après son identifiant de bundle, même éteinte (lu dans son paquet) ; `nil` si macOS ne
+    /// la trouve pas.
+    func nomPaquet(_ bundle: String) -> String?
     /// Rouvre une fenêtre réduite sans l'activer : macOS la remet sur son bureau sans changer de bureau.
     func rouvrirSurPlace(_ fenetre: Fenetre)
 }
@@ -324,6 +327,11 @@ struct ActionsSysteme: ActionsFenetres {
         return localise ?? app.bundleURL.flatMap(Self.nomDuPaquet)
             ?? app.bundleURL?.deletingPathExtension().lastPathComponent
             ?? app.executableURL?.lastPathComponent ?? app.bundleIdentifier ?? "pid \(pid)"
+    }
+
+    func nomPaquet(_ bundle: String) -> String? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
+        return Self.nomDuPaquet(url) ?? url.deletingPathExtension().lastPathComponent
     }
 
     static func nomDuPaquet(_ url: URL) -> String? {

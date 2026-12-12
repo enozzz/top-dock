@@ -14,6 +14,29 @@ import AppKit
 /// - icônes seules : la rangée de chaque écran contient les fenêtres de tous les écrans ;
 /// - étagère : seulement sur l'écran principal.
 extension BarresController {
+    /// La rangée avec tout ce qui s'y ajoute, à sa position.
+    func rangeeComplete(
+        _ rangee: RangeeEcran,
+        affiche: UInt64,
+        place: PlaceBarre,
+        ecran: Ecran
+    ) -> ([ContenuPastille], DispositionBarre) {
+        let identifiant = ecran.identifiant
+        let parametres = parametresMiseEnPage(de: identifiant)
+        let lus = rangee.contenus
+        // « Pastilles vides » coupé : les pastilles s'en tiennent à leur contenu (sauf à une place posée).
+        let base = reglages.pastillesConfort || parametres.placesParties.bureaux != nil ? rangee.disposition
+            : parametres.sansConfort(rangee.disposition, logos: lus.map(\.fenetres.count), place: place)
+        let cedes = reglages(de: identifiant).placeesCedent ? Self.cederPlacees(lus, disposition: base) : lus
+        let gardes = reglages(de: identifiant).focusProtege ? Self.garderFocus(
+            cedes,
+            disposition: base,
+            focus: fenetreFocus
+        ) : cedes
+        let (contenus, complete) = completer(gardes, disposition: base, place: place, actif: rangee.actif, ecran: ecran)
+        return (contenus, positionnee(complete, contenus: contenus, affiche: affiche, place: place, ecran: identifiant))
+    }
+
     /// Pastilles des bureaux des autres écrans, de gauche à droite comme les écrans sont disposés, puis
     /// dans l'ordre des bureaux. `survol` : aussi celles qui n'apparaissent qu'au survol de la barre.
     func contenusAutresEcrans(ecran identifiant: String, survol: Bool = false) -> [ContenuPastille] {
@@ -55,7 +78,8 @@ extension BarresController {
         }
     }
 
-    /// Les pastilles de l'écran, puis celles des autres écrans et l'étagère, si elles tiennent.
+    /// Les pastilles de l'écran, puis celles des autres écrans et l'étagère, si elles tiennent ; l'étagère ajustée à
+    /// ses apps sous sa place posée.
     func completer(
         _ contenus: [ContenuPastille],
         disposition: DispositionBarre,
@@ -70,12 +94,13 @@ extension BarresController {
             place: place,
             ecran: identifiant
         )
-        let (complets, disposition) = avecEtagere(
+        let (complets, completee) = avecEtagere(
             avecEcrans,
             disposition: sansEtagere,
             place: place,
             ecran: identifiant
         )
+        let disposition = ajusterEtagere(completee, contenus: complets, place: place, ecran: identifiant)
         return (avecBadges(complets, affiche: actif.flatMap { complets[safe: $0]?.bureau }), disposition)
     }
 
@@ -183,7 +208,34 @@ extension BarresController {
         dependances.bascule.aller(vers: contenu.bureau, ecran: ecran)
     }
 
-    /// Menu du clic droit sur une pastille ou un logo d'un autre écran : y aller, ou mettre la fenêtre devant.
+    /// Le clic droit sur la pastille d'un bureau d'un autre écran (son fond, ou le logo de `fenetre`) prend le menu
+    /// qu'elle a sur son écran : ses actions passent par la barre de son écran (cet écran, le rang de la pastille :
+    /// bureaux créés, fermés ou rangés là-bas), son contenu reste celui de cette pastille-ci, tel qu'on le voit
+    /// (fenêtres réunies, icônes placées : chaque barre a ses réglages ; « Fermer la fenêtre » vise la fenêtre sous
+    /// la souris). `nil` pour une pastille de cet écran, ou si la barre de son écran n'est pas là (cachée, plein
+    /// écran : contenus d'avant) ou n'y montre pas ce bureau ou ce logo.
+    func surSonEcran(_ contenu: ContenuPastille, fenetre id: CGWindowID?) -> PastilleDuMenu? {
+        guard let ecran = contenu.ecranAutre, let barre = barres[ecran], barre.visible, barre.disposition != nil,
+              let index = barre.contenus.firstIndex(where: { !$0.horsRangee && $0.bureau == contenu.bureau })
+        else {
+            return nil
+        }
+        if let id {
+            let surSaBarre = barre.contenus[index]
+            guard surSaBarre.fenetres.contains(where: { $0.id == id })
+                || surSaBarre.reunies.values.contains(where: { $0.contains { $0.id == id } })
+            else {
+                return nil
+            }
+        }
+        noter(.menu, "menu \(id.map { "du logo \($0)" } ?? "du fond") comme sur \(ecran), pastille \(index)")
+        var telQuOnLeVoit = contenu
+        telQuOnLeVoit.ecranAutre = nil
+        return PastilleDuMenu(ecran: ecran, index: index, contenu: telQuOnLeVoit)
+    }
+
+    /// Menu du clic droit sur une pastille d'un autre écran que la barre de son écran ne montre pas (ou un de ses
+    /// logos absent de cette barre ; barre cachée) : y aller, ou mettre la fenêtre devant.
     func menuAutreEcran(_ contenu: ContenuPastille, fenetre id: CGWindowID?) -> NSMenu {
         let menu = NSMenu()
         menu.addItem(.sectionHeader(title: String(

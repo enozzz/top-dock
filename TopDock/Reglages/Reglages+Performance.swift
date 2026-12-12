@@ -53,6 +53,8 @@ extension Reglages {
         reglages.repereFocus = .aucun
         // Tous les mouvements de la souris, partout sur l'écran.
         reglages.focusEntreEcrans = false
+        // Arbre d'accessibilité de Mission Control relu 20 fois par seconde tant qu'il est affiché.
+        reglages.iconesMissionControl = false
         reglages.surchargesEcrans = surchargesEcrans.mapValues(\.econome)
         return reglages
     }

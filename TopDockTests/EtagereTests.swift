@@ -179,6 +179,46 @@ final class EtagereTests: XCTestCase {
         XCTAssertEqual(source.ouvertes, [], "pas seulement mise au premier plan")
     }
 
+    /// Comme dans le Dock, une app ouverte de l'étagère se quitte depuis son menu ; une app gardée éteinte n'a
+    /// rien à quitter.
+    func testMenu_quitterUneAppOuverte_pasUneEteinte() throws {
+        let mt = monter()
+        let contenu = try XCTUnwrap(etagere(mt))
+        let mail = try XCTUnwrap(contenu.fenetres.last)
+        let menu = mt.barres.menuEtagere(contenu, fenetre: mail.id, identifiant: "A")
+        XCTAssertEqual(menu.items.map(\.title).prefix(4), ["App 6", "Ouvrir App 6", "", "Quitter"])
+        try mt.barres.menus.choisir(XCTUnwrap(menu.items.first { $0.title == "Quitter" }))
+        XCTAssertEqual(mt.actions.quittees, [6])
+
+        let garde = try XCTUnwrap(contenu.fenetres.first)
+        XCTAssertEqual(garde.pid, 0, "gardée éteinte")
+        let eteinte = mt.barres.menuEtagere(contenu, fenetre: garde.id, identifiant: "A")
+        XCTAssertFalse(eteinte.items.contains { $0.title.hasPrefix("Quitter") })
+        XCTAssertEqual(eteinte.items.map(\.title).prefix(4), ["com.garde", "Ouvrir com.garde", "", "Garder l'app"])
+    }
+
+    /// La barre n'est pas redisposée tant que la souris y est : « Quitter » suit le processus de l'app à
+    /// l'ouverture du menu, pas celui de la dernière disposition.
+    func testMenu_quitterRelitLeProcessus() throws {
+        let mt = monter()
+        let contenu = try XCTUnwrap(etagere(mt))
+        let mail = try XCTUnwrap(contenu.fenetres.last)
+        let garde = try XCTUnwrap(contenu.fenetres.first)
+        // Mail relancé et l'app gardée lancée, sans nouvelle disposition.
+        source.apps = source.apps.filter { $0.bundle != "com.apple.mail" }
+            + [AppOuverte(bundle: "com.apple.mail", pid: 66), AppOuverte(bundle: "com.garde", pid: 9)]
+        let relance = mt.barres.menuEtagere(contenu, fenetre: mail.id, identifiant: "A")
+        try mt.barres.menus.choisir(XCTUnwrap(relance.items.first { $0.title == "Quitter" }))
+        let lancee = mt.barres.menuEtagere(contenu, fenetre: garde.id, identifiant: "A")
+        try mt.barres.menus.choisir(XCTUnwrap(lancee.items.first { $0.title == "Quitter" }))
+        XCTAssertEqual(mt.actions.quittees, [66, 9])
+
+        // Mail quitté entre-temps : rien à quitter.
+        source.apps = source.apps.filter { $0.bundle != "com.apple.mail" }
+        let quittee = mt.barres.menuEtagere(contenu, fenetre: mail.id, identifiant: "A")
+        XCTAssertFalse(quittee.items.contains { $0.title.hasPrefix("Quitter") })
+    }
+
     /// La fenêtre rouverte naît sur le bureau montré par le survol : la sortie ne repart pas au bureau de départ.
     func testClicPendantUnSurvol_onResteSurLeBureauMontre() throws {
         let mt = monter()

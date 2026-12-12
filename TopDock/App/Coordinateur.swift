@@ -16,8 +16,11 @@ final class Coordinateur {
     private let groupes: Groupes
     /// Ordre personnalisé des icônes et apps gardées, gardés dans les réglages de l'app.
     private let apps = DonneesApps(memoire: .reglages)
+    /// Mouvements de la souris : une seule écoute de macOS pour le focus entre écrans, les barres et les aperçus.
+    let sourceSouris: SourceSouris
     lazy var focusEcrans = FocusEntreEcrans(dependancesFocusEcrans())
     lazy var gardePremierPlan = GardePremierPlan(dependancesGardePremierPlan())
+    lazy var iconesMissionControl = IconesMissionControl(dependancesIconesMissionControl())
 
     /// Sans mises à jour configurées (`adaptateurs.misesAJour` vide), le menu n'a pas l'élément.
     private lazy var menuBarre = MenuBarreController(
@@ -93,6 +96,7 @@ final class Coordinateur {
         let fenetres = adaptateurs.fenetres
         let ecrans = adaptateurs.ecrans
         let actions = adaptateurs.actions
+        sourceSouris = SourceSouris { [activite = adaptateurs.activite] in activite.noter(.app, $0) }
         miseEnPage = MiseEnPage(
             accessibilite: adaptateurs.accessibilite,
             fenetres: fenetres,
@@ -127,7 +131,10 @@ final class Coordinateur {
             apps: apps,
             appsOuvertes: AppsOuvertesNSWorkspace(),
             activite: activite,
-            sourisZones: SourisAppKit()
+            sourisZones: SourisSysteme(source: sourceSouris),
+            sourisLoupe: SourisSysteme(source: sourceSouris),
+            sourisPassage: SourisSysteme(source: sourceSouris),
+            sourisApercus: SourisSysteme(source: sourceSouris)
         ))
         brancherMiseEnPage()
     }
@@ -148,6 +155,10 @@ final class Coordinateur {
 
     func demarrer() {
         barres.curseurArrierePlan = CurseurSysteme.autoriserEnArrierePlan()
+        // Mission Control affiché, ses icônes suivent le bureau choisi dès l'envoi.
+        basculeBureau.envoye = { [weak self] cible, bureaux in
+            self?.iconesMissionControl.bureauChoisi(cible, parmi: bureaux)
+        }
         menuBarre.ouvrirAutorisations = { [weak self] in self?.ouvrirAutorisations() }
         menuBarre.enregistrerRapport = { [weak self] in self?.enregistrerRapport() }
         menuBarre.elementsBureaux = { [weak self] in
@@ -334,13 +345,6 @@ final class Coordinateur {
 // MARK: - Veille et observateurs
 
 extension Coordinateur {
-    /// Lignes de `--diagnostic` de l'app en marche (aussi jointes à un rapport).
-    var lignesEtat: [String] {
-        let clavier = "Clavier : \(miseEnPage.clavierAilleurs ? "sur un autre Mac" : "sur ce Mac")"
-        return barres.lignesDiagnostic() + [adaptateurs.gestionBureaux?.ligneVoie].compactMap(\.self)
-            + miseEnPage.lignesSonde + lignesFocus + [suiviBarreMenus.ligneDiagnostic, clavier]
-    }
-
     /// Écrans en veille : plus aucun filet ni service jusqu'au réveil (installé une seule fois).
     private func observerVeille() {
         guard observateursVeille.isEmpty else { return }

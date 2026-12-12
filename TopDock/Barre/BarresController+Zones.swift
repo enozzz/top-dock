@@ -51,6 +51,10 @@ struct EtatZones {
     /// Pastilles des autres écrans que la barre de chaque écran peut montrer, relevées avec elles
     /// (`avecAutresEcrans`) : leur place ne se retient que si elles y sont toutes (`ReglesResize`).
     var nombreEcrans: [String: Int] = [:]
+    /// Ce que l'étagère de chaque écran, ajustée à ses apps sous sa place posée, a cédé à la partie à sa gauche à sa
+    /// dernière disposition au repos (`BarresController+Parties`).
+    var cessionsEtagere: [String: CessionEtagere] = [:]
+    var reposEtendus: [String: ClosedRange<CGFloat>] = [:] // Barre au repos changée pendant un survol.
 
     /// Pause sur la zone, souris ralentie, avant de la dégager : une souris en route vers une pastille
     /// traverse les menus sans faire reculer la barre.
@@ -178,7 +182,8 @@ extension BarresController {
         let etagereIci = reglages.porteeEtagere == .parEcran || ecranPrincipal == nil
             || ecranPrincipal == identifiant
         if avant.contains(.appsSansFenetre), etagereIci, let etagere = contenuEtagere(ecran: identifiant) {
-            supplement += parametres.largeurEtagereVoulue(etagere.fenetres.count) + parametres.ecartPastilles
+            // Sa place entière : ce qu'elle ne prend pas va à la partie à sa gauche (`ajusterEtagere`).
+            supplement += parametres.placeEtagere(etagere.fenetres.count) + parametres.ecartPastilles
         }
         return parametres.largeurVoulue(
             logos: contenus.map { $0.fenetres.count - (placees ? 0 : $0.placees.count) },

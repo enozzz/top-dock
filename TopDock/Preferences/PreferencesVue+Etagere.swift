@@ -12,12 +12,44 @@ extension PreferencesVue {
         .disabled(!modele.reglages.contenuElargi.logosAffiches)
     }
 
+    /// L'étagère est montrée sur un écran au moins (préférence générale, ou propre à un écran).
+    var etagereQuelquePart: Bool {
+        modele.reglages.appsSansFenetre != .non
+            || modele.reglages.surchargesEcrans.values.contains { $0.appsSansFenetre.map { $0 != .non } ?? false }
+    }
+
+    /// Des apps éteintes peuvent être montrées : apps gardées dans une étagère, ou icônes placées.
+    private var eteintesQuelquePart: Bool {
+        let gardees: (Reglages.AppsSansFenetre?) -> Bool = { $0 == .ouvertesEtGardees }
+        return gardees(modele.reglages.appsSansFenetre)
+            || modele.reglages.surchargesEcrans.values.contains { gardees($0.appsSansFenetre) }
+            || !(modele.apps?.placees.isEmpty ?? true)
+    }
+
     private var sectionAppsSansFenetre: some View {
         Section {
             Picker("Apps montrées dans l'étagère", selection: $modele.reglages.appsSansFenetre) {
                 Text("Aucune").tag(Reglages.AppsSansFenetre.non)
                 Text("Les apps ouvertes").tag(Reglages.AppsSansFenetre.ouvertes)
                 Text("Les apps ouvertes et les apps gardées").tag(Reglages.AppsSansFenetre.ouvertesEtGardees)
+            }
+            if etagereQuelquePart {
+                Toggle(isOn: $modele.reglages.etagereAuSurvol) {
+                    Text("Montrer l'étagère seulement au survol de la barre")
+                    Text("""
+                    Cachée le reste du temps, elle apparaît au bout de la barre. Avec VoiceOver, elle reste \
+                    affichée.
+                    """)
+                }
+            }
+            if eteintesQuelquePart {
+                Toggle(isOn: $modele.reglages.eteintesEnCouleur) {
+                    Text("Apps éteintes en couleur")
+                    Text("""
+                    Une app gardée qui n'est pas ouverte garde ses couleurs au lieu du gris ; le point sous les apps \
+                    ouvertes les distingue encore. Les icônes placées aussi.
+                    """)
+                }
             }
             if modele.reglages.appsSansFenetre == .ouvertesEtGardees {
                 LabeledContent {
@@ -37,11 +69,19 @@ extension PreferencesVue {
         } header: {
             Text("Apps sans fenêtre")
         } footer: {
-            aide("""
-            L'étagère est au bout de la barre : les apps ouvertes y sont atténuées avec un point, les apps \
-            éteintes en gris. Un clic les ouvre. Pour garder une app : clic droit sur son icône › « Garder \
-            l'app » › « Sans bureau (étagère) ».
-            """)
+            if modele.reglages.eteintesEnCouleur {
+                aide("""
+                L'étagère est au bout de la barre : les apps ouvertes y sont atténuées avec un point, les apps \
+                éteintes un peu plus, sans point. Un clic les ouvre. Pour garder une app : clic droit sur son icône \
+                › « Garder l'app » › « Sans bureau (étagère) ».
+                """)
+            } else {
+                aide("""
+                L'étagère est au bout de la barre : les apps ouvertes y sont atténuées avec un point, les apps \
+                éteintes en gris. Un clic les ouvre. Pour garder une app : clic droit sur son icône › « Garder \
+                l'app » › « Sans bureau (étagère) ».
+                """)
+            }
         }
     }
 
@@ -49,7 +89,12 @@ extension PreferencesVue {
         Section {
             visibiliteGardees("Sur le bureau courant", \.gardeesCourant, pastille: true)
             visibiliteGardees("Sur les autres bureaux", \.gardeesAutres, pastille: true)
-            visibiliteGardees("Dans l'étagère", \.gardeesSansBureau, pastille: false)
+            // Étagère montrée seulement au survol : ses apps gardées la suivent, sans autre choix.
+            if modele.reglages.etagereAuSurvol {
+                LabeledContent("Dans l'étagère") { Text("Avec l'étagère, au survol de la barre") }
+            } else {
+                visibiliteGardees("Dans l'étagère", \.gardeesSansBureau, pastille: false)
+            }
             Picker(selection: $modele.reglages.gardeesRestent) {
                 Text("Jamais").tag(Reglages.PorteeOuvertes.jamais)
                 Text("Ouvertes dans ce bureau").tag(Reglages.PorteeOuvertes.ceBureau)

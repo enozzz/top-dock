@@ -47,7 +47,11 @@ struct DependancesBarres {
     /// Mouvements de la souris pour le survol des zones de la barre de menus (`BarresController+Zones`).
     var sourisZones: SourisMouvements?
     /// Mouvements de la souris sous la bande de la barre pendant une loupe (`BarresController+LoupesOubliees`).
-    var sourisLoupe: SourisMouvements? = SourisAppKit(local: false)
+    var sourisLoupe: SourisMouvements? = SourisSysteme()
+    /// Mouvements de la souris, aperçus ouverts (`BarresController+SortiePassage`) ; sans lui, le filet seul.
+    var sourisPassage: SourisMouvements?
+    /// Mouvements de la souris des aperçus (languettes) ; sans lui, une écoute propre aux aperçus.
+    var sourisApercus: SourisMouvements?
 }
 
 /// Gère une barre de pastilles par écran : disposition et couleurs. Le cadre des fenêtres (glissement,
@@ -247,6 +251,8 @@ final class BarresController {
     var finSurvol: (() -> Void)?
     /// Miniatures des fenêtres au survol d'un logo (`BarresController+Apercus`).
     var apercus: Apercus?
+    /// Bureaux lus pour les aperçus pendant le survol des logos (`EspacesSurvol`).
+    var espacesSurvol = EspacesSurvol()
     /// Fenêtre glissée sur les pastilles (voir `BarresController+Glissement`).
     var glissementFenetre = GlissementFenetre()
     /// Glisser-déposer d'un logo ou d'une pastille (voir `BarresController+Geste`).
@@ -266,6 +272,8 @@ final class BarresController {
     var etatZones = EtatZones()
     /// Masquage automatique, par écran (voir `BarresController+MasquageAutomatique`).
     var masquage = MasquageAutomatique()
+    /// Souris tenue entre une barre et ses aperçus (voir `BarresController+SortiePassage`).
+    var guetPassage = GuetPassage()
     /// VoiceOver allumé : le masquage automatique est suspendu (remplacé dans les tests), et observé tant que le
     /// réglage est allumé (`observerVoiceOver`).
     var voiceOverActif: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
@@ -296,10 +304,6 @@ final class BarresController {
         brancherApercus()
         brancherGlissements()
         brancherGroupes()
-    }
-
-    var enSurvol: Bool {
-        survol != nil
     }
 
     func afficher() {
@@ -365,6 +369,8 @@ extension BarresController {
     /// rangés depuis la barre, dont les pastilles sont déjà là où la disposition les met).
     func rafraichir(force: Bool = false, deFond: Bool = false, malgreSelection: Bool = false) {
         guard actif else { return }
+        // Bureaux, fenêtres ou mesures ont pu changer : les aperçus prennent les bureaux lus ici, ou les relisent.
+        espacesSurvol.oublier()
         oublierEnvoisArrives()
         // Dans tous les cas, disposition figée comprise : une barre nouvelle naît cachée, une barre quittée se cache.
         defer { actualiserMasquage() }
@@ -386,6 +392,7 @@ extension BarresController {
         else {
             retirerLogosFermes()
             let espaces = dependances.espaces.lire()
+            espacesSurvol.poser(espaces, maintenant: horloge())
             suivreBureauSansBascule(espaces)
             cacherSansBarreMenus(ecrans)
             // Pendant un survol aussi : sinon la barre disparaît sur le bureau visité.
@@ -402,6 +409,7 @@ extension BarresController {
         // Redisposée, la barre n'est plus défilée : ce qui en est sorti pourra y entrer de nouveau.
         barreDefilee = nil
         let espaces = dependances.espaces.lire()
+        espacesSurvol.poser(espaces, maintenant: horloge())
         for ecran in ecrans {
             disposer(ecran: ecran, bureaux: espaces.pour(ecran.identifiant))
         }
@@ -467,29 +475,6 @@ extension BarresController {
         } else {
             montrer(&barre)
         }
-    }
-
-    /// La rangée avec tout ce qui s'y ajoute, à sa position.
-    private func rangeeComplete(
-        _ rangee: RangeeEcran,
-        affiche: UInt64,
-        place: PlaceBarre,
-        ecran: Ecran
-    ) -> ([ContenuPastille], DispositionBarre) {
-        let identifiant = ecran.identifiant
-        let parametres = parametresMiseEnPage(de: identifiant)
-        let lus = rangee.contenus
-        // « Pastilles vides » coupé : les pastilles s'en tiennent à leur contenu (sauf à une place posée).
-        let base = reglages.pastillesConfort || parametres.placesParties.bureaux != nil ? rangee.disposition
-            : parametres.sansConfort(rangee.disposition, logos: lus.map(\.fenetres.count), place: place)
-        let cedes = reglages(de: identifiant).placeesCedent ? Self.cederPlacees(lus, disposition: base) : lus
-        let gardes = reglages(de: identifiant).focusProtege ? Self.garderFocus(
-            cedes,
-            disposition: base,
-            focus: fenetreFocus
-        ) : cedes
-        let (contenus, complete) = completer(gardes, disposition: base, place: place, actif: rangee.actif, ecran: ecran)
-        return (contenus, positionnee(complete, contenus: contenus, affiche: affiche, place: place, ecran: identifiant))
     }
 
     private func nouvelleBarre(_ ecran: Ecran, cadre: NSRect) -> Barre {

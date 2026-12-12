@@ -99,8 +99,10 @@ extension BarresController {
             )
         }
         cliquer(identifiant: identifiant, index: index, focus: false)
-        quandAffiche(bureau, ecran: identifiant) { [weak self] in
-            self?.ouvrirFenetre(bundle, ecran: identifiant)
+        // Pastille d'un autre écran : son bureau arrive sur cet écran-là.
+        let ecran = contenu.ecranAutre ?? identifiant
+        quandAffiche(bureau, ecran: ecran) { [weak self] in
+            self?.ouvrirFenetre(bundle, ecran: ecran)
         }
     }
 
@@ -146,12 +148,19 @@ extension BarresController {
         ajouterAuGroupe([nouvelle], groupe: attente.groupe)
     }
 
-    /// Menu du clic droit sur une icône placée : ouvrir une fenêtre ici, la retirer.
+    /// Menu du clic droit sur une icône placée : ouvrir une fenêtre ici, quitter l'app si elle est ouverte, la
+    /// retirer.
     func menuPlacee(_ icone: IconePlacee, fenetre: Fenetre, identifiant: String, index: Int) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(.sectionHeader(title: nomEtagere(fenetre)))
+        let nom = nomEtagere(fenetre)
+        menu.addItem(.sectionHeader(title: nom))
         menus.ajouter(menu, String(localized: "Ouvrir une fenêtre ici")) { [weak self] in
             self?.ouvrirPlacee(icone, identifiant: identifiant, index: index)
+        }
+        // Le logo d'une icône placée n'a pas le numéro du processus : celui de l'app ouverte, s'il y en a une.
+        if let pid = dependances.appsOuvertes?.pid(de: icone.bundle) {
+            menu.addItem(.separator())
+            menus.ajouterQuitter(menu, fenetre: Fenetre(id: fenetre.id, pid: pid, bundle: icone.bundle))
         }
         let groupe: UUID? = if case let .groupe(id) = icone.lieu {
             id
