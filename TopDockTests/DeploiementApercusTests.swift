@@ -260,7 +260,10 @@ final class ApercuBureauTests: XCTestCase {
     func testBureauEnMiniature_tailleReglee() throws {
         let mt = MontageApercus()
         addTeardownBlock { @MainActor in mt.barres.masquer() }
-        mt.regler { $0.apercusAutres.mode = .bureau }
+        mt.regler {
+            $0.apercusDistincts = true
+            $0.apercusAutres.mode = .bureau
+        }
         try mt.sourisSurLaBarre()
         mt.barres.survolerLogo(identifiant: "A", index: 1, fenetre: nil)
         let standard = try XCTUnwrap(mt.apercus?.panel.vue.disposition?.cadreCommun)
@@ -281,6 +284,7 @@ final class ApercuBureauTests: XCTestCase {
             nom: "Travail"
         )
         mt.regler {
+            $0.apercusDistincts = true
             $0.apercusAutres.mode = .bureau
             $0.apercusAutres.memeApp = true
         }

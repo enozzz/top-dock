@@ -5230,6 +5230,35 @@
         }
       }
     },
+    "Aperçus sur tous les bureaux" : {
+      "comment" : "Toggle: previews on all desktops (shown only when they are all off)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschauen auf allen Schreibtischen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews on all desktops"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsualizaciones en todos los escritorios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprime su tutte le scrivanie"
+          }
+        }
+      }
+    },
     "Apparence" : {
       "comment" : "Settings module: glass and transparency",
       "localizations" : {
@@ -6002,6 +6031,62 @@
         }
       }
     },
+    "Assombrir ce qui n'est pas visé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht Anvisiertes abdunkeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dim what isn't targeted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscurecer lo que no está apuntado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scurisci ciò che non è puntato"
+          }
+        }
+      }
+    },
+    "Assombrissement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abdunklung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimming"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscurecimiento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scurimento"
+          }
+        }
+      }
+    },
     "Au clic" : {
       "comment" : "Picker option: the edge tab acts on click",
       "localizations" : {
@@ -6117,6 +6202,34 @@
         }
       }
     },
+    "Au survol d'une icône, écarter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Überfahren eines Symbols auseinanderschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When hovering over an icon, spread apart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pasar sobre un icono, separar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al passaggio su un'icona, distanziare"
+          }
+        }
+      }
+    },
     "Au survol d'une pastille" : {
       "localizations" : {
         "de" : {
@@ -6141,6 +6254,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al passaggio su una pillola"
+          }
+        }
+      }
+    },
+    "Au survol d'une pastille, écarter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Überfahren einer Kapsel auseinanderschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When hovering over a pill, spread apart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pasar sobre una pastilla, separar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al passaggio su una pillola, distanziare"
           }
         }
       }
@@ -6225,6 +6366,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al passaggio sulla loro pastiglia"
+          }
+        }
+      }
+    },
+    "Au survol des aperçus" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Überfahren der Vorschauen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When hovering the previews"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pasar sobre las previsualizaciones"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al passaggio sulle anteprime"
+          }
+        }
+      }
+    },
+    "Au survol des aperçus, écarter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Überfahren der Vorschauen auseinanderschieben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When hovering over the previews, spread apart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pasar sobre las previsualizaciones, separar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al passaggio sulle anteprime, distanziare"
           }
         }
       }
@@ -6338,6 +6535,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessuna anteprima: né sulla scrivania attuale né sulle altre."
+          }
+        }
+      }
+    },
+    "Aucun bureau" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keinen Schreibtisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún escritorio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna scrivania"
+          }
+        }
+      }
+    },
+    "Aucun mur" : {
+      "comment" : "VoiceOver: edge tab wall strength, no wall",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Wand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wall"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin muro"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun muro"
           }
         }
       }
@@ -6799,6 +7053,34 @@
         }
       }
     },
+    "Avant même d'aller sur les aperçus." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch bevor der Zeiger die Vorschauen erreicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Even before moving onto the previews."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluso antes de ir a las previsualizaciones."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora prima di andare sulle anteprime."
+          }
+        }
+      }
+    },
     "Avec « Le bureau courant seul », les autres pastilles ne montrent que leur numéro." : {
       "localizations" : {
         "de" : {
@@ -6823,6 +7105,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con «Solo la scrivania attuale», le altre pillole mostrano solo il loro numero."
+          }
+        }
+      }
+    },
+    "Avec « Seulement les autres bureaux », le bureau visé reste clair en entier." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „Nur die anderen Schreibtische“ bleibt der anvisierte Schreibtisch ganz hell."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With “Only the other desktops”, the targeted desktop stays fully bright."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «Solo los demás escritorios», el escritorio apuntado queda claro por completo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «Solo le altre scrivanie», la scrivania puntata resta interamente chiara."
           }
         }
       }
@@ -7682,6 +7992,34 @@
         }
       }
     },
+    "Ce qui s'assombrit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was abgedunkelt wird"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What dims"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se oscurece"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa si scurisce"
+          }
+        }
+      }
+    },
     "Ce qui vient d'ailleurs est côte à côte avec le bureau, dans l'ordre réel des bureaux, chaque écran du côté où il est posé. Avec la fenêtre seule de l'icône, chaque autre bureau est en miniature." : {
       "localizations" : {
         "de" : {
@@ -8413,6 +8751,35 @@
         }
       }
     },
+    "Complet" : {
+      "comment" : "Edge tab wall strength: the pointer never passes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komplett"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completo"
+          }
+        }
+      }
+    },
     "Compter depuis" : {
       "localizations" : {
         "de" : {
@@ -8951,6 +9318,34 @@
         }
       }
     },
+    "Dans les deux cas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In beiden Fällen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In both cases"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En ambos casos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In entrambi i casi"
+          }
+        }
+      }
+    },
     "Dans un aperçu de bureau, une pause le retient où qu'elle soit, même sur une fenêtre ; aucune fenêtre n'y est retenue." : {
       "localizations" : {
         "de" : {
@@ -8975,6 +9370,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In un'anteprima della scrivania, una pausa la trattiene ovunque sia, anche su una finestra; lì nessuna finestra viene trattenuta."
+          }
+        }
+      }
+    },
+    "Dans un bureau en miniature, la fenêtre où la souris se pose gagne autant de points, quelle que soit sa taille." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einem Schreibtisch als Miniatur wächst das Fenster, auf dem der Zeiger ruht, um gleich viele Punkte, egal wie groß es ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a miniature desktop, the window the pointer rests on grows by the same number of points, whatever its size."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un escritorio en miniatura, la ventana donde se detiene el puntero crece los mismos puntos, sea cual sea su tamaño."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In una scrivania in miniatura, la finestra su cui si ferma il puntatore cresce degli stessi punti, qualunque sia la sua dimensione."
           }
         }
       }
@@ -9660,6 +10083,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durata di mantenimento"
+          }
+        }
+      }
+    },
+    "Dès le survol de la pastille" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon beim Überfahren der Kapsel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As soon as you hover over the pill"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cuanto se pasa sobre la pastilla"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già al passaggio sulla pillola"
           }
         }
       }
@@ -12238,6 +12689,174 @@
         }
       }
     },
+    "Grossir l'icône survolée" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol unter dem Zeiger vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlarge the hovered icon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliar el icono bajo el puntero"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandisci l'icona sotto il puntatore"
+          }
+        }
+      }
+    },
+    "Grossir la fenêtre visée" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anvisiertes Fenster vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlarge the targeted window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliar la ventana apuntada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandisci la finestra puntata"
+          }
+        }
+      }
+    },
+    "Grossir le bureau visé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anvisierten Schreibtisch vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlarge the targeted desktop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliar el escritorio apuntado"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandisci la scrivania puntata"
+          }
+        }
+      }
+    },
+    "Grossissement des bureaux" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößerung der Schreibtische"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop magnification"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliación de los escritorios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandimento delle scrivanie"
+          }
+        }
+      }
+    },
+    "Grossissement des fenêtres" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößerung der Fenster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window magnification"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliación de las ventanas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandimento delle finestre"
+          }
+        }
+      }
+    },
+    "Grossissement des icônes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößerung der Symbole"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon magnification"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliación de los iconos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrandimento delle icone"
+          }
+        }
+      }
+    },
     "Groupe %lld" : {
       "comment" : "Default name of a new window group",
       "localizations" : {
@@ -14219,6 +14838,63 @@
         }
       }
     },
+    "Le bureau où vous êtes (pendant un survol, celui de départ) se règle à part, par exemple pour n'ouvrir des aperçus que sur les autres bureaux. Coupé, les préférences montrées ici valent pour tous les bureaux." : {
+      "comment" : "Previews: description of the toggle giving the current desktop its own settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schreibtisch, auf dem Sie sind (beim Darüberfahren der Ausgangsschreibtisch), wird eigens eingestellt, zum Beispiel um Vorschauen nur auf den anderen Schreibtischen zu zeigen. Ausgeschaltet gelten die hier gezeigten Einstellungen für alle Schreibtische."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The desktop you are on (while hovering, the one you started from) has its own settings, for example to show previews only on the other desktops. When off, the settings shown here apply to all desktops."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El escritorio en el que está (al pasar el puntero, el de partida) se ajusta aparte, por ejemplo para mostrar vistas previas solo en los demás escritorios. Desactivado, los ajustes que se muestran aquí valen para todos los escritorios."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La scrivania in cui si trova (durante un passaggio del puntatore, quella di partenza) si regola a parte, ad esempio per mostrare le anteprime solo sulle altre scrivanie. Se disattivato, le impostazioni mostrate qui valgono per tutte le scrivanie."
+          }
+        }
+      }
+    },
+    "Le bureau sous la souris" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Schreibtisch unter dem Zeiger"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The desktop under the pointer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El escritorio bajo el puntero"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La scrivania sotto il puntatore"
+          }
+        }
+      }
+    },
     "Le centre" : {
       "localizations" : {
         "de" : {
@@ -14383,6 +15059,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il punto scelto non si sposta: Top Dock cresce attorno a esso senza mai uscire dal suo spazio, tra i menu e le icone. Se il punto è troppo lontano, si ferma allo «Spazio minimo» dai menu e dalle icone (sezione Margini). Con la scrivania attuale, Top Dock scorre a ogni cambio di scrivania, ma non durante il passaggio del mouse. Torna su «Automatico» per centrarlo di nuovo."
+          }
+        }
+      }
+    },
+    "Le reste du bureau, sauf la fenêtre visée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Rest des Schreibtischs, außer dem anvisierten Fenster."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest of the desktop, except the targeted window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El resto del escritorio, salvo la ventana apuntada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il resto della scrivania, tranne la finestra puntata."
           }
         }
       }
@@ -14641,6 +15345,34 @@
         }
       }
     },
+    "Les autres bureaux, et selon le réglage le reste du bureau visé." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die anderen Schreibtische und, je nach Einstellung, der Rest des anvisierten Schreibtischs."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other desktops and, depending on the setting, the rest of the targeted desktop."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los demás escritorios y, según el ajuste, el resto del escritorio apuntado."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le altre scrivanie e, secondo l'impostazione, il resto della scrivania puntata."
+          }
+        }
+      }
+    },
     "Les bureaux affichés de tous les écrans" : {
       "localizations" : {
         "de" : {
@@ -14753,58 +15485,58 @@
         }
       }
     },
-    "Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les choix ci-dessus comptent dans l'ordre : en cas de conflit, le premier l'emporte." : {
+    "Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les règles allumées ci-dessus comptent dans l'ordre : en cas de conflit, la première l'emporte." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Fenster einer Gruppe rücken als ein Block, ihre Lage zueinander bleibt erhalten. Die Optionen oben zählen der Reihe nach: Bei einem Konflikt gewinnt die erste."
+            "value" : "Die Fenster einer Gruppe rücken als ein Block, ihre Lage zueinander bleibt erhalten. Die eingeschalteten Regeln oben zählen der Reihe nach: Bei einem Konflikt gewinnt die erste."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A group's windows move apart as one block, keeping their places relative to each other. The choices above count in order: in a conflict, the first one wins."
+            "value" : "A group's windows move apart as one block, keeping their places relative to each other. The rules turned on above count in order: in a conflict, the first one wins."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las ventanas de un grupo se separan en bloque, en su sitio unas respecto a otras. Las opciones de arriba cuentan en orden: en caso de conflicto, gana la primera."
+            "value" : "Las ventanas de un grupo se separan en bloque, en su sitio unas respecto a otras. Las reglas activadas arriba cuentan en orden: en caso de conflicto, gana la primera."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le finestre di un gruppo si spostano in blocco, al loro posto l'una rispetto all'altra. Le scelte qui sopra contano in ordine: in caso di conflitto, vince la prima."
+            "value" : "Le finestre di un gruppo si spostano in blocco, al loro posto l'una rispetto all'altra. Le regole attivate qui sopra contano in ordine: in caso di conflitto, vince la prima."
           }
         }
       }
     },
-    "Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les choix ci-dessus comptent dans l'ordre : en cas de conflit, le premier l'emporte. « Durée de maintien » : la fenêtre visée reste choisie ce temps, même si la souris passe sur une voisine." : {
+    "Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les règles allumées ci-dessus comptent dans l'ordre : en cas de conflit, la première l'emporte. « Durée de maintien » : la fenêtre visée reste choisie ce temps, même si la souris passe sur une voisine." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Fenster einer Gruppe rücken als ein Block, ihre Lage zueinander bleibt erhalten. Die Optionen oben zählen der Reihe nach: Bei einem Konflikt gewinnt die erste. „Haltedauer“: Das anvisierte Fenster bleibt so lange gewählt, auch wenn der Zeiger über ein benachbartes fährt."
+            "value" : "Die Fenster einer Gruppe rücken als ein Block, ihre Lage zueinander bleibt erhalten. Die eingeschalteten Regeln oben zählen der Reihe nach: Bei einem Konflikt gewinnt die erste. „Haltedauer“: Das anvisierte Fenster bleibt so lange gewählt, auch wenn der Zeiger über ein benachbartes fährt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A group's windows move apart as one block, keeping their places relative to each other. The choices above count in order: in a conflict, the first one wins. “Hold time”: the targeted window stays chosen this long, even if the pointer passes over a neighbor."
+            "value" : "A group's windows move apart as one block, keeping their places relative to each other. The rules turned on above count in order: in a conflict, the first one wins. “Hold time”: the targeted window stays chosen this long, even if the pointer passes over a neighbor."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las ventanas de un grupo se separan en bloque, en su sitio unas respecto a otras. Las opciones de arriba cuentan en orden: en caso de conflicto, gana la primera. «Tiempo de retención»: la ventana apuntada sigue elegida durante ese tiempo, aunque el puntero pase sobre una vecina."
+            "value" : "Las ventanas de un grupo se separan en bloque, en su sitio unas respecto a otras. Las reglas activadas arriba cuentan en orden: en caso de conflicto, gana la primera. «Tiempo de retención»: la ventana apuntada sigue elegida durante ese tiempo, aunque el puntero pase sobre una vecina."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le finestre di un gruppo si spostano in blocco, al loro posto l'una rispetto all'altra. Le scelte qui sopra contano in ordine: in caso di conflitto, vince la prima. «Durata di mantenimento»: la finestra puntata resta scelta per questo tempo, anche se il puntatore passa su una vicina."
+            "value" : "Le finestre di un gruppo si spostano in blocco, al loro posto l'una rispetto all'altra. Le regole attivate qui sopra contano in ordine: in caso di conflitto, vince la prima. «Durata di mantenimento»: la finestra puntata resta scelta per questo tempo, anche se il puntatore passa su una vicina."
           }
         }
       }
@@ -14945,6 +15677,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le icone posizionate su scrivanie e gruppi scompaiono; le finestre restano. Non è un'impostazione: «Ripristina» non lo tocca."
+          }
+        }
+      }
+    },
+    "Les icônes posées sur les aperçus grossissent sous la souris, à part de la barre." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole auf den Vorschauen werden unter dem Zeiger größer, unabhängig von der Leiste."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icons placed on the previews grow under the pointer, separately from the bar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los iconos colocados sobre las previsualizaciones se agrandan bajo el puntero, aparte de la barra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le icone poste sulle anteprime si ingrandiscono sotto il puntatore, separatamente dalla barra."
           }
         }
       }
@@ -15260,6 +16020,34 @@
         }
       }
     },
+    "Loupe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnification"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lente"
+          }
+        }
+      }
+    },
     "Loupe au survol" : {
       "localizations" : {
         "de" : {
@@ -15284,6 +16072,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lente al passaggio del puntatore"
+          }
+        }
+      }
+    },
+    "Loupe et assombrissement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupe und Abdunklung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnification and dimming"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupa y oscurecimiento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lente e scurimento"
           }
         }
       }
@@ -16764,6 +17580,64 @@
         }
       }
     },
+    "Mur complet" : {
+      "comment" : "VoiceOver: edge tab wall strength, full wall",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komplette Wand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full wall"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muro completo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muro completo"
+          }
+        }
+      }
+    },
+    "Mur de la languette" : {
+      "comment" : "Slider: how hard the screen-edge tab of previews holds the pointer back",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wand an der Lasche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edge tab wall"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muro de la pestaña"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muro della linguetta"
+          }
+        }
+      }
+    },
     "Ne plus garder" : {
       "localizations" : {
         "de" : {
@@ -17190,6 +18064,292 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opacità delle icone dello scaffale"
+          }
+        }
+      }
+    },
+    "Poussée contre le bord de l'écran, la souris s'y arrête ; lancée assez vite, elle passe." : {
+      "comment" : "Slider description: the screen-edge tab of previews stops a slow pointer; a fast flick passes through",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegen den Bildschirmrand geschoben, hält der Zeiger dort an; schnell genug bewegt, geht er hindurch."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushed against the screen edge, the pointer stops there; flicked fast enough, it passes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empujado contra el borde de la pantalla, el puntero se detiene ahí; lanzado con suficiente rapidez, pasa."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spinto contro il bordo dello schermo, il puntatore si ferma lì; lanciato abbastanza velocemente, passa."
+          }
+        }
+      }
+    },
+    "Préférences à part pour le bureau courant" : {
+      "comment" : "Previews: toggle giving the current desktop and the other desktops their own settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Einstellungen für den aktuellen Schreibtisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate settings for the current desktop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes propios para el escritorio actual"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni separate per la scrivania attuale"
+          }
+        }
+      }
+    },
+    "Sans mur" : {
+      "comment" : "Edge tab wall strength: no wall",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Wand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wall"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin muro"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun muro"
+          }
+        }
+      }
+    },
+    "Seulement les autres bureaux" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die anderen Schreibtische"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the other desktops"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo los demás escritorios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo le altre scrivanie"
+          }
+        }
+      }
+    },
+    "Sur la barre, celui de la pastille survolée ; sur les aperçus, celui sous la souris. Il grossit vers le bas, plus bas que les autres." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Leiste der Schreibtisch der überfahrenen Kapsel, in den Vorschauen der unter dem Zeiger. Er wächst nach unten, tiefer als die anderen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the bar, the hovered pill’s desktop; on the previews, the one under the pointer. It grows downward, lower than the others."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra, el de la pastilla bajo el puntero; en las previsualizaciones, el que está bajo el puntero. Crece hacia abajo, más abajo que los demás."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sulla barra, quella della pillola sotto il puntatore; sulle anteprime, quella sotto il puntatore. Si ingrandisce verso il basso, più in basso delle altre."
+          }
+        }
+      }
+    },
+    "Tout sauf la fenêtre visée" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles außer dem anvisierten Fenster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything except the targeted window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo salvo la ventana apuntada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto tranne la finestra puntata"
+          }
+        }
+      }
+    },
+    "Un aperçu s'ouvre sous la barre. Après une pause sur une miniature, la fenêtre peut s'afficher en taille réelle ; un clic la met au premier plan, et un clic sur le fond d'un bureau y emmène. Une petite horloge signale une image peut-être ancienne." : {
+      "comment" : "Previews: section footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Vorschau öffnet sich unter der Leiste. Nach einer Pause auf einer Miniatur kann das Fenster in Originalgröße erscheinen; ein Klick holt es nach vorn, und ein Klick auf den Hintergrund eines Schreibtischs bringt Sie dorthin. Eine kleine Uhr kennzeichnet ein möglicherweise altes Bild."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A preview opens below the bar. After a pause on a thumbnail, the window can appear at full size; a click brings it to the front, and a click on the background of a desktop takes you there. A small clock marks a possibly outdated image."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una vista previa se abre bajo la barra. Tras una pausa sobre una miniatura, la ventana puede mostrarse a tamaño real; un clic la trae al frente, y un clic en el fondo de un escritorio le lleva allí. Un pequeño reloj indica una imagen quizá antigua."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'anteprima si apre sotto la barra. Dopo una pausa su una miniatura, la finestra può apparire a grandezza reale; un clic la porta in primo piano, e un clic sullo sfondo di una scrivania porta su quella scrivania. Un piccolo orologio segnala un'immagine forse vecchia."
+          }
+        }
+      }
+    },
+    "« Mur de la languette » : plus il est fort, plus il faut lancer la souris vite pour passer sur l'écran d'à côté, sans qu'elle soit retenue. « Complet » : elle ne passe pas tant que des aperçus restent cachés ; « Sans mur » : elle passe, et les aperçus se ferment. Une fois tous les aperçus entrés, le mur faiblit." : {
+      "comment" : "Section footer: what the strength of the screen-edge tab wall of previews means",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Wand an der Lasche“: Je stärker sie ist, desto schneller muss der Zeiger bewegt werden, um ohne Halt auf den benachbarten Bildschirm zu gelangen. „Komplett“: Er geht nicht hindurch, solange noch Vorschauen verborgen sind; „Keine Wand“: Er geht hindurch, und die Vorschauen schließen sich. Sobald alle Vorschauen da sind, wird die Wand schwächer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Edge tab wall”: the stronger it is, the faster you need to flick the pointer to move on to the next display, without it being held back. “Full”: it doesn't pass while previews are still hidden; “No wall”: it passes, and the previews close. Once all previews are in, the wall weakens."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Muro de la pestaña»: cuanto más fuerte es, más rápido hay que lanzar el puntero para pasar a la pantalla de al lado sin que quede retenido. «Completo»: no pasa mientras queden vistas previas ocultas; «Sin muro»: pasa, y las vistas previas se cierran. Cuando todas las vistas previas han entrado, el muro se debilita."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Muro della linguetta»: più è forte, più bisogna lanciare il puntatore velocemente per passare allo schermo accanto senza essere trattenuto. «Completo»: non passa finché restano anteprime nascoste; «Nessun muro»: passa, e le anteprime si chiudono. Quando tutte le anteprime sono entrate, il muro si indebolisce."
+          }
+        }
+      }
+    },
+    "« Au survol de la barre » : le bureau de la pastille et la fenêtre de l'icône survolées restent clairs. « Au survol des aperçus » : ceux sous la souris." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Beim Überfahren der Leiste“: Der Schreibtisch der Kapsel und das Fenster des Symbols unter dem Zeiger bleiben hell. „Beim Überfahren der Vorschauen“: die unter dem Zeiger."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“When hovering the bar”: the desktop of the hovered pill and the window of the hovered icon stay bright. “When hovering the previews”: those under the pointer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Al pasar sobre la barra»: el escritorio de la pastilla y la ventana del icono bajo el puntero quedan claros. «Al pasar sobre las previsualizaciones»: los que están bajo el puntero."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Al passaggio sulla barra»: la scrivania della pillola e la finestra dell'icona sotto il puntatore restano chiare. «Al passaggio sulle anteprime»: quelle sotto il puntatore."
+          }
+        }
+      }
+    },
+    "Écartement des fenêtres" : {
+      "comment" : "Previews: section title, settings shared by all desktops",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auseinanderschieben der Fenster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreading windows apart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separación de las ventanas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distanziamento delle finestre"
           }
         }
       }
@@ -23344,7 +24504,7 @@
       }
     },
     "Tous les bureaux" : {
-      "comment" : "Settings option: one pill per desktop",
+      "comment" : "Settings option: all desktops",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23788,34 +24948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un'anteprima di un altro schermo richiede la sua icona nella barra, almeno al passaggio."
-          }
-        }
-      }
-    },
-    "Un aperçu s'ouvre sous la barre. « Bureau courant » : celui où vous êtes (pendant un survol, celui de départ) ; chaque genre de bureau a ses propres préférences, et les deux peuvent être différents. Après une pause sur une miniature, la fenêtre peut s'afficher en taille réelle ; un clic la met au premier plan, et un clic sur le fond d'un bureau y emmène. Une petite horloge signale une image peut-être ancienne." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Vorschau öffnet sich unter der Leiste. „Aktueller Schreibtisch“: der, auf dem Sie sind (beim Überfahren der Ausgangsschreibtisch); jede Art von Schreibtisch hat eigene Einstellungen, und beide können sich unterscheiden. Nach einer Pause auf einer Miniatur kann das Fenster in Originalgröße erscheinen; ein Klick holt es nach vorn, und ein Klick auf den Hintergrund eines Schreibtischs bringt Sie dorthin. Eine kleine Uhr kennzeichnet ein möglicherweise altes Bild."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A preview opens below the bar. “Current desktop”: the one you are on (during a hover, the one you started from); each kind of desktop has its own settings, and the two can differ. After a pause on a thumbnail, the window can appear at full size; a click brings it to the front, and a click on the background of a desktop takes you there. A small clock marks a possibly outdated image."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una vista previa se abre bajo la barra. «Escritorio actual»: aquel en el que está (al pasar el ratón, el de partida); cada tipo de escritorio tiene sus propios ajustes, y ambos pueden ser distintos. Tras una pausa sobre una miniatura, la ventana puede mostrarse a tamaño real; un clic la trae al frente, y un clic en el fondo de un escritorio le lleva allí. Un pequeño reloj indica una imagen quizá antigua."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un'anteprima si apre sotto la barra. «Scrivania corrente»: quella in cui si trova (durante un passaggio, quella di partenza); ogni tipo di scrivania ha le sue impostazioni, e le due possono differire. Dopo una pausa su una miniatura, la finestra può apparire a grandezza reale; un clic la porta in primo piano, e un clic sullo sfondo di una scrivania ci porta lì. Un piccolo orologio segnala un'immagine forse vecchia."
           }
         }
       }

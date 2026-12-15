@@ -30,12 +30,23 @@ extension BarreVue {
         return couche.convert(logo.bounds, from: logo)
     }
 
-    /// Cadre d'un logo dans la vue tel qu'il est affiché à l'instant (ressort de la loupe en cours compris).
+    /// Cadre d'un logo dans la vue tel qu'il est affiché à l'instant : ressort de la loupe en cours compris, et
+    /// glissements de sa pastille ou de la rangée (redisposition animée), chaque calque au-dessus de lui compté à
+    /// sa place affichée.
     func cadreAfficheLogo(_ id: CGWindowID, bureau: UInt64) -> CGRect? {
         guard let calques = calques(du: bureau), let logo = calques.logos[id], let couche = coucheContenu else {
             return nil
         }
-        return couche.convert(Self.cadreAffiche(logo), from: calques.fond)
+        var cadre = Self.cadreAffiche(logo)
+        var parent = logo.superlayer
+        while let calque = parent, calque !== couche {
+            let affiche = calque.presentation() ?? calque
+            guard let dessus = affiche.superlayer else { break }
+            cadre = affiche.convert(cadre, to: dessus)
+            parent = calque.superlayer
+        }
+        assert(parent === couche, "le calque des pastilles contient leurs logos")
+        return cadre
     }
 
     /// Cadre au repos d'un logo dans la vue (sans la loupe) : sous une souris posée en son centre, c'est

@@ -88,6 +88,89 @@ final class ActionsFenetresTests: XCTestCase {
         XCTAssertEqual(replis, [7])
     }
 
+    /// Étapes de `OperationsAX.premierPlan`, dans l'ordre où elles ont été faites.
+    private func etapesPremierPlan(
+        masquee: Bool = false,
+        fenetreSeule: Bool = true,
+        valide: Bool = true
+    ) -> (etapes: [String], notes: [String]) {
+        var etapes: [String] = []
+        var notes: [String] = []
+        let etapesFaites = EtapesPremierPlan(
+            fenetreSeule: { pid, id in
+                etapes.append("fenêtre seule \(pid) \(id)")
+                return fenetreSeule
+            },
+            fenetreDevantSeule: { pid in
+                etapes.append("fenêtre de devant \(pid)")
+                return true
+            },
+            lever: { etapes.append("lever") },
+            repli: { etapes.append("repli \($0)") },
+            noter: { notes.append($0) }
+        )
+        OperationsAX.premierPlan(
+            Fenetre(id: 99, pid: 7, bundle: "com.apple.finder"),
+            masquee: masquee,
+            etapes: etapesFaites,
+            valide: { valide }
+        )
+        return (etapes, notes)
+    }
+
+    /// Finder avec une fenêtre par écran, celle de l'écran principal clé : le clic sur la fenêtre du
+    /// deuxième écran nomme celle-ci à l'activation, puis la lève ; la fenêtre de devant de l'app (sa clé,
+    /// sur l'autre écran) n'est jamais activée.
+    func testPremierPlan_fenetreNommeeALActivation_puisLevee() {
+        let resultat = etapesPremierPlan()
+        XCTAssertEqual(resultat.etapes, ["fenêtre seule 7 99", "lever"])
+        XCTAssertEqual(resultat.notes, [])
+    }
+
+    func testPremierPlan_refuse_ancienneVoieNotee() {
+        let resultat = etapesPremierPlan(fenetreSeule: false)
+        XCTAssertEqual(resultat.etapes, ["fenêtre seule 7 99", "lever", "fenêtre de devant 7"])
+        XCTAssertEqual(resultat.notes.count, 1)
+    }
+
+    func testPremierPlan_appMasquee_renduVisibleParLeRepli() {
+        let resultat = etapesPremierPlan(masquee: true)
+        XCTAssertEqual(resultat.etapes, ["lever", "repli 7"], "seul `activate()` rend l'app visible à coup sûr")
+    }
+
+    func testPremierPlan_abandonnee_aucuneActivation() {
+        XCTAssertEqual(etapesPremierPlan(valide: false).etapes, [])
+        XCTAssertEqual(etapesPremierPlan(masquee: true, valide: false).etapes, [])
+    }
+
+    /// Un autre clic arrive pendant la voie nommée refusée : la voie de secours n'active plus rien.
+    func testPremierPlan_abandonneeApresLeRefus_sansSecours() {
+        var lectures = 0
+        var etapes: [String] = []
+        let etapesFaites = EtapesPremierPlan(
+            fenetreSeule: { _, _ in
+                etapes.append("fenêtre seule")
+                return false
+            },
+            fenetreDevantSeule: { _ in
+                etapes.append("fenêtre de devant")
+                return true
+            },
+            lever: { etapes.append("lever") },
+            repli: { _ in etapes.append("repli") }
+        )
+        OperationsAX.premierPlan(
+            Fenetre(id: 99, pid: 7, bundle: "com.apple.finder"),
+            masquee: false,
+            etapes: etapesFaites,
+            valide: {
+                lectures += 1
+                return lectures == 1
+            }
+        )
+        XCTAssertEqual(etapes, ["fenêtre seule", "lever"])
+    }
+
     /// Une app figée (ici, une file bloquée) ne bloque jamais l'appelant : chaque action revient
     /// aussitôt, puis est faite dans l'ordre quand la file reprend.
     func testActionsSysteme_neBloquentPasLeFilPrincipal() async {

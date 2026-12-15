@@ -3,21 +3,23 @@ import SwiftUI
 // MARK: - Aperçus et délais
 
 extension PreferencesVue {
-    /// Réglage du genre de bureau montré (bureau courant ou autres bureaux).
+    /// Réglage du genre de bureau montré (bureau courant ou autres bureaux, ou tous les bureaux).
     func profil<Valeur>(_ chemin: WritableKeyPath<ReglagesApercus, Valeur>) -> Binding<Valeur> {
-        let complet = modele.cheminApercus.appending(path: chemin)
-        return Binding(get: { modele.reglages[keyPath: complet] }, set: { modele.reglages[keyPath: complet] = $0 })
+        Binding(
+            get: { modele.reglages[keyPath: modele.cheminApercus][keyPath: chemin] },
+            set: { valeur in modele.modifierApercus { $0[keyPath: chemin] = valeur } }
+        )
     }
 
     /// Curseur d'un réglage du genre de bureau montré.
-    private func curseurApercus(
+    func curseurApercus(
         _ titre: LocalizedStringKey,
         _ chemin: WritableKeyPath<ReglagesApercus, CGFloat>,
         _ bornes: ClosedRange<CGFloat>,
         pas: CGFloat,
         format: FormatValeur
     ) -> some View {
-        curseur(titre, modele.cheminApercus.appending(path: chemin), bornes, pas: pas, format: format)
+        curseur(titre, profil(chemin), defaut: ReglagesApercus.standard[keyPath: chemin], (bornes, pas), format: format)
     }
 
     private var texteCopie: LocalizedStringKey {
@@ -32,12 +34,13 @@ extension PreferencesVue {
     }
 
     /// Le genre d'aperçu en vigueur : une rangée d'icônes seules n'a pas de pastille à montrer en miniature.
-    private var modeMontre: ReglagesApercus.Mode {
+    var modeMontre: ReglagesApercus.Mode {
         modele.autresBureauxPossibles ? reglagesMontres.mode : .fenetres
     }
 
     private var titreEcart: LocalizedStringKey {
-        modele.apercusAutresMontres
+        guard modele.apercusParGenre else { return "Écartement des fenêtres" }
+        return modele.apercusAutresMontres
             ? "Écartement des fenêtres (autres bureaux)"
             : "Écartement des fenêtres (bureau courant)"
     }
@@ -49,20 +52,20 @@ extension PreferencesVue {
         }
         guard reglagesMontres.gardeLaVisee else {
             return """
-            Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les choix \
-            ci-dessus comptent dans l'ordre : en cas de conflit, le premier l'emporte.
+            Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les règles \
+            allumées ci-dessus comptent dans l'ordre : en cas de conflit, la première l'emporte.
             """
         }
         return """
-        Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les choix \
-        ci-dessus comptent dans l'ordre : en cas de conflit, le premier l'emporte. « Durée de maintien » : la \
-        fenêtre visée reste choisie ce temps, même si la souris passe sur une voisine.
+        Les fenêtres d'un groupe s'écartent d'un bloc, à leur place les unes par rapport aux autres. Les règles \
+        allumées ci-dessus comptent dans l'ordre : en cas de conflit, la première l'emporte. « Durée de maintien » : \
+        la fenêtre visée reste choisie ce temps, même si la souris passe sur une voisine.
         """
     }
 
     /// Un bureau en miniature dont les fenêtres ne s'écartent pas garde ses icônes dans la barre : sans autre
     /// aperçu que des bureaux, « Icônes en face des aperçus » n'aurait aucun effet.
-    private var iconesDansLaBarre: Bool {
+    var iconesDansLaBarre: Bool {
         modeMontre == .bureau && !reglagesMontres.ecarter
     }
 
@@ -81,6 +84,9 @@ extension PreferencesVue {
                     sectionEcart
                 }
                 sectionPresentationApercus
+                if loupeApercusPossible {
+                    sectionLoupeApercus
+                }
                 sectionTailleReelle
             }
             if modele.apercusQuelquePart {
@@ -93,6 +99,16 @@ extension PreferencesVue {
     private var sectionApercus: some View {
         Section {
             if modele.autresBureauxPossibles {
+                Toggle(isOn: $modele.apercusDistincts) {
+                    Text("Préférences à part pour le bureau courant")
+                    Text("""
+                    Le bureau où vous êtes (pendant un survol, celui de départ) se règle à part, par exemple pour \
+                    n'ouvrir des aperçus que sur les autres bureaux. Coupé, les préférences montrées ici valent \
+                    pour tous les bureaux.
+                    """)
+                }
+            }
+            if modele.apercusParGenre {
                 Picker("Préférences pour", selection: $modele.apercusAutresMontres) {
                     Text("Le bureau courant").tag(false)
                     Text("Les autres bureaux").tag(true)
@@ -100,7 +116,12 @@ extension PreferencesVue {
                 .pickerStyle(.segmented)
                 Button(texteCopie) { modele.copierApercus() }
             }
-            Toggle("Aperçus sur ces bureaux", isOn: profil(\.actifs))
+            // Communs, les aperçus se coupent par l'interrupteur du module : seulement pour en rendre.
+            if modele.apercusParGenre {
+                Toggle("Aperçus sur ces bureaux", isOn: profil(\.actifs))
+            } else if !reglagesMontres.actifs {
+                Toggle("Aperçus sur tous les bureaux", isOn: profil(\.actifs))
+            }
             if modele.autresBureauxInvisibles {
                 HStack {
                     Text("Les autres bureaux n'apparaissent pas dans la barre, même au survol.")
@@ -139,11 +160,9 @@ extension PreferencesVue {
                     }
                 }
                 aide("""
-                Un aperçu s'ouvre sous la barre. « Bureau courant » : celui où vous êtes (pendant un survol, \
-                celui de départ) ; chaque genre de bureau a ses propres préférences, et les deux peuvent être \
-                différents. Après une pause sur une miniature, la fenêtre peut s'afficher en taille réelle ; \
-                un clic la met au premier plan, et un clic sur le fond d'un bureau y emmène. Une petite horloge \
-                signale une image peut-être ancienne.
+                Un aperçu s'ouvre sous la barre. Après une pause sur une miniature, la fenêtre peut s'afficher en \
+                taille réelle ; un clic la met au premier plan, et un clic sur le fond d'un bureau y emmène. Une \
+                petite horloge signale une image peut-être ancienne.
                 """)
             }
         }
@@ -237,12 +256,13 @@ extension PreferencesVue {
 
     /// Choix du lieu de la taille réelle : sur le bureau courant seul, la fenêtre est déjà sur le bureau affiché.
     private var tailleReelleAilleurs: Bool {
-        reglagesMontres.tailleReelle && (modele.apercusAutresMontres || reglagesMontres.ou != .bureau)
+        reglagesMontres.tailleReelle && (modele.autresConcernes || reglagesMontres.ou != .bureau)
     }
 
-    /// La visite d'un bureau a un effet sur le genre de bureau montré.
+    /// La visite d'un bureau a un effet sur le genre de bureau montré (communs : sur l'un des deux).
     private var bureauTailleReellePossible: Bool {
-        visiteBureauPossible(courant: !(modele.autresBureauxPossibles && modele.apercusAutresMontres))
+        !modele.autresMontres && visiteBureauPossible(courant: true)
+            || modele.autresConcernes && visiteBureauPossible(courant: false)
     }
 
     private func visiteBureauPossible(courant: Bool) -> Bool {
@@ -306,9 +326,14 @@ extension PreferencesVue {
                     Text("Languette du bord de l'écran")
                     Text("Elle apparaît quand des aperçus sont cachés par le bord, et les fait entrer un à un.")
                 }
+                ligneForceMur
             }
         } header: {
             Text("Présentation")
+        } footer: {
+            if reglagesMontres.rangeePossible {
+                aideForceMur
+            }
         }
     }
 
@@ -320,12 +345,9 @@ extension PreferencesVue {
             }
             if reglagesMontres.ecarter {
                 Group {
-                    Picker("Quand", selection: profil(\.momentEcart)) {
-                        Text("Au survol de l'aperçu").tag(ReglagesApercus.MomentEcart.survol)
-                        Text("Toujours").tag(ReglagesApercus.MomentEcart.toujours)
-                    }
-                    // Toujours écartées, les fenêtres ne bougent plus quand la souris arrive : rien à garder.
-                    if reglagesMontres.momentEcart == .survol {
+                    choixMomentEcart
+                    // Écartées dès la pastille, les fenêtres ne bougent plus quand la souris arrive : rien à garder.
+                    if reglagesMontres.viseeGardable {
                         Toggle(isOn: profil(\.garderPlace)) {
                             Text("La fenêtre visée garde sa place")
                             Text("En allant de l'icône à l'aperçu, sa fenêtre ne bouge pas : la souris arrive dessus.")
@@ -368,49 +390,43 @@ extension PreferencesVue {
         }
     }
 
-    var sectionSansClic: some View {
-        Section {
-            Group {
-                curseur(
-                    "Délai avant de retenir une fenêtre",
-                    \.dureeSansClic,
-                    Reglages.bornesDureeSansClic,
-                    pas: 0.05,
-                    format: .secondes
-                )
-                Toggle("Confirmer en allant vers la fenêtre", isOn: $modele.reglages.sansClicMouvement)
-                if modele.reglages.bureauxEnApercus {
-                    Toggle(isOn: $modele.reglages.sansClicBureau) {
-                        Text("Retenir aussi un bureau")
-                        Text(
-                            """
-                            Une pause sur le fond de son aperçu le retient ; quitter les aperçus y emmène. La \
-                            confirmation va vers son écran.
-                            """
-                        )
-                    }
-                    if modele.reglages.sansClicBureau {
-                        Toggle(isOn: $modele.reglages.sansClicBureauSeul) {
-                            Text("Viser seulement les bureaux")
-                            Text(
-                                """
-                                Dans un aperçu de bureau, une pause le retient où qu'elle soit, même sur une \
-                                fenêtre ; aucune fenêtre n'y est retenue.
-                                """
-                            )
-                        }
-                    }
+    /// Quels bureaux s'écartent, la souris sur la pastille puis sur les aperçus. Un bureau seul : quand. Les
+    /// choix ramenés à ce que ces aperçus montrent (`ecartPastillesEffectif`).
+    @ViewBuilder private var choixMomentEcart: some View {
+        // Sans pastille à montrer en miniature (rangée d'icônes seules), « le bureau de la pastille » ne vaut rien.
+        let pastilles = Binding(
+            get: {
+                let effectif = reglagesMontres.ecartPastillesEffectif
+                return effectif == .sonBureau && modeMontre != .bureau ? .aucun : effectif
+            },
+            set: { valeur in modele.modifierApercus { $0.ecartPastilles = valeur } }
+        )
+        let survol: LocalizedStringKey = modeMontre == .bureau
+            ? "Au survol d'une pastille, écarter" : "Au survol d'une icône, écarter"
+        if reglagesMontres.bureauxCoteACote {
+            Picker(selection: pastilles) {
+                Text("Aucun bureau").tag(ReglagesApercus.EcartPastilles.aucun)
+                if modeMontre == .bureau {
+                    Text("Le bureau de la pastille").tag(ReglagesApercus.EcartPastilles.sonBureau)
+                }
+                Text("Tous les bureaux").tag(ReglagesApercus.EcartPastilles.tous)
+            } label: {
+                Text(survol)
+                Text("Avant même d'aller sur les aperçus.")
+            }
+            // Tous écartés dès la pastille, ils le restent sur les aperçus.
+            if reglagesMontres.ecartPastillesEffectif != .tous {
+                Picker("Au survol des aperçus, écarter", selection: profil(\.ecartApercus)) {
+                    Text("Le bureau sous la souris").tag(ReglagesApercus.EcartApercus.sousLaSouris)
+                    Text("Tous les bureaux").tag(ReglagesApercus.EcartApercus.tous)
                 }
             }
-            .disabled(!modele.reglages.modeSansClic)
-        } footer: {
-            aide("""
-            Une pause sur une miniature retient sa fenêtre (anneau de couleur) ; quitter ensuite les aperçus \
-            la met au premier plan, sans clic. Revenir vers la barre n'en fait rien. « Confirmer en allant \
-            vers la fenêtre » : seule une sortie en direction de la fenêtre en taille réelle compte.
-            """)
+        } else {
+            Picker("Quand", selection: pastilles) {
+                Text("Au survol de l'aperçu").tag(ReglagesApercus.EcartPastilles.aucun)
+                Text("Dès le survol de la pastille").tag(ReglagesApercus.EcartPastilles.sonBureau)
+            }
         }
-        .disabled(!modele.apercusQuelquePart)
     }
 
     private var sectionDelais: some View {

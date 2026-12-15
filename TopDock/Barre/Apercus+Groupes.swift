@@ -24,8 +24,8 @@ struct ApercuGroupe: Equatable {
     /// Ordre de superposition, la plus en avant d'abord (l'ordre d'usage récent de l'index ; celles
     /// qui n'y sont pas passent derrière).
     var plans: [CGWindowID] = []
-    /// Aperçu du bureau réduit : toutes les fenêtres d'une pastille, posées sur l'écran entier avec son
-    /// fond, sans bouton « Modifier le groupe ».
+    /// Aperçu du bureau réduit : toutes les fenêtres d'une pastille, posées sur l'écran (sans la barre de
+    /// menus) avec son fond, sans bouton « Modifier le groupe ».
     var bureauEntier = false
     /// Bureau réduit : le groupe (numéroté) de chaque fenêtre groupée, et la couleur de chaque groupe ;
     /// les fenêtres d'un groupe y partagent un cadre et restent ensemble quand elles s'écartent.
@@ -121,7 +121,7 @@ extension DispositionApercus {
     /// fenêtre sans cadre connu prend la moitié du cadre, en haut à gauche. L'échelle est bornée pour
     /// qu'aucune fenêtre ne soit dessinée plus grande que sa capture (`boite`). Le panneau est centré sous
     /// `ancre`, gardé dans le cadre visible, et borné par sa place sous la barre. Bureau réduit
-    /// (`bureau` : l'écran entier, coordonnées du haut) : le cadre commun est l'écran, plus grand, et
+    /// (`bureau` : l'écran sans la barre de menus, coordonnées du haut) : le cadre commun est l'écran, plus grand, et
     /// toujours de la même taille, quelles que soient ses fenêtres (pas de borne des captures). Le tout
     /// est multiplié par la taille des aperçus (`parametres.facteur`).
     static func disposerGroupe(
@@ -133,7 +133,8 @@ extension DispositionApercus {
         parametres: Parametres = .standard
     ) -> DispositionApercus {
         let connus = cadres.compactMap(\.self).filter { $0.width > 0 && $0.height > 0 }
-        // Bureau réduit : l'écran seul (une fenêtre qui en déborde déborde aussi du cadre commun).
+        // Bureau réduit : l'écran seul (une fenêtre qui en déborde, ou qui passe sous la barre de menus, déborde
+        // aussi du cadre commun).
         let englobant = bureau ?? connus.dropFirst().reduce(
             connus.first ?? CGRect(x: 0, y: 0, width: 1600, height: 1000)
         ) { $0.union($1) }

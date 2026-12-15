@@ -26,6 +26,7 @@ final class ReglagesFinsTests: XCTestCase {
 
     func testApercusPermis_parBureau() {
         var reglages = Reglages.standard
+        reglages.apercusDistincts = true
         reglages.apercusCourant.actifs = false
         XCTAssertFalse(reglages.apercusPermis(courant: true))
         XCTAssertTrue(reglages.apercusPermis(courant: false))
@@ -52,19 +53,21 @@ final class ReglagesFinsTests: XCTestCase {
     }
 
     func testReglagesDAperçus_bornes() throws {
-        let json = #"{"apercusAutres":{"taille":9,"maintien":5,"momentEcart":"inconnu","resterPres":false}}"#
+        let json = #"{"apercusAutres":{"taille":9,"maintien":5,"ecartPastilles":"inconnu","resterPres":false}}"#
         let reglages = try JSONDecoder().decode(Reglages.self, from: Data(json.utf8))
         XCTAssertEqual(reglages.apercusAutres.taille, ReglagesApercus.bornesTaille.upperBound)
         XCTAssertEqual(reglages.apercusAutres.maintien, ReglagesApercus.bornesMaintien.upperBound)
-        XCTAssertEqual(reglages.apercusAutres.momentEcart, .survol, "valeur inconnue : celle par défaut")
+        XCTAssertEqual(reglages.apercusAutres.ecartPastilles, .aucun, "valeur inconnue : celle par défaut")
         XCTAssertFalse(reglages.apercusAutres.resterPres)
         XCTAssertEqual(reglages.apercusCourant, ReglagesApercus(), "l'autre genre garde ses valeurs")
     }
 
     func testEnregistreEtRecharge() throws {
         var reglages = Reglages.standard
+        reglages.apercusDistincts = true
         reglages.apercusAutres.actifs = false
-        reglages.apercusAutres.momentEcart = .toujours
+        reglages.apercusAutres.ecartPastilles = .sonBureau
+        reglages.apercusAutres.ecartApercus = .tous
         reglages.apercusAutres.grouperParApp = false
         reglages.logosAutresBureauxActifs = true
         reglages.delaiApercusLoupe = 0.25
@@ -86,6 +89,7 @@ final class BarresReglagesFinsTests: XCTestCase {
         let mt = monter()
         mt.regler {
             $0.survol = .clicSeulement
+            $0.apercusDistincts = true
             $0.apercusAutres.actifs = false
         }
         try mt.survolerLogo(10)
@@ -97,7 +101,10 @@ final class BarresReglagesFinsTests: XCTestCase {
 
     func testBureauMontreParLeSurvol_prendLesReglagesDesAutresBureaux() throws {
         let mt = monter()
-        mt.regler { $0.apercusCourant.actifs = false }
+        mt.regler {
+            $0.apercusDistincts = true
+            $0.apercusCourant.actifs = false
+        }
         try mt.survolerLogo(10)
         XCTAssertEqual(mt.apercus?.ouvert, true, "le bureau 2, montré par le survol, n'est pas le bureau courant")
         mt.apercus?.fermer()
@@ -114,6 +121,7 @@ final class BarresReglagesFinsTests: XCTestCase {
         mt.espaces.afficher(2, ecran: "A")
         mt.regler {
             $0.survol = .clicSeulement
+            $0.apercusDistincts = true
             $0.apercusCourant.actifs = false
         }
         try mt.survolerLogo(10)

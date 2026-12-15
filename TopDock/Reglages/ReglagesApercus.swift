@@ -15,12 +15,23 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
         case bureau
     }
 
-    /// Quand les fenêtres d'un bureau en miniature s'écartent.
-    enum MomentEcart: String, Codable, CaseIterable, Sendable {
-        /// La souris sur l'aperçu (défaut).
-        case survol
-        /// Dès l'ouverture : l'aperçu montre toujours les fenêtres écartées.
-        case toujours
+    /// Bureaux en miniature dont les fenêtres s'écartent tant que la souris est sur la barre, avant d'aller
+    /// sur les aperçus.
+    enum EcartPastilles: String, Codable, CaseIterable, Sendable {
+        /// Aucun : les fenêtres s'écartent seulement sur les aperçus (défaut).
+        case aucun
+        /// Celui de la pastille survolée, qui suit la souris d'une pastille à l'autre.
+        case sonBureau
+        /// Tous, dès l'ouverture : les aperçus montrent toujours les fenêtres écartées.
+        case tous
+    }
+
+    /// Bureaux côte à côte dont les fenêtres s'écartent, la souris sur les aperçus.
+    enum EcartApercus: String, Codable, CaseIterable, Sendable {
+        /// Celui sous la souris (défaut) ; entre deux bureaux, le dernier survolé le reste.
+        case sousLaSouris
+        /// Tous.
+        case tous
     }
 
     /// Geste qui fait agir la languette du bord de l'écran.
@@ -86,13 +97,17 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
     var bureauTailleReelle = false
     /// Aperçus cachés par le bord de l'écran : ce qui fait agir la languette.
     var languette: Languette = .survol
+    /// Force qu'il faut pour passer la languette au bord de l'écran, de 0 (aucun mur : la souris passe et quitte les
+    /// aperçus) à 1 (mur complet : elle reste, même si un autre écran est de ce côté).
+    var forceMur: CGFloat = 0.5
     /// Souris sur une miniature : les autres fenêtres de la même app sont mises en valeur.
     var memeApp = false
     /// Bureau en miniature, seul ou côte à côte : ses fenêtres s'écartent comme dans Mission Control, plus
-    /// aucune ne recouvre une autre (`DeploiementApercus`), au survol de l'aperçu ou toujours (`momentEcart`).
-    /// Sans écart, le bureau est montré tel quel et les icônes restent dans la barre.
+    /// aucune ne recouvre une autre (`DeploiementApercus`), dès la pastille (`ecartPastilles`) ou sur les
+    /// aperçus (`ecartApercus`). Sans écart, le bureau est montré tel quel et les icônes restent dans la barre.
     var ecarter = true
-    var momentEcart: MomentEcart = .survol
+    var ecartPastilles: EcartPastilles = .aucun
+    var ecartApercus: EcartApercus = .sousLaSouris
     /// Règles de l'écart, de la plus forte à la plus faible (`ReglesEcart`) : la fenêtre visée depuis son
     /// icône garde sa place (et reste choisie `maintien` secondes, même si la souris passe sur une voisine),
     /// les fenêtres d'une app se rangent ensemble, chacune reste près de sa place, toutes prennent le plus de
@@ -102,6 +117,23 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
     var grouperParApp = true
     var resterPres = true
     var occuperLaPlace = true
+    /// Icône posée sur la fenêtre survolée : elle grossit (`grossissementIcones` × la taille d'une icône de la
+    /// barre), indépendamment de la loupe de la barre et de celle des fenêtres.
+    var loupeIcones = true
+    var grossissementIcones: CGFloat = 2
+    /// Bureau en miniature : la fenêtre sous la souris sur l'aperçu grossit de `grossissementFenetres`, devant les
+    /// autres (pas celle de l'icône survolée dans la barre).
+    var loupeFenetres = false
+    var grossissementFenetres: CGFloat = 1.3
+    /// Bureaux côte à côte : la case du bureau visé (sa pastille survolée, ou elle-même sur les aperçus) grossit de
+    /// `grossissementBureaux`, les autres s'écartent et le panneau s'ouvre d'une encoche sous elle.
+    var loupeBureaux = false
+    var grossissementBureaux: CGFloat = 1.3
+    /// Bureaux en miniature : ce qui n'est pas visé s'assombrit (`assombrissement` : opacité du voile), tout sauf
+    /// la fenêtre visée ou seulement les autres bureaux (`porteeAssombrissement`).
+    var assombrir: Assombrir = .jamais
+    var assombrissement: CGFloat = 0.4
+    var porteeAssombrissement: PorteeAssombrissement = .horsFenetre
 
     var reglesEcart: ReglesEcart {
         ReglesEcart(
@@ -115,21 +147,42 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
     static let standard = ReglagesApercus()
 
     static let bornesTaille: ClosedRange<CGFloat> = 0.6 ... 2
+    static let bornesForceMur: ClosedRange<CGFloat> = 0 ... 1
     static let bornesMaintien: ClosedRange<CGFloat> = 0 ... 1
+    static let bornesGrossissementIcones: ClosedRange<CGFloat> = 1.2 ... 3
+    static let bornesGrossissementFenetres: ClosedRange<CGFloat> = 1.1 ... 2
+    static let bornesGrossissementBureaux: ClosedRange<CGFloat> = 1.1 ... 2
+    static let bornesAssombrissement: ClosedRange<CGFloat> = 0.1 ... 0.8
 
     init() {}
 
-    /// La fenêtre visée garde sa place : seulement quand les fenêtres s'écartent à l'arrivée de la souris.
-    /// Toujours écartées, elles ne bougent plus quand elle arrive ; sans écart, jamais.
+    /// Bureaux écartés dès la pastille, ramenés à ce que ces aperçus montrent : un bureau seul en miniature
+    /// est celui de la pastille (« tous » vaut « le sien ») ; les fenêtres d'une icône ne montrent pas son
+    /// bureau en miniature (« le sien » ne vaut rien).
+    var ecartPastillesEffectif: EcartPastilles {
+        switch ecartPastilles {
+        case .tous where !bureauxCoteACote: mode == .bureau ? .sonBureau : .aucun
+        case .sonBureau where mode != .bureau: .aucun
+        default: ecartPastilles
+        }
+    }
+
+    /// La fenêtre visée peut garder sa place : seulement si son bureau s'écarte à l'arrivée de la souris sur
+    /// les aperçus. Déjà écarté dès la pastille, il ne bouge plus quand elle arrive ; sans écart, jamais.
+    var viseeGardable: Bool {
+        ecarter && ecartPastillesEffectif == .aucun
+    }
+
     var gardeLaVisee: Bool {
-        ecarter && momentEcart == .survol && garderPlace
+        viseeGardable && garderPlace
     }
 
     /// Écart des fenêtres des bureaux en miniature.
     var superposition: OptionsSuperposition {
         OptionsSuperposition(
             decaler: ecarter,
-            toujours: momentEcart == .toujours,
+            pastilles: ecartPastillesEffectif,
+            apercus: ecartApercus,
             regles: reglesEcart,
             maintien: gardeLaVisee ? .milliseconds(Int((max(0, maintien) * 1000).rounded())) : nil
         )
@@ -140,7 +193,24 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
         var reglages = self
         let defaut = Self.standard
         reglages.taille = Self.borner(taille, Self.bornesTaille, defaut.taille)
+        reglages.forceMur = Self.borner(forceMur, Self.bornesForceMur, defaut.forceMur)
         reglages.maintien = Self.borner(maintien, Self.bornesMaintien, defaut.maintien)
+        reglages.grossissementIcones = Self.borner(
+            grossissementIcones,
+            Self.bornesGrossissementIcones,
+            defaut.grossissementIcones
+        )
+        reglages.grossissementFenetres = Self.borner(
+            grossissementFenetres,
+            Self.bornesGrossissementFenetres,
+            defaut.grossissementFenetres
+        )
+        reglages.grossissementBureaux = Self.borner(
+            grossissementBureaux,
+            Self.bornesGrossissementBureaux,
+            defaut.grossissementBureaux
+        )
+        reglages.assombrissement = Self.borner(assombrissement, Self.bornesAssombrissement, defaut.assombrissement)
         return reglages
     }
 
@@ -151,10 +221,20 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
     // MARK: Décodage tolérant
 
     private enum CodingKeys: String, CodingKey {
-        case languette, actifs, mode, quoi, ou, ailleurs, groupes, iconesAlignees, taille, tailleReelle, memeApp
+        case languette, forceMur, actifs, mode, quoi, ou, ailleurs, groupes, iconesAlignees, taille, tailleReelle
+        case memeApp
         case bureauxVides, bureauxMemeApp
         case tailleReelleSurSonBureau, bureauTailleReelle
-        case ecarter, momentEcart, garderPlace, maintien, grouperParApp, resterPres, occuperLaPlace
+        case ecarter, ecartPastilles, ecartApercus, garderPlace, maintien, grouperParApp, resterPres, occuperLaPlace
+        case loupeIcones, grossissementIcones, loupeFenetres, grossissementFenetres, assombrir, assombrissement
+        case loupeBureaux, grossissementBureaux
+        case porteeAssombrissement
+    }
+
+    /// Ancien format : « Quand » valait « au survol de l'aperçu » ou « toujours » ; la languette arrêtait la souris
+    /// tout à fait, ou pas du tout.
+    private enum ClesAnciennes: String, CodingKey {
+        case momentEcart, retenirSouris
     }
 
     init(from decoder: Decoder) throws {
@@ -165,6 +245,10 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
         let defaut = Self.standard
         actifs = lire(.actifs, defaut.actifs)
         languette = lire(.languette, defaut.languette)
+        // La languette qui n'arrêtait pas la souris : aucun mur.
+        let anciennes = try? decoder.container(keyedBy: ClesAnciennes.self)
+        let sansMur = anciennes.flatMap { try? $0.decodeIfPresent(Bool.self, forKey: .retenirSouris) } == false
+        forceMur = lire(.forceMur, sansMur ? 0 : defaut.forceMur)
         mode = lire(.mode, defaut.mode)
         quoi = lire(.quoi, defaut.quoi)
         ou = lire(.ou, defaut.ou)
@@ -179,12 +263,24 @@ struct ReglagesApercus: Codable, Equatable, Sendable {
         bureauTailleReelle = lire(.bureauTailleReelle, defaut.bureauTailleReelle)
         memeApp = lire(.memeApp, defaut.memeApp)
         ecarter = lire(.ecarter, defaut.ecarter)
-        momentEcart = lire(.momentEcart, defaut.momentEcart)
+        // « Toujours » écartées, de l'ancien format : tous les bureaux dès la pastille.
+        let toujours = anciennes.flatMap { try? $0.decodeIfPresent(String.self, forKey: .momentEcart) } == "toujours"
+        ecartPastilles = lire(.ecartPastilles, toujours ? .tous : defaut.ecartPastilles)
+        ecartApercus = lire(.ecartApercus, defaut.ecartApercus)
         garderPlace = lire(.garderPlace, defaut.garderPlace)
         maintien = lire(.maintien, defaut.maintien)
         grouperParApp = lire(.grouperParApp, defaut.grouperParApp)
         resterPres = lire(.resterPres, defaut.resterPres)
         occuperLaPlace = lire(.occuperLaPlace, defaut.occuperLaPlace)
+        loupeIcones = lire(.loupeIcones, defaut.loupeIcones)
+        grossissementIcones = lire(.grossissementIcones, defaut.grossissementIcones)
+        loupeFenetres = lire(.loupeFenetres, defaut.loupeFenetres)
+        grossissementFenetres = lire(.grossissementFenetres, defaut.grossissementFenetres)
+        loupeBureaux = lire(.loupeBureaux, defaut.loupeBureaux)
+        grossissementBureaux = lire(.grossissementBureaux, defaut.grossissementBureaux)
+        assombrir = lire(.assombrir, defaut.assombrir)
+        assombrissement = lire(.assombrissement, defaut.assombrissement)
+        porteeAssombrissement = lire(.porteeAssombrissement, defaut.porteeAssombrissement)
         self = bornes()
     }
 }

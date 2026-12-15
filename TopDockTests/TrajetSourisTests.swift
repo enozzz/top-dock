@@ -27,6 +27,19 @@ final class TrajetSourisTests: XCTestCase {
         XCTAssertFalse(trajet(points).versLePanneau(panneau), "un point plus bas sur 16 pt : la barre, pas le panneau")
     }
 
+    func testDeCote_leLongDUnePastille() {
+        let points = (0 ..< 4).map { CGPoint(x: 600 + CGFloat($0) * 2, y: 890 + CGFloat($0 % 2)) }
+        XCTAssertTrue(trajet(points).deCote, "lent, un peu tremblé : de côté")
+    }
+
+    func testDeCote_pasEnDescendantNiEnRemontant() {
+        let descente = (0 ..< 4).map { CGPoint(x: 600 + CGFloat($0) * 4, y: 890 - CGFloat($0) * 4) }
+        XCTAssertFalse(trajet(descente).deCote, "à 45° vers le bas")
+        let montee = (0 ..< 4).map { CGPoint(x: 600 + CGFloat($0), y: 860 + CGFloat($0) * 5) }
+        XCTAssertFalse(trajet(montee).deCote, "en remontant")
+        XCTAssertFalse(trajet([CGPoint(x: 600, y: 890)]).deCote, "un seul point")
+    }
+
     func testEnBiaisVersLePanneau() {
         let points = (0 ..< 4).map { CGPoint(x: 700 + CGFloat($0) * 4, y: 910 - CGFloat($0) * 3) }
         XCTAssertTrue(trajet(points).versLePanneau(panneau))
@@ -118,5 +131,49 @@ final class TrajetSourisTests: XCTestCase {
         XCTAssertTrue(trajet(montee).suivreAussitot(panneau))
         XCTAssertFalse(TrajetSouris().suivreAussitot(panneau))
         XCTAssertFalse(trajet([CGPoint(x: 600, y: 910)]).suivreAussitot(panneau))
+    }
+
+    /// Points notés tous les `pas` secondes, depuis l'instant 10.
+    private func trajet(_ points: [CGPoint], pas: TimeInterval) -> TrajetSouris {
+        var trajet = TrajetSouris()
+        for (rang, point) in points.enumerated() {
+            trajet.noter(point, instant: 10 + Double(rang) * pas)
+        }
+        return trajet
+    }
+
+    func testVitesse_lanceeJusquAuRalenti() {
+        // 30 pt toutes les 8 ms : 3750 pt/s, lancée.
+        var suivi = TrajetSouris()
+        var instant: TimeInterval = 10
+        var x: CGFloat = 600
+        for _ in 0 ..< 4 {
+            suivi.noter(CGPoint(x: x, y: 910), instant: instant)
+            x += 30
+            instant += 0.008
+        }
+        XCTAssertEqual(try XCTUnwrap(suivi.vitesse), 3750, accuracy: 1)
+        XCTAssertTrue(suivi.lancee)
+        // Elle ralentit à 8 pt toutes les 8 ms (1000 pt/s) : toujours lancée.
+        for _ in 0 ..< 4 {
+            suivi.noter(CGPoint(x: x, y: 910), instant: instant)
+            x += 8
+            instant += 0.008
+        }
+        XCTAssertEqual(try XCTUnwrap(suivi.vitesse), 1000, accuracy: 1)
+        XCTAssertTrue(suivi.lancee, "entre les deux vitesses, elle le reste")
+        // Puis à 2 pt toutes les 8 ms (250 pt/s) : elle s'arrête.
+        for _ in 0 ..< 4 {
+            suivi.noter(CGPoint(x: x, y: 910), instant: instant)
+            x += 2
+            instant += 0.008
+        }
+        XCTAssertFalse(suivi.lancee)
+        // Lente dès le départ : jamais lancée.
+        XCTAssertFalse(trajet((0 ..< 4).map { CGPoint(x: 600 + CGFloat($0) * 8, y: 910) }, pas: 0.008).lancee)
+        // Après un arrêt, plus de vitesse.
+        suivi.noter(CGPoint(x: x + 40, y: 910), instant: instant + 1)
+        XCTAssertNil(suivi.vitesse)
+        XCTAssertFalse(suivi.lancee)
     }
 }

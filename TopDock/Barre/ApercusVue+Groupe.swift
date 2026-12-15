@@ -14,6 +14,8 @@ struct ApparenceApercu: Equatable {
 @MainActor
 final class EnteteGroupeApercu {
     let fondCommun: CALayer
+    /// Voile sombre sur le fond d'un bureau réduit que la souris ne vise pas, ou dont elle vise une fenêtre.
+    let voile: CALayer
     let legende = CATextLayer()
     let crayon: CALayer
     /// Le bouton vu par VoiceOver (« Modifier le groupe »), présent seulement quand le crayon l'est.
@@ -35,7 +37,12 @@ final class EnteteGroupeApercu {
 
     init(ressorts: Ressorts) {
         fondCommun = .barre(ressorts)
+        voile = .barre(ressorts)
         crayon = .barre(ressorts)
+        voile.backgroundColor = .black
+        voile.opacity = 0
+        voile.cornerRadius = 6
+        fondCommun.addSublayer(voile)
         fondCommun.cornerRadius = 6
         fondCommun.opacity = 0
         legende.delegate = ressorts
@@ -95,6 +102,7 @@ final class EnteteGroupeApercu {
         legendeParDefaut = texte
         changerCalques(anime: false) {
             fondCommun.frame = commun
+            voile.frame = fondCommun.bounds
             fondCommun.backgroundColor = sombre ? CGColor(gray: 1, alpha: 0.08) : CGColor(gray: 0, alpha: 0.06)
             fondCommun.borderWidth = 1
             fondCommun.borderColor = CGColor(gray: sombre ? 1 : 0, alpha: contraste ? 0.6 : 0.18)
@@ -173,11 +181,16 @@ final class EnteteGroupeApercu {
         fondCommun.contents = nil
         crayon.backgroundColor = nil
         changerCalques(anime: false) {
-            for calque in [fondCommun, legende, crayon] {
+            for calque in [fondCommun, legende, crayon, voile] {
                 calque.opacity = 0
             }
             crayon.contents = nil
         }
+    }
+
+    /// Voile sombre du fond du bureau réduit, d'opacité `opacite`, en fondu de `duree`.
+    func assombrir(_ opacite: CGFloat, duree: CFTimeInterval) {
+        fondre(voile, vers: Float(opacite), duree: duree)
     }
 
     /// Titre de la fenêtre survolée dans la légende, ou le texte par défaut.

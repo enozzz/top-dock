@@ -42,6 +42,10 @@ extension BarresController {
 
     /// Mouvement de la souris, ou tour du filet : l'attente suit sa place, et son échéance est guettée.
     func sourisDansLePassage() {
+        // Un menu ouvert depuis la barre ou les aperçus peut pendre sous la frise : ce n'est pas une sortie.
+        if !menuOuvert {
+            apercus?.rattraperSortieSousLaFrise()
+        }
         lireSourisPassage()
         guetterSortiePassage()
     }
@@ -80,7 +84,7 @@ extension BarresController {
     /// bord haut du panneau est au panneau, celui du passage à la barre.
     func lieuPassage(_ souris: CGPoint) -> AttentePassage.Lieu? {
         guard let apercus, let passage = apercus.cadrePassage else { return nil }
-        if Self.contient(apercus.panel.corps, souris) {
+        if apercus.dansLaForme(souris) {
             return .panneau
         }
         guard souris.x >= passage.minX, souris.x < passage.maxX, souris.y >= passage.minY, souris.y < passage.maxY,

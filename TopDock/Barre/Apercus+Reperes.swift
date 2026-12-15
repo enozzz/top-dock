@@ -69,7 +69,9 @@ extension Apercus {
 
     /// Clic intercepté (coordonnées du haut) : vrai s'il tombe sur le panneau, et il est alors traité.
     func recevoir(_ clic: ClicIntercepte) -> Bool {
-        guard let zone = zoneClic, FiltreClics.contient(zone.cadre, clic.point) else { return false }
+        guard let zone = zoneClic, formeClic.contains(where: { FiltreClics.contient($0, clic.point) }) else {
+            return false
+        }
         let point = NSPoint(x: clic.point.x - zone.cadre.minX, y: clic.point.y - zone.cadre.minY)
         switch clic.bouton {
         case .gauche: panel.vue.cliquer(a: point)
@@ -88,9 +90,10 @@ final class SuiviLogos {
     /// (pastille, fenêtre) sous la souris : la fenêtre est `nil` hors des logos (fond d'une pastille), et
     /// les deux hors des pastilles.
     var rappel: ((Int?, CGWindowID?) -> Void)?
-    /// Abscisse à l'écran de chaque mouvement de la souris dans la bande de la barre (la rangée des aperçus la
-    /// suit ; plus bas, la souris va vers les aperçus).
-    var deplacement: ((CGFloat) -> Void)?
+    /// À chaque mouvement de la souris, l'abscisse à l'écran que la rangée des aperçus peut suivre (dans la bande de
+    /// la barre, et de côté sur la pastille tenue qui descend jusqu'aux aperçus, `abscisseSuivie` ; `nil` sinon), et
+    /// où va la souris (`Apercus.suivreSouris`).
+    var deplacement: ((CGFloat?, TrajetSouris) -> Void)?
     private(set) var logo: (index: Int, fenetre: CGWindowID)?
     /// Pastille sous la souris, logo ou non.
     private(set) var pastille: Int?
@@ -98,18 +101,16 @@ final class SuiviLogos {
     /// long de la barre.
     private(set) var trajet = TrajetSouris()
 
-    func recevoir(_ evenement: NSEvent, vue: BarreVue) {
+    /// `ecran` : la souris à l'écran, lue avant que la vue reçoive l'événement (elle peut agrandir sa fenêtre en
+    /// ouvrant la loupe, et le point dans la fenêtre ne dirait plus le même endroit).
+    func recevoir(_ evenement: NSEvent, ecran: CGPoint, vue: BarreVue) {
         guard rappel != nil else { return }
         switch evenement.type {
         case .mouseEntered, .mouseMoved:
-            let point = vue.convert(evenement.locationInWindow, from: nil)
-            suivre(point: point, vue: vue)
-            // Sous la bande de la barre (la pastille tenue descend jusqu'aux aperçus), la souris va vers eux : la
-            // rangée ne la suit plus. Relevé : la pastille tenue, élargie par la loupe, dépasse sa place au repos,
-            // et la souris qui y allait en biais faisait filer la rangée jusqu'au dernier bureau.
-            if point.y <= vue.hauteurBarre, let fenetre = vue.window {
-                deplacement?(fenetre.convertPoint(toScreen: evenement.locationInWindow).x)
-            }
+            guard let fenetre = vue.window else { return }
+            let point = vue.convert(fenetre.convertPoint(fromScreen: ecran), from: nil)
+            suivre(point: point, vue: vue, instant: evenement.timestamp)
+            deplacement?(Self.abscisseSuivie(point, ecran: ecran.x, vue: vue, trajet: trajet), trajet)
         case .mouseExited:
             trajet.oublier()
             signaler(nil, pastille: nil)
@@ -118,16 +119,46 @@ final class SuiviLogos {
         }
     }
 
+    /// Abscisse à l'écran que suit la rangée des aperçus pour la souris à `point` (coordonnées de la vue) et `ecran`
+    /// (son abscisse à l'écran), ou `nil` : elle reste où elle est.
+    ///
+    /// Dans la bande de la barre, la souris elle-même. Sur la partie descendue de la pastille tenue, un geste de côté
+    /// (`TrajetSouris.deCote`) fait défiler ses aperçus comme dans la bande, borné à la pastille : étirée par la
+    /// loupe, en retard d'une image sur la souris, sa forme dépasse sa place, et la rangée passait aux aperçus
+    /// voisins. Ailleurs sous la bande, ou en descendant vers les aperçus (en remontant depuis eux), rien : relevé,
+    /// la souris qui y passait en biais faisait filer la rangée jusqu'au dernier bureau, chaque pastille voisine
+    /// valant une case entière, et la rangée encore en route arrivait sous la souris en même temps qu'elle.
+    static func abscisseSuivie(
+        _ point: NSPoint,
+        ecran abscisse: CGFloat,
+        vue: BarreVue,
+        trajet: TrajetSouris
+    ) -> CGFloat? {
+        if point.y <= vue.hauteurBarre {
+            return abscisse
+        }
+        guard let tenue = vue.pastilleTenue, trajet.deCote, vue.pastilleEtendue(sous: point) == tenue,
+              let bureau = vue.ordre[safe: tenue], let place = vue.cadrePastille(bureau: bureau),
+              let fenetre = vue.window
+        else {
+            return nil
+        }
+        let bornes = fenetre.convertToScreen(vue.convert(place, to: nil))
+        return min(max(abscisse, bornes.minX), bornes.maxX)
+    }
+
     /// `nombre` pastilles sont passées devant celle sous la souris : ce sont toujours les mêmes.
     func decaler(_ nombre: Int) {
         pastille = pastille.map { $0 + nombre }
         logo = logo.map { (index: $0.index + nombre, fenetre: $0.fenetre) }
     }
 
-    /// Souris à `point` (coordonnées de la vue).
-    func suivre(point: NSPoint, vue: BarreVue) {
+    /// Souris à `point` (coordonnées de la vue). `instant` : celui de l'événement (depuis le démarrage, comme
+    /// l'horloge du trajet), pour sa vitesse ; sans lui, ou nul, maintenant, sans vitesse.
+    func suivre(point: NSPoint, vue: BarreVue, instant: TimeInterval? = nil) {
         if let fenetre = vue.window {
-            trajet.noter(fenetre.convertPoint(toScreen: vue.convert(point, to: nil)))
+            let ecran = fenetre.convertPoint(toScreen: vue.convert(point, to: nil))
+            trajet.noter(ecran, instant: instant.flatMap { $0 > 0 ? $0 : nil })
         }
         let index = vue.pastilleSurvolable(a: point)
         signaler(index.flatMap { index in vue.fenetre(a: point, pastille: index).map { (index, $0) } }, pastille: index)

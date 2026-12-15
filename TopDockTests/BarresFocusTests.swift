@@ -84,9 +84,32 @@ final class BarresFocusTests: XCTestCase {
         let point = StyleRepereFocus(forme: .point, contraste: false).cadre(bornes)
         XCTAssertEqual(point.midX, bornes.midX)
         XCTAssertGreaterThan(point.maxY, bornes.maxY, "sous le logo")
+        // Pastille d'un point plus haute que ses logos (grands logos) : le repère y tient, pas coupé par le bas.
+        XCTAssertLessThanOrEqual(point.maxY, bornes.maxY + 1)
         let trait = StyleRepereFocus(forme: .soulignement, contraste: true).cadre(bornes)
         XCTAssertEqual(trait.width, 12)
         XCTAssertEqual(trait.height, 2.5)
+        XCTAssertLessThanOrEqual(trait.maxY, bornes.maxY + 1)
+    }
+
+    /// Toutes les tailles de logos, loupe comprise : le point et le soulignement restent dans le point de pastille sous
+    /// le logo, et ne mordent pas le dessin de l'icône (au plus un demi-point de son vide).
+    func testStyle_sousLeDessinDeLIcone() {
+        for cote in stride(from: Reglages.bornesTailleLogo.lowerBound, through: 120, by: 1) {
+            let bornes = CGRect(x: 0, y: 0, width: cote, height: cote)
+            let dessin = bornes.maxY - Reglages.videIcones * cote
+            for style in [
+                StyleRepereFocus(forme: .point, contraste: false),
+                StyleRepereFocus(forme: .soulignement, contraste: false),
+                StyleRepereFocus(forme: .soulignement, contraste: true),
+            ] {
+                let cadre = style.cadre(bornes)
+                let cas = "\(style.forme), logo de \(cote)"
+                XCTAssertLessThanOrEqual(cadre.maxY, bornes.maxY + StyleRepereFocus.depassement, cas)
+                XCTAssertGreaterThanOrEqual(cadre.minY, dessin - 0.5, cas)
+                XCTAssertEqual(cadre.minY, cadre.minY.rounded(), "au point près, \(cas)")
+            }
+        }
     }
 
     func testPlaqueEtGrandsLogos_leRepereSuitLaTailleDuLogo() {

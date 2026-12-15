@@ -53,19 +53,28 @@ final class SuperpositionApercuTests: XCTestCase {
         XCTAssertEqual(vue.disposition?.images, avant.images, "souris partie : chacune à sa place")
     }
 
-    func testToujours_ecarteesDesLOuverture_rienNeBougeEnEntrant() throws {
-        let (_, vue) = try monter { $0.apercusAutres.momentEcart = .toujours }
-        let ouverture = try XCTUnwrap(vue.disposition)
-        XCTAssertFalse(seRecouvrent(ouverture.images), "écartées sans la souris")
-        let commun = try XCTUnwrap(ouverture.cadreCommun)
-        vue.entrer(point: CGPoint(x: commun.midX, y: commun.minY + 2))
-        XCTAssertEqual(vue.disposition?.images, ouverture.images, "la souris arrive : rien ne bouge")
-        vue.sortir()
-        XCTAssertEqual(vue.disposition?.images, ouverture.images)
+    func testDesLaPastille_ecarteesDesLOuverture_rienNeBougeEnEntrant() throws {
+        // Un bureau seul : « tous » vaut « le sien ».
+        for choix in [ReglagesApercus.EcartPastilles.sonBureau, .tous] {
+            let (_, vue) = try monter {
+                $0.apercusDistincts = true
+                $0.apercusAutres.ecartPastilles = choix
+            }
+            let ouverture = try XCTUnwrap(vue.disposition)
+            XCTAssertFalse(seRecouvrent(ouverture.images), "écartées sans la souris (\(choix))")
+            let commun = try XCTUnwrap(ouverture.cadreCommun)
+            vue.entrer(point: CGPoint(x: commun.midX, y: commun.minY + 2))
+            XCTAssertEqual(vue.disposition?.images, ouverture.images, "la souris arrive : rien ne bouge")
+            vue.sortir()
+            XCTAssertEqual(vue.disposition?.images, ouverture.images)
+        }
     }
 
     func testEcartCoupe_rienNeBouge() throws {
-        let (_, vue) = try monter { $0.apercusAutres.ecarter = false }
+        let (_, vue) = try monter {
+            $0.apercusDistincts = true
+            $0.apercusAutres.ecarter = false
+        }
         let avant = vue.disposition
         vue.entrer(point: CGPoint(x: vue.bounds.midX, y: 4))
         XCTAssertEqual(vue.disposition, avant)

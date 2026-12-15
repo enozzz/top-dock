@@ -140,4 +140,21 @@ extension BarresController {
             apercu.couleursGroupes[numero] = etatGroupes.couleurs[groupe] ?? .automatique
         }
     }
+
+    /// Aperçus réglés pour la pastille de `logo` (bureau courant ou non), comme à son survol.
+    func reglerApercus(_ apercus: Apercus, pour logo: LogoSurvole) {
+        reglerApercus(apercus, courant: pastilleCourante(logo.ecran.identifiant, logo.contenu))
+    }
+
+    /// Bureau affiché sur cet écran, ou demandé par le survol en cours (le changement est presque
+    /// instantané) : demandé à chaque capture, d'après les bureaux gardés pour le survol (`espacesDuSurvol`).
+    func bureauAfficheOuVu(_ ecran: String, _ bureau: UInt64) -> Bool {
+        if survol?.ecran == ecran, survol?.vu == bureau {
+            return true
+        }
+        if visiteAutreEcran?.ecran == ecran, visiteAutreEcran?.vu == bureau {
+            return true
+        }
+        return espacesDuSurvol().pour(ecran)?.actif == bureau
+    }
 }

@@ -106,6 +106,56 @@ final class FondFlouTests: XCTestCase {
         XCTAssertEqual(fond.cadre.height, 30, "la rangée garde sa place")
     }
 
+    /// Rangée plus haute que la barre de menus : le verre de la barre va du haut de l'écran à un pixel du bas de la
+    /// barre de menus, quelle que soit la hauteur de la rangée, un pixel en dedans de chaque bout de la rangée (son
+    /// liseré reste dans la fenêtre, qui a au repos la largeur de la rangée). Hors fenêtre, un pixel vaut 0,5 pt.
+    func testVerre_rangeePlusHaute_hauteurDeLaBarre_unPixelEnDedans() throws {
+        let fond = try verre()
+        fond.frame = NSRect(x: 0, y: 0, width: 400, height: 30)
+        fond.verticale = 0 ... 29.5
+        fond.placer(CGRect(x: 40, y: -2, width: 200, height: 34), anime: false)
+        XCTAssertEqual(fond.effet.frame, CGRect(x: 40.5, y: 0, width: 199, height: 29.5))
+        XCTAssertEqual(fond.cadre, CGRect(x: 40, y: -2, width: 200, height: 34), "la rangée garde sa place")
+    }
+
+    /// Le même verre en repli : le masque découpe l'effet dans le repère de la rangée (effet retourné), pas à l'envers,
+    /// sur toute sa largeur (le repli n'a pas de liseré à garder dans la fenêtre).
+    func testRepli_rangeePlusHaute_masqueDansLeRepereDeLaRangee() {
+        let fond = repli()
+        fond.frame = NSRect(x: 0, y: 0, width: 400, height: 30)
+        fond.verticale = 2 ... 29.5
+        fond.placer(CGRect(x: 40, y: -2, width: 200, height: 34), anime: false)
+        XCTAssertTrue(fond.effet.isFlipped)
+        XCTAssertEqual(fond.retraitCotes, 0)
+        XCTAssertEqual(fond.convert(fond.masque.frame, from: fond.effet), CGRect(x: 40, y: 2, width: 200, height: 27.5))
+        XCTAssertEqual(fond.cadreAffiche, CGRect(x: 40, y: 2, width: 200, height: 27.5))
+    }
+
+    /// Dans une fenêtre, les bouts du verre sont sur les pixels de l'écran, même quand la loupe pose la rangée entre
+    /// deux : le liseré des bouts garde sa largeur pendant qu'elle s'étire.
+    func testVerre_dansUneFenetre_boutsSurLesPixels() throws {
+        let fond = try verre()
+        let fenetre = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 30),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: true
+        )
+        fenetre.contentView?.addSubview(fond)
+        fond.frame = NSRect(x: 0, y: 0, width: 400, height: 30)
+        fond.verticale = 0 ... 29.5
+        let echelle = fenetre.backingScaleFactor
+        for decalage in stride(from: CGFloat(0), through: 1, by: 0.1) {
+            fond.placer(CGRect(x: 40 + decalage, y: 0, width: 200 + decalage, height: 30), anime: false)
+            let verre = fond.effet.frame
+            for bord in [verre.minX, verre.maxX] {
+                XCTAssertEqual((bord * echelle).rounded(), bord * echelle, accuracy: 0.001, "décalage \(decalage)")
+            }
+            XCTAssertEqual(verre.minX, 40 + decalage + 1 / echelle, accuracy: 0.5 / echelle + 0.001)
+            XCTAssertEqual(verre.maxX, 240 + 2 * decalage - 1 / echelle, accuracy: 0.5 / echelle + 0.001)
+        }
+    }
+
     func testRemplacement_nAppellePasLApparenceAuMilieuDeColorer() throws {
         let fond = try verre()
         var appels = 0

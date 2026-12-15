@@ -18,6 +18,7 @@ extension BarresController {
             ressorts: ressorts,
             bureauAffiche: { [weak self] ecran, bureau in self?.bureauAfficheOuVu(ecran, bureau) ?? false },
             mouvementsSouris: dependances.sourisApercus ?? SourisSysteme(),
+            murSouris: dependances.murSouris,
             attendre: dependances.attendre
         )
     }
@@ -25,7 +26,7 @@ extension BarresController {
     /// Crée les aperçus (à la création du contrôleur ; les tests en passent d'autres dépendances).
     func brancherApercus(_ choisies: DependancesApercus? = nil) {
         apercus?.fermer()
-        guard let dependancesApercus = choisies ?? dependancesApercus() else { return }
+        guard let dependancesApercus = choisies ?? dependancesApercus().map(avecBarreMenusRetenue) else { return }
         let apercus = Apercus(dependances: dependancesApercus)
         apercus.clic = { [weak self] fenetre, identifiant, bureau in
             self?.cliquerApercu(fenetre, identifiant: identifiant, bureau: bureau)
@@ -61,30 +62,19 @@ extension BarresController {
         apercus.faireDeLaPlace = { [weak self] logo in self?.faireDeLaPlace(logo) ?? false }
         apercus.pastilleBarre = { [weak self] logo in self?.cadrePastille(logo) }
         apercus.rangerSousLaBarre = { [weak self] identifiant in self?.rangerApercusSousLaBarre(identifiant) }
+        apercus.reglerPour = { [weak self] apercus, logo in self?.reglerApercus(apercus, pour: logo) }
         self.apercus = apercus
     }
 
     /// Signale aux aperçus le logo survolé dans une barre (à la création de son panneau).
     func brancherApercus(_ panel: BarrePanel, identifiant: String) {
-        panel.suiviLogos.deplacement = { [weak self] abscisse in
+        panel.suiviLogos.deplacement = { [weak self] abscisse, trajet in
             guard let apercus = self?.apercus, apercus.ouverts?.ecran.identifiant == identifiant else { return }
-            apercus.suivreCurseur(abscisse)
+            apercus.suivreSouris(abscisse, trajet: trajet)
         }
         panel.suiviLogos.rappel = { [weak self] index, id in
             self?.survolerLogo(identifiant: identifiant, index: index, fenetre: id)
         }
-    }
-
-    /// Bureau affiché sur cet écran, ou demandé par le survol en cours (le changement est presque
-    /// instantané) : demandé à chaque capture, d'après les bureaux gardés pour le survol (`espacesDuSurvol`).
-    func bureauAfficheOuVu(_ ecran: String, _ bureau: UInt64) -> Bool {
-        if survol?.ecran == ecran, survol?.vu == bureau {
-            return true
-        }
-        if visiteAutreEcran?.ecran == ecran, visiteAutreEcran?.vu == bureau {
-            return true
-        }
-        return espacesDuSurvol().pour(ecran)?.actif == bureau
     }
 
     /// Le bureau de la pastille `index` est le bureau courant de cet écran (celui de départ pendant un
@@ -159,8 +149,7 @@ extension BarresController {
         apercus.survoler(survole, loupe: barre.panel.vue.loupeActive)
     }
 
-    /// Fenêtres de l'icône, bureaux côte à côte : une pastille vide n'a pas de logo à survoler, son fond ouvre
-    /// la rangée.
+    /// Fenêtres de l'icône, bureaux côte à côte : une pastille vide n'a pas de logo, son fond ouvre la rangée.
     private func bureauVideEnApercu(
         _ identifiant: String,
         index: Int?,
@@ -267,18 +256,21 @@ extension BarresController {
         apercus.bureauTailleReelle = profil.bureauTailleReelle
             && reglages.visiteBureauPossible(courant: courant, ecrans: Array(barres.keys))
         apercus.languette = profil.languette
+        apercus.forceMur = profil.forceMur
         apercus.superposition = profil.superposition
         apercus.taille = profil.taille
         apercus.memeApp = profil.memeApp
         apercus.sansClic = reglages.optionsSansClic
         apercus.alignerIcones = profil.iconesAlignees
-        apercus.loupeIcones = reglages.loupe ? LoupeIcones(agrandissement: reglages.agrandissementLoupe) : nil
+        apercus.loupeIcones = profil.loupeIconesPosees
+        apercus.visee = profil.visee
         apercus.groupesCoteACote = profil.groupes == .coteACote
-        // Une seule taille de captures pour les deux réglages (pas d'oubli d'une pastille à l'autre) ; un
-        // bureau en miniature agrandit ses fenêtres, ses captures sont plus grandes.
-        let echelle = [reglages.apercusCourant, reglages.apercusAutres]
+        // Pour les deux réglages, une seule profondeur d'encoche et une seule taille de captures (pas d'oubli d'une
+        // pastille à l'autre ; un bureau en miniature agrandit ses fenêtres, ses captures sont plus grandes).
+        let profils = [true, false].map(reglages.reglagesApercus(courant:))
+        apercus.loupeBureauxMax = profils.compactMap(\.visee.loupeBureaux).max()
+        dependances.captures?.echelleMiniatures = profils
             .map { $0.taille * ($0.mode == .bureau || $0.bureauxCoteACote ? 2 : 1) }.max() ?? 1
-        dependances.captures?.echelleMiniatures = echelle
     }
 
     /// Souris sur une barre, ou sur le panneau des miniatures (ou entre les deux).
@@ -319,11 +311,10 @@ extension BarresController {
     /// Les pastilles ont pu changer (fenêtre fermée, app quittée) : les miniatures suivent, et les
     /// captures des fenêtres disparues sont oubliées, même panneau ouvert.
     func actualiserApercus() {
-        // Captures et noms des fenêtres disparues oubliés, seulement quand l'index a changé : rien
-        // n'est refait à chaque coloration.
-        // Les fenêtres réduites gardent leur dernière capture (macOS ne les capture plus) : leurs aperçus
-        // la montrent, marquée ancienne. Les fenêtres secondaires gardent aussi la leur (dans l'aperçu de
-        // leur app). Comparé sans l'ordre : un changement de récence ne jette aucune capture en attente.
+        // Captures et noms des fenêtres disparues oubliés, seulement quand l'index a changé : rien n'est refait à
+        // chaque coloration. Les fenêtres réduites gardent leur dernière capture (macOS ne les capture plus) : leurs
+        // aperçus la montrent, marquée ancienne. Les fenêtres secondaires gardent aussi la leur (dans l'aperçu de leur
+        // app). Comparé sans l'ordre : un changement de récence ne jette aucune capture en attente.
         let ouvertes = fenetresOuvertes
         if ouvertes != capturesGardees {
             capturesGardees = ouvertes
@@ -362,9 +353,8 @@ extension BarresController {
         barre.cadre.minY - hauteurExtension(barre) - Apercus.ecartBarre
     }
 
-    /// Place sous la barre de menus de la pastille étendue par la loupe et de son verre (sans loupe : la
-    /// pastille au repos, qui ne déborde que de son verre) ; la fenêtre de la barre grandit d'autant pour la
-    /// pastille tenue.
+    /// Place sous la barre de menus de la pastille étendue par la loupe et de son verre (sans loupe : la pastille au
+    /// repos, qui ne déborde que de son verre) ; la fenêtre de la barre grandit d'autant pour la pastille tenue.
     func hauteurExtension(_ barre: Barre) -> CGFloat {
         hauteurLoupe(barre, avecBulle: false)
     }
@@ -415,8 +405,7 @@ extension BarresController {
             barre.contenus.firstIndex { $0.bureau == logo.contenu.bureau && $0.ecranAutre == logo.contenu.ecranAutre }
         } : nil
         guard tenue != vue.pastilleTenue else { return }
-        // La fenêtre grandit avant que la pastille descende, et rétrécit après qu'elle est remontée
-        // (`retenirCadre`).
+        // La fenêtre grandit avant que la pastille descende, et rétrécit après qu'elle est remontée (`retenirCadre`).
         if tenue != nil {
             agrandir(identifiant: identifiant, barre.loupeDemandee, tenue: true)
         }
@@ -426,9 +415,8 @@ extension BarresController {
         }
     }
 
-    /// Clic sur une miniature : même chemin que le clic sur un logo (bureau validé, fenêtre au
-    /// premier plan ; une fenêtre groupée amène tout son groupe). La pastille est retrouvée au moment du
-    /// clic ; bureau disparu : rien.
+    /// Clic sur une miniature : même chemin que le clic sur un logo (bureau validé, fenêtre au premier plan ; une
+    /// fenêtre groupée amène tout son groupe). La pastille est retrouvée au moment du clic ; bureau disparu : rien.
     private func cliquerApercu(_ fenetre: Fenetre, identifiant: String, bureau: UInt64) {
         guard !operationExclusive, let barre = barres[identifiant], barre.visible else { return }
         // Fenêtre d'ailleurs (autre écran, ou pastille repartie) : son bureau, sur son écran, puis elle
@@ -479,7 +467,7 @@ extension BarresController {
     /// Zone du panneau ouvert, ajoutée aux zones de l'interception si la barre de son écran est visible.
     func ajouterZonesApercus(_ zones: inout ZonesClic) {
         guard let zone = apercus?.zoneClic, barres[zone.ecran]?.visible == true else { return }
-        zones.cadres.append(zone.cadre)
+        zones.cadres.append(contentsOf: apercus?.formeClic ?? [zone.cadre])
         zones.fenetres.insert(zone.fenetre)
         if let passage = apercus?.passage {
             zones.passages.append(passage.cadre)

@@ -11,6 +11,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 typedef int32_t SLSConnectionID;
 typedef uint64_t SLSSpaceID;
@@ -78,6 +79,68 @@ static inline bool TopDockActiverFenetreDevant(pid_t pid) {
     return GetProcessForPID(pid, &processus) == noErr
         && SetFrontProcessWithOptions(&processus, kSetFrontProcessFrontWindowOnly) == noErr;
 #pragma clang diagnostic pop
+}
+
+/// Met une app au premier plan avec une fenêtre précise devant (mode `kCPSUserGenerated`, 0x200 : sans
+/// lever ses autres fenêtres), et événement que le serveur de fenêtres envoie à l'app pour qu'une de ses
+/// fenêtres devienne la fenêtre clé (enregistrement de 0xF8 octets).
+extern CGError _SLPSSetFrontProcessWithOptions(ProcessSerialNumber *psn, uint32_t window, uint32_t mode)
+    __attribute__((weak_import));
+extern CGError SLPSPostEventRecordTo(ProcessSerialNumber *psn, uint8_t *bytes) __attribute__((weak_import));
+
+/// Vrai si les deux fonctions ci-dessus existent sur ce macOS.
+static inline bool TopDockActivationFenetreDisponible(void) {
+    return &_SLPSSetFrontProcessWithOptions != NULL && &SLPSPostEventRecordTo != NULL;
+}
+
+/// Résultat de `TopDockActiverFenetre`.
+typedef CF_ENUM(int32_t, TopDockActivation) {
+    /// Fonctions absentes, ou activation refusée par macOS : rien n'a été fait.
+    TopDockActivationRefusee = 0,
+    /// L'app est au premier plan avec la fenêtre devant, et la fenêtre a reçu ses deux événements.
+    TopDockActivationFaite = 1,
+    /// L'app est au premier plan, mais macOS a refusé un des deux événements : la fenêtre n'est peut-être
+    /// pas clé.
+    TopDockActivationSansCle = 2,
+};
+
+/// Met l'app au premier plan avec `fenetre` devant et clé, sans lever ses autres fenêtres (méthode de
+/// yabai, MIT). `SetFrontProcessWithOptions` lève la fenêtre clé de l'app, que l'app remet devant à son
+/// activation même quand une autre fenêtre a été levée ou rendue principale juste avant : une fenêtre sur
+/// un autre écran passait alors devant aussi. Ici, la fenêtre est nommée au serveur de fenêtres, puis
+/// rendue clé par les deux événements qu'il enverrait à l'app pour un clic sur elle. Leur position, dans
+/// l'écran comme dans la fenêtre, est placée loin hors de tout écran (-1 000 000, comme yabai) : laissée à
+/// zéro dans l'écran, c'était le coin haut gauche de l'écran principal, qui déclenchait un coin actif, et
+/// certaines apps (apps web de Chrome) se fermaient sur ce faux clic.
+static inline TopDockActivation TopDockActiverFenetre(pid_t pid, uint32_t fenetre) {
+    if (!TopDockActivationFenetreDisponible()) {
+        return TopDockActivationRefusee;
+    }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    ProcessSerialNumber processus = {0, 0};
+    if (GetProcessForPID(pid, &processus) != noErr) {
+        return TopDockActivationRefusee;
+    }
+#pragma clang diagnostic pop
+    if (_SLPSSetFrontProcessWithOptions(&processus, fenetre, 0x200) != kCGErrorSuccess) {
+        return TopDockActivationRefusee;
+    }
+    uint8_t evenement[0xF8] = {0};
+    const double horsEcran = -1000000.0;
+    evenement[0x04] = 0xF8;
+    evenement[0x3A] = 0x10;
+    memcpy(evenement + 0x10, &horsEcran, sizeof horsEcran);
+    memcpy(evenement + 0x18, &horsEcran, sizeof horsEcran);
+    memcpy(evenement + 0x20, &horsEcran, sizeof horsEcran);
+    memcpy(evenement + 0x28, &horsEcran, sizeof horsEcran);
+    memcpy(evenement + 0x3C, &fenetre, sizeof(uint32_t));
+    evenement[0x08] = 0x01;
+    CGError appui = SLPSPostEventRecordTo(&processus, evenement);
+    evenement[0x08] = 0x02;
+    CGError relachement = SLPSPostEventRecordTo(&processus, evenement);
+    return appui == kCGErrorSuccess && relachement == kCGErrorSuccess ? TopDockActivationFaite
+                                                                     : TopDockActivationSansCle;
 }
 
 /// Numéro de fenêtre (CGWindowID) d'un élément d'accessibilité (fonction privée de HIServices), liée en

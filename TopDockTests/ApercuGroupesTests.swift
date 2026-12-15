@@ -61,7 +61,10 @@ final class ApercuGroupesTests: XCTestCase {
 
     func testBureauEnMiniature_resteUnCadre() throws {
         let mt = try monter(.coteACote)
-        mt.regler { $0.apercusAutres.mode = .bureau }
+        mt.regler {
+            $0.apercusDistincts = true
+            $0.apercusAutres.mode = .bureau
+        }
         mt.quitterLogo()
         mt.sourisAilleurs()
         mt.barres.verifierSouris()

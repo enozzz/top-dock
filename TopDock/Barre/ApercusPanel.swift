@@ -31,6 +31,10 @@ struct ContenuApercus {
     var edition = true
     /// Un seul bureau montré, le panneau est son fond (`nil` : autre chose, ou des bureaux côte à côte).
     var bureauSeul: UInt64?
+    /// Bureau de la pastille survolée : côte à côte, sa case s'écarte dès la pastille (réglage).
+    var bureauPastille: UInt64?
+    /// Bureaux en miniature : loupe de la fenêtre visée et assombrissement de ce qui ne l'est pas (réglages).
+    var visee = OptionsVisee()
 }
 
 /// Panneau des miniatures, sous la barre : non activant, sans bordure, sur tous les bureaux, juste

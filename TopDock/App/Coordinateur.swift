@@ -134,7 +134,8 @@ final class Coordinateur {
             sourisZones: SourisSysteme(source: sourceSouris),
             sourisLoupe: SourisSysteme(source: sourceSouris),
             sourisPassage: SourisSysteme(source: sourceSouris),
-            sourisApercus: SourisSysteme(source: sourceSouris)
+            sourisApercus: SourisSysteme(source: sourceSouris),
+            murSouris: adaptateurs.murSouris
         ))
         brancherMiseEnPage()
     }
@@ -405,8 +406,7 @@ extension Coordinateur {
 // MARK: - Réglages, Préférences et autorisations
 
 extension Coordinateur {
-    /// Réglages modifiés dans les Préférences : gardés et appliqués aussitôt, sans rien refaire
-    /// de ce qui n'a pas changé.
+    /// Réglages modifiés dans les Préférences : gardés et appliqués aussitôt, sans refaire ce qui n'a pas changé.
     func appliquer(_ demandes: Reglages) {
         let nouveaux = demandes.bornes()
         let anciens = reglages

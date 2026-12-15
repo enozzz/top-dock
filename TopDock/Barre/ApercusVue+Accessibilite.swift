@@ -26,7 +26,9 @@ extension ApercusVue {
             // Lu à chaque demande : la rangée a pu glisser, et ce qu'elle a de découpé n'est pas à l'écran.
             bouton.cadreLu = { [weak self] in
                 guard let self, let actuelle = self.disposition else { return .zero }
-                return cadreVisible(actuelle.cellules[safe: rang] ?? cellule)
+                // Sous la loupe des fenêtres, la miniature grossie ou reculée.
+                return cadreVisible(calquesMiniatures[safe: rang]?.cadreLoupe ?? actuelle
+                    .cellules[safe: rang] ?? cellule)
             }
             bouton.appui = { [weak self] in self?.clic?(rang) }
             return bouton

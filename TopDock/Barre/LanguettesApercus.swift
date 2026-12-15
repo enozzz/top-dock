@@ -141,6 +141,9 @@ final class LanguettesApercus {
     var attente: Set<CoteBord> = []
     /// Étendue de l'écran : seul un panneau posé contre son bord retient la souris.
     var bornes: ClosedRange<CGFloat>?
+    /// La souris poussée au-delà d'une languette y reste (réglage) ; sinon elle passe, sur un autre écran s'il y en a
+    /// un, et quitte le panneau.
+    var retient = true
     /// Languette sous la souris.
     private(set) var survolee: CoteBord?
     /// La souris arrive sur une languette, ou la quitte (`nil`).
@@ -155,6 +158,9 @@ final class LanguettesApercus {
     var animationsReduites: () -> Bool = { false }
     /// Une languette a paru ou disparu, ou la souris n'y est plus retenue.
     var changement: (() -> Void)?
+    /// La souris au-delà d'une languette y sera ramenée (mur hors du flux des événements) ; sinon, le mur l'a
+    /// laissée passer en force.
+    var rameneeApresCoup: () -> Bool = { true }
 
     private var vues: [VueLanguette] {
         [gauche, droite]
@@ -206,15 +212,29 @@ final class LanguettesApercus {
         visibles.first { zone($0).contains(point) }?.cote
     }
 
+    /// Côtés où la souris partie du panneau est retenue : une languette affichée, ou qui la retient encore, sur
+    /// un panneau posé contre ce bord de l'écran (`corps` : le panneau à l'écran). Aucun sans `retient`.
+    func cotesRetenus(corps: CGRect) -> Set<CoteBord> {
+        guard retient else { return [] }
+        var cotes = Set<CoteBord>()
+        if gauche.montree || retenue == .gauche, bornes.map({ corps.minX <= $0.lowerBound + 0.5 }) ?? true {
+            cotes.insert(.gauche)
+        }
+        if droite.montree || retenue == .droite, bornes.map({ corps.maxX >= $0.upperBound - 0.5 }) ?? true {
+            cotes.insert(.droite)
+        }
+        return cotes
+    }
+
     /// Languette que la souris a dépassée : `point` est à côté de `corps` (le panneau à l'écran), à sa
-    /// hauteur, du côté d'une languette affichée.
+    /// hauteur, d'un côté qui la retient.
     func depassee(par point: CGPoint, corps: CGRect) -> CoteBord? {
         guard point.y >= corps.minY, point.y <= corps.maxY else { return nil }
-        if gauche.montree || retenue == .gauche, point.x < corps.minX {
-            return bornes.map { corps.minX <= $0.lowerBound + 0.5 } ?? true ? .gauche : nil
+        let cotes = cotesRetenus(corps: corps)
+        if cotes.contains(.gauche), point.x < corps.minX {
+            return .gauche
         }
-        guard droite.montree || retenue == .droite, point.x >= corps.maxX else { return nil }
-        return bornes.map { corps.maxX >= $0.upperBound - 0.5 } ?? true ? .droite : nil
+        return cotes.contains(.droite) && point.x >= corps.maxX ? .droite : nil
     }
 
     /// Souris en `point`, ou sortie du panneau (`nil`).

@@ -41,8 +41,10 @@ final class BarrePanel: NSPanel {
 
     /// Les mouvements de la souris passent d'abord par la vue (loupe, pastilles), puis par le suivi des logos.
     override func sendEvent(_ evenement: NSEvent) {
+        // Lue avant : la vue peut agrandir la fenêtre en recevant l'événement (loupe qui s'ouvre).
+        let ecran = convertPoint(toScreen: evenement.locationInWindow)
         super.sendEvent(evenement)
-        suiviLogos.recevoir(evenement, vue: vue)
+        suiviLogos.recevoir(evenement, ecran: ecran, vue: vue)
     }
 
     override var canBecomeKey: Bool {

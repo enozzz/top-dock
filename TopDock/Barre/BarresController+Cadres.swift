@@ -438,6 +438,7 @@ extension BarresController {
             parametres: parametresMiseEnPage(de: barre.ecran.identifiant),
             agrandissement: agrandissementLoupe(barre.ecran.identifiant),
             hauteurBarre: barre.cadre.height,
+            echelle: barre.panel.backingScaleFactor,
             avecBulle: avecBulle && !barre.panel.bulleMasquee
         )
     }

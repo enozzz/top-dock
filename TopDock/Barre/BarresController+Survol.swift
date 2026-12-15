@@ -261,6 +261,9 @@ extension BarresController {
         // Sans moniteur, ou le passage venu sous une souris immobile : elle y est vue ici (et l'écoute qui aurait
         // manqué l'ouverture des aperçus démarre).
         suivreSourisPassage()
+        if !menuOuvert {
+            apercus?.rattraperSortieSousLaFrise()
+        }
         guard !menuOuvert, !sourisSurBarreOuApercus() else { return }
         oublierSurvolSousMissionControl()
         verifierSortieSelection()

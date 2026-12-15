@@ -77,18 +77,18 @@ final class EcartBureauxTests: XCTestCase {
         let avant = vue.disposition?.images
         try mt.sourisSurLePanneau()
         vue.entrer(point: milieu(case2.cadre))
-        XCTAssertNil(vue.caseEcartee)
+        XCTAssertTrue(vue.casesEcartees.isEmpty)
         XCTAssertEqual(vue.disposition?.images, avant)
         XCTAssertTrue(apercus.centresAlignes.isEmpty)
     }
 
     // MARK: Côte à côte
 
-    func testToujours_coteACote_chaqueCaseEcarteeDesLOuverture() throws {
+    func testTousDesLaPastille_coteACote_chaqueCaseEcarteeDesLOuverture() throws {
         let mt = monter {
             $0.apercusOu = .bureauxDeLEcran
-            $0.apercusAutres.momentEcart = .toujours
-            $0.apercusCourant.momentEcart = .toujours
+            $0.apercusAutres.ecartPastilles = .tous
+            $0.apercusCourant.ecartPastilles = .tous
         }
         let (vue, case2) = try coteACote(mt)
         let apercus = try XCTUnwrap(mt.apercus)
@@ -103,7 +103,7 @@ final class EcartBureauxTests: XCTestCase {
         XCTAssertEqual(vue.ecarts.nombre, ouverture.groupesInclus.count, "un écart par bureau, gardé")
         try mt.sourisSurLePanneau()
         vue.entrer(point: milieu(case2.cadre))
-        XCTAssertNil(vue.caseEcartee, "déjà écartée : rien de plus")
+        XCTAssertTrue(vue.casesEcartees.isEmpty, "déjà écartées dès la disposition : rien de plus")
         XCTAssertEqual(vue.disposition?.images, ouverture.images, "la souris arrive : rien ne bouge")
         apercus.defiler(30)
         let glissee = try XCTUnwrap(vue.disposition)
@@ -123,7 +123,7 @@ final class EcartBureauxTests: XCTestCase {
         let avant = try XCTUnwrap(vue.disposition?.images[rang10])
         try mt.sourisSurLePanneau()
         vue.entrer(point: milieu(case2.cadre))
-        XCTAssertEqual(vue.caseEcartee?.bureau, 2)
+        XCTAssertEqual(Set(vue.casesEcartees.keys), [2])
         let apres = try XCTUnwrap(vue.disposition?.images[rang10])
         XCTAssertEqual(apres.midX, avant.midX, accuracy: 1, "10, visée depuis son icône, garde sa place")
         XCTAssertEqual(apres.midY, avant.midY, accuracy: 1)
@@ -154,15 +154,15 @@ final class EcartBureauxTests: XCTestCase {
 
     // MARK: Écarts gardés
 
-    func testToujours_dUneIconeALAutre_lApercuNeBougePas() throws {
+    func testDesLaPastille_dUneIconeALAutre_lApercuNeBougePas() throws {
         let mt = monter {
-            $0.apercusAutres.momentEcart = .toujours
-            $0.apercusCourant.momentEcart = .toujours
+            $0.apercusAutres.ecartPastilles = .sonBureau
+            $0.apercusCourant.ecartPastilles = .sonBureau
         }
         try mt.survolerLogo(10)
         let depuis10 = try XCTUnwrap(mt.apercus?.panel.vue.disposition?.images)
         mt.barres.survolerLogo(identifiant: "A", index: 1, fenetre: 11)
-        XCTAssertEqual(mt.apercus?.panel.vue.disposition?.images, depuis10, "aucune fenêtre gardée en « toujours »")
+        XCTAssertEqual(mt.apercus?.panel.vue.disposition?.images, depuis10, "aucune fenêtre gardée dès la pastille")
     }
 
     func testEcartsGardes_parBureau_recalculesSiCeQuiCompteChange() {
@@ -203,7 +203,8 @@ final class EcartBureauxTests: XCTestCase {
     func testEcartsVidesALaFermeture() throws {
         let mt = monter {
             $0.apercusOu = .bureauxDeLEcran
-            $0.apercusAutres.momentEcart = .toujours
+            $0.apercusDistincts = true
+            $0.apercusAutres.ecartPastilles = .tous
         }
         let (vue, _) = try coteACote(mt)
         XCTAssertGreaterThan(vue.ecarts.nombre, 0)
@@ -243,12 +244,18 @@ final class EcartBureauxTests: XCTestCase {
 
     func testFenetreGardee_seulementQuandLesFenetresSEcartentALArrivee() {
         var profil = ReglagesApercus()
+        profil.mode = .bureau
+        profil.ou = .bureauxDeLEcran
         XCTAssertTrue(profil.reglesEcart.garderLaVisee)
         XCTAssertNotNil(profil.superposition.maintien)
-        profil.momentEcart = .toujours
-        XCTAssertFalse(profil.reglesEcart.garderLaVisee, "toujours écartées : rien ne bouge à l'arrivée")
-        XCTAssertNil(profil.superposition.maintien)
-        profil.momentEcart = .survol
+        profil.ecartApercus = .tous
+        XCTAssertTrue(profil.reglesEcart.garderLaVisee, "tous sur les aperçus : la visée s'écarte à l'arrivée")
+        for choix in [ReglagesApercus.EcartPastilles.sonBureau, .tous] {
+            profil.ecartPastilles = choix
+            XCTAssertFalse(profil.reglesEcart.garderLaVisee, "écartée dès la pastille : rien ne bouge à l'arrivée")
+            XCTAssertNil(profil.superposition.maintien)
+        }
+        profil.ecartPastilles = .aucun
         profil.ecarter = false
         XCTAssertFalse(profil.reglesEcart.garderLaVisee)
         XCTAssertNil(profil.superposition.maintien)
@@ -266,7 +273,8 @@ final class EcartBureauxTests: XCTestCase {
         XCTAssertFalse(profil.ecarter)
         XCTAssertFalse(profil.garderPlace)
         XCTAssertEqual(profil.maintien, 0.4, accuracy: 0.001)
-        XCTAssertEqual(profil.momentEcart, .survol)
+        XCTAssertEqual(profil.ecartPastilles, .aucun)
+        XCTAssertEqual(profil.ecartApercus, .sousLaSouris)
         XCTAssertTrue(profil.grouperParApp && profil.resterPres && profil.occuperLaPlace, "règles par défaut")
         let relu = try XCTUnwrap(String(data: JSONEncoder().encode(reglages), encoding: .utf8))
         for cle in ["ecartHorizontal", "ecartVertical", "zoneLargeur", "zoneHauteur", "critere", "ecartFenetres"] {

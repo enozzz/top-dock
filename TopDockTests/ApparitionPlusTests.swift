@@ -157,11 +157,12 @@ final class ApparitionPlusTests: XCTestCase {
         let enRoute = images.compactMap(\.cadres.plus).filter { abs($0.minX - plusFinal.minX) > 0.5 }
         XCTAssertFalse(enRoute.isEmpty, "présentation lue pendant le glissement du « + »")
 
-        // À la fin, le verre a exactement la place de la rangée, « + » compris.
+        // À la fin, le verre a la place de la rangée, « + » compris, un pixel en dedans.
         let derniere = try XCTUnwrap(images.last)
         let origine = derniere.fenetre.origin
-        XCTAssertEqual(derniere.cadres.verre.minX, origine.x + vue.cadreRangee.minX, accuracy: 0.5)
-        XCTAssertEqual(derniere.cadres.verre.maxX, origine.x + vue.cadreRangee.maxX, accuracy: 0.5)
+        let retrait = derniere.cadres.retraitVerre
+        XCTAssertEqual(derniere.cadres.verre.minX, origine.x + vue.cadreRangee.minX + retrait, accuracy: 0.5)
+        XCTAssertEqual(derniere.cadres.verre.maxX, origine.x + vue.cadreRangee.maxX - retrait, accuracy: 0.5)
         XCTAssertGreaterThan(plusFinal.minX, try XCTUnwrap(avant.cadres.pastilles.last?.cadre.maxX))
         XCTAssertLessThanOrEqual(plusFinal.maxX, derniere.cadres.verre.maxX + 0.01, "le « + » est sur le verre")
         XCTAssertFalse(vue.fond.glissementEnCours, "verre au repos, horloge d'images arrêtée")
@@ -276,7 +277,11 @@ final class ApparitionPlusTests: XCTestCase {
         let apres = try XCTUnwrap(mt.barres.imageMesurePlus("A"))
         XCTAssertFalse(vue.fond.glissementEnCours, "aucun glissement du verre")
         XCTAssertFalse(apres.cadres.masque)
-        XCTAssertEqual(apres.cadres.verre.maxX, apres.fenetre.minX + vue.cadreRangee.maxX, accuracy: 0.5)
+        XCTAssertEqual(
+            apres.cadres.verre.maxX,
+            apres.fenetre.minX + vue.cadreRangee.maxX - apres.cadres.retraitVerre,
+            accuracy: 0.5
+        )
         XCTAssertLessThanOrEqual(MesureApparitionPlus.ecartsMax([avant, apres]).existants, 0.01)
     }
 

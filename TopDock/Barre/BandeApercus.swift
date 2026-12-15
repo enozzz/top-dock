@@ -321,13 +321,17 @@ struct SuiviRangee: Equatable {
         return curseur - (avant.rangee + (apres.rangee - avant.rangee) * part)
     }
 
+    /// Constante de temps du suivi amorti : ce qui suit la rangée (la loupe des bureaux) prend la même, pour
+    /// arriver avec elle.
+    static let constante: CFTimeInterval = 0.07
+
     /// Une étape du suivi amorti : de `position` vers `cible` après `duree` secondes ; arrivée à moins d'un
     /// demi-point, elle y est.
     static func amorti(
         de position: CGFloat,
         vers cible: CGFloat,
         duree: CFTimeInterval,
-        constante: CFTimeInterval = 0.07
+        constante: CFTimeInterval = SuiviRangee.constante
     ) -> CGFloat {
         let prochaine = position + (cible - position) * CGFloat(1 - exp(-max(0, duree) / constante))
         return abs(cible - prochaine) < 0.5 ? cible : prochaine

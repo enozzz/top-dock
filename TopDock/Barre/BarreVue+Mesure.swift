@@ -15,9 +15,14 @@ struct CadresAffiches: Equatable {
     var rangee: CGRect = .zero
     /// Verre ou effet du fond flou (cadre de sa vue, celui que le serveur de rendu dessine).
     var verre: CGRect = .zero
+    /// Ce que le verre laisse de la rangée de chaque côté (`FondFlou.retraitCotes`) : ses bords voulus.
+    var retraitVerre: CGFloat = 0
     /// Un masque est posé sur le fond flou lui-même, ancêtre du verre (l'ancien glissement du verre ; le
     /// repli masque son effet, pas le fond).
     var masque = false
+    /// Masque du conteneur de verre (liseré adouci, `LisereAdouci`) : posé une fois pour toutes, il ne doit ni
+    /// partir ni changer pendant une apparition (le verre se recomposerait en entier).
+    var masqueConteneur: ObjectIdentifier?
     /// Fond de repli (`NSVisualEffectView`) plutôt que Liquid Glass.
     var repli = false
 
@@ -28,7 +33,9 @@ struct CadresAffiches: Equatable {
             && gauche.logos.map(\.cadre) == droite.logos.map(\.cadre)
             && gauche.plus == droite.plus && gauche.opacitePlus == droite.opacitePlus
             && gauche.rangee == droite.rangee && gauche.verre == droite.verre
+            && gauche.retraitVerre == droite.retraitVerre
             && gauche.masque == droite.masque && gauche.repli == droite.repli
+            && gauche.masqueConteneur == droite.masqueConteneur
     }
 }
 
@@ -63,7 +70,9 @@ extension BarreVue {
             cadres.opacitePlus = (plus.presentation() ?? plus).opacity
         }
         cadres.verre = fond.effet.frame.offsetBy(dx: fond.frame.minX, dy: fond.frame.minY)
+        cadres.retraitVerre = fond.retraitCotes
         cadres.masque = fond.layer?.mask != nil
+        cadres.masqueConteneur = verre.vue.layer?.mask.map(ObjectIdentifier.init)
         cadres.repli = fond.variante == .effetVisuel
         return cadres
     }

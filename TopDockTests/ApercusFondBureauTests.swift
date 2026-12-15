@@ -268,6 +268,7 @@ final class ApercusFondBureauTests: XCTestCase {
     func testBureauxEnApercus_seulementSiUnBureauSeMontre() {
         var reglages = Reglages.standard
         XCTAssertFalse(reglages.bureauxEnApercus, "fenêtres de l'icône seules : aucun fond à viser")
+        reglages.apercusDistincts = true
         reglages.apercusAutres.mode = .bureau
         XCTAssertTrue(reglages.bureauxEnApercus)
         reglages.apercus = false
@@ -276,6 +277,7 @@ final class ApercusFondBureauTests: XCTestCase {
 
     func testBureauxEnApercus_pasDeMiniatureEnIconesSeules() {
         var reglages = Reglages.standard
+        reglages.apercusDistincts = true
         reglages.apercusAutres.mode = .bureau
         reglages.contenu = .iconesSeules
         XCTAssertFalse(reglages.bureauxEnApercus)
@@ -285,6 +287,7 @@ final class ApercusFondBureauTests: XCTestCase {
 
     func testVisiteBureauPossible() {
         var reglages = Reglages.standard
+        reglages.apercusDistincts = true
         reglages.apercusAutres.mode = .bureau
         XCTAssertFalse(reglages.visiteBureauPossible(courant: false, ecrans: ["A"]), "le survol y est déjà")
         var propres = SurchargesEcran()
@@ -311,6 +314,7 @@ final class ApercusFondBureauTests: XCTestCase {
         var reglages = Reglages.standard
         reglages.sansClicBureau = true
         reglages.sansClicBureauSeul = true
+        reglages.apercusDistincts = true
         reglages.apercusAutres.bureauTailleReelle = true
         let lus = try JSONDecoder().decode(Reglages.self, from: JSONEncoder().encode(reglages))
         XCTAssertTrue(lus.sansClicBureau)

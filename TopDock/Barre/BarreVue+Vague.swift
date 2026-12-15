@@ -259,6 +259,18 @@ extension BarreVue {
 
     // MARK: - Rangée élargie
 
+    /// Hauteur du verre de la barre et bas des pastilles au repos, pour les bosses de la loupe : le verre garde la
+    /// hauteur de la barre de menus, même quand la rangée en déborde (grands logos).
+    func poserVerticale(_ verticale: VerticaleBarre, parametres: ParametresMiseEnPage, echelle: CGFloat) {
+        fond.verticale = verticale.verre
+        verre.basBarre = hauteurBarre
+        verre.pied = PiedVerre(
+            verre: verticale.verre.upperBound,
+            pastilles: verticale.hautPastilles + parametres.hauteurPastille,
+            pixel: 1 / echelle
+        )
+    }
+
     /// Cadre de la rangée (repère de la vue) élargi de la place que la vague lui fait gagner.
     func cadreEtendu(_ rangee: CGRect) -> CGRect {
         let (gauche, droite) = elargissementVague

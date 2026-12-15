@@ -54,7 +54,8 @@ Control, which you have to open. It is especially handy with the Dock hidden.
 **Previews**
 
 - Hover an icon to see thumbnails of that app's windows; pause on one to see it at full size.
-- Optionally, whole desktops in miniature, their windows spread out like in Mission Control.
+- Optionally, whole desktops in miniature, their windows spread out like in Mission Control. The window or
+  the desktop under the pointer can also grow, and the rest dim.
 
 <p align="center"><img src="docs/images/apercus-des-fenetres.png" width="800" alt="Thumbnails of the three TextEdit windows, one of them on another desktop, under the bar (light mode)"></p>
 <p align="center"><img src="docs/images/bureaux-en-miniature.png" width="800" alt="Three desktops in miniature side by side under the bar, each with its own wallpaper and windows"></p>
@@ -124,10 +125,11 @@ are in `~/Library/Preferences/io.github.enozzz.topdock.plist` and its reports in
 
 - No account, no analytics, no tracking. This version makes no network request at all.
 - **Accessibility** is used to switch desktops, measure the menu bar, focus and close windows, receive
-  clicks on the bar itself and, if you turn them on, place app icons on windows in Mission Control. The
-  keyboard is only watched for Esc, while you drag or select something in the bar, and Top Dock checks
-  how long ago a key was last pressed, never which one. The optional global shortcuts use the standard
-  system hotkeys. Without this permission, Top Dock shows your desktops but cannot switch between them.
+  clicks on the bar itself, hold the pointer at the edge of the display while previews are cut off there
+  and, if you turn them on, place app icons on windows in Mission Control. The keyboard is only watched
+  for Esc, while you drag or select something in the bar, and Top Dock checks how long ago a key was last
+  pressed, never which one. The optional global shortcuts use the standard system hotkeys. Without this
+  permission, Top Dock shows your desktops but cannot switch between them.
 - **Screen Recording** is used only for window previews and titles. Captures stay in memory and are
   never written to disk. macOS may briefly show its recording indicator while a preview is captured, and
   from macOS 15 on it asks from time to time to confirm this permission. Without it, there are no
@@ -201,6 +203,8 @@ Top Dock is free software under the [MIT license](LICENSE).
   license ([Vendor/ISS](Vendor/ISS)).
 - Sending a window to another desktop is adapted from [WhichSpace](https://github.com/gechr/WhichSpace)
   by George Christou, under the MIT license.
+- Bringing one window to the front without the app's other windows is adapted from
+  [yabai](https://github.com/asmvik/yabai) by Åsmund Vikane, under the MIT license.
 - Update support comes from [Sparkle](https://sparkle-project.org), under the MIT license; it stays
   inactive until signed releases are available.
 

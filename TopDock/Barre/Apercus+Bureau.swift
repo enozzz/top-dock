@@ -3,8 +3,8 @@ import ImageIO
 
 // MARK: - Bureau réduit
 
-/// Aperçu du bureau réduit : l'écran entier avec son fond, et toutes les fenêtres de la pastille posées
-/// à leur place, superposées (le mécanisme des groupes, écart des fenêtres compris).
+/// Aperçu du bureau réduit : l'écran sans la barre de menus, avec son fond, et toutes les fenêtres de la pastille
+/// posées à leur place, superposées (le mécanisme des groupes, écart des fenêtres compris).
 extension Apercus {
     /// Côté le plus grand de l'image du fond gardée (pixels) : assez pour le cadre commun en Retina.
     nonisolated static let coteFond = 1200
@@ -39,12 +39,13 @@ extension Apercus {
         ouvrir(logo)
     }
 
-    /// Fond d'écran de ce bureau, réduit, s'il est déjà connu ; il est relu à part à chaque ouverture (un
-    /// fond changé entre-temps suit) et posé dans le cadre commun dès qu'il arrive : le panneau s'ouvre
-    /// sans l'attendre, et rien n'est lu sur le fil principal.
+    /// Fond d'écran de ce bureau, réduit et sans la bande de la barre de menus, s'il est déjà connu ; il est relu à
+    /// part à chaque ouverture (un fond changé entre-temps suit) et posé dans le cadre commun dès qu'il arrive : le
+    /// panneau s'ouvre sans l'attendre, et rien n'est lu sur le fil principal.
     func fondBureau(_ ecran: Ecran, bureau: UInt64) -> CGImage? {
         let cle = "\(ecran.identifiant) \(bureau)"
-        let connu = urlsFonds[cle]?.flatMap { fonds[$0] }
+        let urlConnue = urlsFonds[cle].flatMap(\.self)
+        let connu = urlConnue.flatMap { fonds[$0] }
         let resoudre = dependances.urlFond
         // Repli : le fond que donne `NSWorkspace`, seulement juste pour le bureau affiché.
         let affiche = dependances.bureauAffiche(ecran.identifiant, bureau) ? dependances.urlFondEcran(ecran) : nil
@@ -70,22 +71,35 @@ extension Apercus {
                 guard let lue else { return }
                 if fonds.count >= 8 {
                     fonds.removeAll()
+                    fondsRognes.removeAll()
                 }
                 fonds[url] = lue.image
                 image = lue.image
-                attendus.forEach { panel.vue.blocs.poserFond(image, bureau: $0) }
+                // Chacun sur son écran, sans sa barre de menus ; le bureau seul ouvert entre-temps aussi.
+                for attendu in attendus {
+                    let sonEcran = caseMontree(attendu).flatMap { self.ecran($0.ecran) } ?? ecran
+                    panel.vue.blocs.poserFond(fondSansBarre(image, url: url, ecran: sonEcran), bureau: attendu)
+                    if let seul = ecranDuBureauSeul(attendu), let sonEcran = self.ecran(seul) {
+                        panel.vue.groupe.poserFond(fondSansBarre(image, url: url, ecran: sonEcran))
+                    }
+                }
             }
-            // Bureau montré parmi d'autres : le fond de sa case (rien s'il n'y en a plus).
-            panel.vue.blocs.poserFond(image, bureau: bureau)
+            // Bureau montré parmi d'autres : le fond de sa case (rien s'il n'y en a plus ; le même recadrage, s'il
+            // y est déjà, n'est pas recopié).
+            panel.vue.blocs.poserFond(fondSansBarre(image, url: url, ecran: ecran), bureau: bureau)
             // Toujours ce bureau en miniature : le fond arrive (ou change).
-            if let ouverts, ouverts.groupe?.bureauEntier == true,
-               (ouverts.contenu.ecranAutre ?? ouverts.ecran.identifiant) == identifiant,
-               ouverts.contenu.bureau == bureau, image !== connu
-            {
-                panel.vue.groupe.poserFond(image)
+            if ecranDuBureauSeul(bureau) == identifiant, image !== connu {
+                panel.vue.groupe.poserFond(fondSansBarre(image, url: url, ecran: ecran))
             }
         }
-        return connu
+        guard let connu, let urlConnue else { return nil }
+        return fondSansBarre(connu, url: urlConnue, ecran: ecran)
+    }
+
+    /// Écran du bureau seul ouvert en miniature, si c'est ce bureau.
+    private func ecranDuBureauSeul(_ bureau: UInt64) -> String? {
+        guard let ouverts, ouverts.groupe?.bureauEntier == true, ouverts.contenu.bureau == bureau else { return nil }
+        return ouverts.contenu.ecranAutre ?? ouverts.ecran.identifiant
     }
 
     /// Image du fond réduite (un fond dynamique ou très grand ne coûte qu'une vignette).

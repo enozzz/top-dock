@@ -9,11 +9,32 @@ extension Apercus {
         fermeture = nil
     }
 
-    func entrerPanneau() {
+    /// La souris sur le panneau : à son arrivée (`arrivee`, une fois par entrée), ou sur une autre miniature.
+    func entrerPanneau(arrivee: Bool = false) {
         annulerFermeture()
-        // La souris est arrivée : le passage sur un autre logo en route ne compte pas.
+        // La souris est arrivée : le passage sur un autre logo en route ne compte pas, ni l'arrêt sur la barre.
         changementApp?.cancel()
         changementApp = nil
+        survolDiffere = nil
+        relanceSuivi?.cancel()
+        relanceSuivi = nil
+        if rangee != nil {
+            let cause = mouvementsRangee.derniere ?? "aucun"
+            let arretee = arrivee && suiviDuCurseurEnCours
+            journal?("aperçus : souris sur le panneau, rangée à \(Int(origineRangee)) vers \(Int(origineVisee)) "
+                + "(dernier mouvement : \(cause))" + (arretee ? ", arrêtée" : ""))
+            // À l'arrivée sur les aperçus, la rangée encore en route vers la souris de la barre s'arrête où elle
+            // est. Venue vite et en biais, la souris passait dans la bande sur la pastille voisine, et l'aperçu
+            // de ce bureau glissait sous elle à la place de celui qu'elle venait de quitter. Un glissement lancé
+            // sur les aperçus (aperçu coupé qui entre en entier, languette) continue.
+            if arretee {
+                arreterSuivi()
+                changement?()
+            }
+        }
+        if arrivee {
+            rattraperGesteVif()
+        }
         // La fenêtre visée depuis le logo reste choisie un instant (trajet en biais vers elle).
         tacheMaintien?.cancel()
         tacheMaintien = nil
@@ -23,12 +44,17 @@ extension Apercus {
                 self?.panel.vue.relacher()
             }
         }
-        if rangee != nil {
-            let cause = mouvementsRangee.derniere ?? "aucun"
-            journal?("aperçus : souris sur le panneau, rangée à \(Int(origineRangee)) vers \(Int(origineVisee)) "
-                + "(dernier mouvement : \(cause))")
-        }
         aligner()
+    }
+
+    /// La rangée est en route vers la position que lui donne la souris sur la barre (l'horloge peut aussi ne tourner
+    /// que pour le grossissement des cases).
+    private var suiviDuCurseurEnCours: Bool {
+        guard origineVisee != origineRangee, let cause = mouvementsRangee.mouvements.last?.cause else { return false }
+        if case .suivi = cause {
+            return true
+        }
+        return false
     }
 
     /// La souris a quitté le panneau : rien si elle est revenue sur un logo de la même app (la barre
@@ -80,17 +106,26 @@ extension Apercus {
     /// Ferme tout, sans animation ; les calques et les images sont libérés.
     func fermer() {
         defer { oublierBureauDesigne() }
+        // Souris partie sans que la vue l'ait vue (sous la frise, la fenêtre est transparente) : la prochaine
+        // ouverture ne la croit pas sur le panneau.
+        if panel.vue.sourisDedans, !contient(dependances.ecrans.souris) {
+            panel.vue.sourisDedans = false
+        }
         desaligner()
         repere.cacher()
         arreterSuivi()
-        [ouverture, fermeture, changementApp, tacheReelle, tacheMaintien].forEach { $0?.cancel() }
+        [ouverture, fermeture, changementApp, relanceSuivi, tacheReelle, tacheMaintien].forEach { $0?.cancel() }
         ouverture = nil
         fermeture = nil
         changementApp = nil
+        survolDiffere = nil
+        gesteVif = GesteVif()
+        relanceSuivi = nil
         tacheReelle = nil
         tacheMaintien = nil
         oublierLanguette()
         oublierSansClic()
+        oublierCases()
         tacheVisite?.cancel()
         tacheVisite = nil
         bureauVisite = nil
@@ -118,8 +153,11 @@ extension Apercus {
     /// menus ; le bord haut compte.
     func contient(_ point: CGPoint) -> Bool {
         guard let ouverts, panel.isVisible else { return false }
+        // Sous la frise, seules les encoches sont au panneau.
         var cadre = panel.corps
-        cadre.size.height = max(cadre.height, ouverts.pont - cadre.minY)
-        return BarresController.contient(cadre, point)
+        let bas = basFrise
+        cadre.size.height = max(cadre.maxY, ouverts.pont) - bas
+        cadre.origin.y = bas
+        return BarresController.contient(cadre, point) || dansLaForme(point) || retenueParLeMur(point)
     }
 }

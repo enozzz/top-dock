@@ -80,9 +80,21 @@ final class ApercusCoupesTests: XCTestCase {
         XCTAssertEqual(disposition.casesRangee.first, cadre)
     }
 
-    func testAncienReglage_languetteAuSurvol() throws {
+    func testAncienReglage_languetteAuSurvol_quiRetientLaSouris() throws {
         let lu = try JSONDecoder().decode(ReglagesApercus.self, from: Data("{\"taille\":1.6}".utf8))
         XCTAssertEqual(lu.languette, .survol)
+        XCTAssertEqual(lu.forceMur, ReglagesApercus.standard.forceMur)
+    }
+
+    /// La languette qui arrêtait la souris tout à fait, ou pas du tout : la force par défaut, ou aucun mur.
+    func testAncienReglage_retenirSouris() throws {
+        func lire(_ json: String) throws -> CGFloat {
+            try JSONDecoder().decode(ReglagesApercus.self, from: Data(json.utf8)).forceMur
+        }
+        XCTAssertEqual(try lire("{\"retenirSouris\":false}"), 0)
+        XCTAssertEqual(try lire("{\"retenirSouris\":true}"), ReglagesApercus.standard.forceMur)
+        XCTAssertEqual(try lire("{\"retenirSouris\":false,\"forceMur\":0.8}"), 0.8)
+        XCTAssertEqual(try lire("{\"forceMur\":7}"), 1, "borné")
     }
 }
 
@@ -90,10 +102,14 @@ final class ApercusCoupesTests: XCTestCase {
 @MainActor
 final class LanguettesPanneauTests: XCTestCase {
     /// Où la souris a été remise (coordonnées du haut).
-    private var remises: [CGPoint] = []
+    var remises: [CGPoint] = []
 
-    /// Pastille du bureau 2 au bord gauche du cadre visible, trois bureaux dans la rangée.
-    private func monter(_ reglage: (inout Reglages) -> Void = { _ in }) throws -> (MontageApercus, Apercus) {
+    /// Pastille du bureau 2 au bord gauche du cadre visible, trois bureaux dans la rangée ; `mur` : le mur posé dans
+    /// le flux des événements (sans lui, la souris est ramenée après coup).
+    func monter(
+        mur: DoublureMurSouris? = nil,
+        _ reglage: (inout Reglages) -> Void = { _ in }
+    ) throws -> (MontageApercus, Apercus) {
         let mt = MontageApercus()
         addTeardownBlock { @MainActor in mt.barres.masquer() }
         mt.index.fenetresParBureau = [
@@ -117,6 +133,7 @@ final class LanguettesPanneauTests: XCTestCase {
         mt.barres.ressorts.animationsReduites = true
         var dependances = try XCTUnwrap(mt.barres.dependancesApercus())
         dependances.remettreSouris = { [weak self] in self?.remises.append($0) }
+        dependances.murSouris = mur
         dependances.cadreVisible = { _ in CGRect(x: pastille.minX - 20, y: 0, width: 900, height: 1080) }
         mt.barres.brancherApercus(dependances)
         mt.barres.survolerLogo(identifiant: "A", index: 1, fenetre: nil)

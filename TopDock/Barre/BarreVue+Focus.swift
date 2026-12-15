@@ -51,9 +51,14 @@ struct StyleRepereFocus: Equatable {
 
     static let cleForme = "formeFocus"
     static let cleContraste = "contrasteFocus"
+    /// Le point et le soulignement descendent au plus de tant sous le logo : le point de pastille qui l'entoure au
+    /// moins (`hauteurPastille`, la taille des logos plus 2).
+    static let depassement: CGFloat = 1
 
     /// Cadre du repère pour un logo de `bornes` : l'anneau 1,5 pt dehors ; le point et le soulignement
-    /// sous le logo, dans la marge du bas de la pastille.
+    /// sous le dessin de l'icône, dans le vide du bas de son image (`hautSous`) : la pastille n'a qu'un point sous
+    /// ses logos quand ils sont grands (26 pt dans une barre de menus de 30), un repère plus bas y était coupé à
+    /// moitié par le bas de la barre.
     func cadre(_ bornes: CGRect) -> CGRect {
         let cote = bornes.width
         switch forme {
@@ -62,16 +67,29 @@ struct StyleRepereFocus: Equatable {
         case .anneau:
             return bornes.insetBy(dx: -1.5, dy: -1.5)
         case .point:
-            let diametre = max(3, (cote * 0.16).rounded())
+            let diametre = max(3, (cote * 0.1).rounded())
             let x = bornes.midX - diametre / 2
-            return CGRect(x: x, y: bornes.maxY - diametre / 3, width: diametre, height: diametre)
+            return CGRect(x: x, y: Self.hautSous(bornes, hauteur: diametre), width: diametre, height: diametre)
         case .soulignement:
             let hauteur = contraste ? max(2.5, cote * 0.1) : max(1.5, cote * 0.08)
-            return CGRect(x: bornes.midX - cote * 0.3, y: bornes.maxY + 0.25, width: cote * 0.6, height: hauteur)
+            return CGRect(
+                x: bornes.midX - cote * 0.3,
+                y: Self.hautSous(bornes, hauteur: hauteur),
+                width: cote * 0.6,
+                height: hauteur
+            )
         case .plaque:
             // Dessinée par le fond du logo lui-même (derrière l'icône) : le repère ne sert que de marque.
             return .zero
         }
+    }
+
+    /// Haut d'un repère de `hauteur` sous un logo de `bornes` : juste sous le dessin de l'icône (le vide du bas de son
+    /// image, `Reglages.videIcones`), au point près (net sur l'écran), sans descendre de plus de `depassement` sous le
+    /// logo : il mord alors un peu le vide du dessin, jamais la pastille.
+    static func hautSous(_ bornes: CGRect, hauteur: CGFloat) -> CGFloat {
+        let sousLeDessin = (bornes.maxY - Reglages.videIcones * bornes.height).rounded(.up)
+        return min(sousLeDessin, (bornes.maxY + depassement - hauteur).rounded(.down))
     }
 
     /// Fond du logo pour la plaque : la couleur du repère, adoucie, en coins arrondis proportionnels.

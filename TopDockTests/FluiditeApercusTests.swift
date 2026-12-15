@@ -183,7 +183,8 @@ final class FluiditeApercusTests: XCTestCase {
         let avecBulle = Loupe.hauteurSousBarre(
             parametres: mt.barres.dependances.miseEnPage.parametres,
             agrandissement: mt.barres.reglages.agrandissementLoupe,
-            hauteurBarre: barre.cadre.height
+            hauteurBarre: barre.cadre.height,
+            echelle: barre.panel.backingScaleFactor
         )
         let ecart = barre.cadre.minY - (apercus.ouverts?.haut ?? 0)
         print("Fluidité aperçus : écart barre-panneau \(ecart) pt sous la loupe (\(avecBulle) avec la bulle)")

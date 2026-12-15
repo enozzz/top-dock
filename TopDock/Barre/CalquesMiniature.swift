@@ -13,7 +13,28 @@ final class CalquesMiniature {
     let anneau: CALayer
     /// Icône de l'app, au centre, tant qu'il n'y a pas de capture.
     let icone: CALayer
+    /// Voile sombre sur l'image : la fenêtre n'est pas visée (`EffetsVisee`).
+    let voile: CALayer
     private(set) var capture: CaptureFenetre?
+    /// Cadres posés (ceux de la disposition), avant le grossissement.
+    private struct Pose {
+        let cellule: CGRect
+        let image: CGRect
+        let superposee: Bool
+    }
+
+    private var pose: Pose?
+    /// Cadre que la loupe d'un bureau en miniature donne à la fenêtre (`LoupeFenetres` : grossie si elle est
+    /// visée, reculée sinon), et l'image posée pour laquelle il a été calculé.
+    private var loupe: CadreLoupe?
+
+    /// Cadre donné par la loupe, l'image posée pour laquelle il a été calculé, et s'il est grossi.
+    private struct CadreLoupe: Equatable {
+        var pour: CGRect
+        var cadre: CGRect
+        var grossie: Bool
+    }
+
     /// Fond du panneau sombre (couleurs du liseré).
     private var sombre = true
 
@@ -30,6 +51,7 @@ final class CalquesMiniature {
         image = .barre(ressorts)
         indice = .indiceAncienne(ressorts, echelle: echelle)
         icone = .barre(ressorts)
+        voile = .barre(ressorts)
         anneau = .barre(ressorts)
         anneau.borderWidth = 3
         anneau.borderColor = NSColor.controlAccentColor.cgColor
@@ -52,7 +74,9 @@ final class CalquesMiniature {
         titre.alignmentMode = .center
         titre.truncationMode = .end
         titre.foregroundColor = sombre ? CGColor(gray: 1, alpha: 0.9) : CGColor(gray: 0, alpha: 0.85)
-        for calque in [surbrillance, image, icone, titre, indice, anneau] {
+        voile.backgroundColor = .black
+        voile.opacity = 0
+        for calque in [surbrillance, image, icone, voile, titre, indice, anneau] {
             cadre.addSublayer(calque)
         }
     }
@@ -65,11 +89,67 @@ final class CalquesMiniature {
     }
 
     /// Cadres des calques, sans transaction : `placer`, ou une fenêtre écartée en glissant (la transaction
-    /// de l'appelant anime).
+    /// de l'appelant anime). Le cadre donné par la loupe suit l'image (la rangée glisse) jusqu'à ce qu'elle
+    /// soit recalculée.
     func poser(cellule: CGRect, image cadreImage: CGRect, superposee: Bool) {
+        pose = Pose(cellule: cellule, image: cadreImage, superposee: superposee)
+        if let ancienne = loupe, superposee {
+            let cadre = Self.suivre(ancienne.cadre, de: ancienne.pour, vers: cadreImage)
+            loupe = CadreLoupe(pour: cadreImage, cadre: cadre, grossie: ancienne.grossie)
+            appliquer(cellule: cadre, image: cadre, superposee: true)
+        } else {
+            loupe = nil
+            appliquer(cellule: cellule, image: cadreImage, superposee: superposee)
+        }
+    }
+
+    /// Cadre affiché de la fenêtre grossie (repère du panneau), `nil` sans grossissement.
+    var cadreGrossi: CGRect? {
+        loupe?.grossie == true ? loupe?.cadre : nil
+    }
+
+    /// Cadre que donne la loupe (grossi ou reculé), `nil` sans loupe.
+    var cadreLoupe: CGRect? {
+        loupe?.cadre
+    }
+
+    /// Cadre affiché de l'image : celui que donne la loupe, sinon celui posé.
+    var cadreAffiche: CGRect? {
+        loupe?.cadre ?? pose?.image
+    }
+
+    /// Cadre que la loupe donne à la fenêtre (`nil` : sa place posée), dans la transaction de l'appelant. Seule
+    /// une fenêtre superposée (posée dans son bureau) en a un.
+    func deformer(_ cadre: CGRect?, grossie: Bool) {
+        guard let pose, pose.superposee, let cadre, cadre != pose.image else {
+            guard loupe != nil, let pose else { return }
+            loupe = nil
+            appliquer(cellule: pose.cellule, image: pose.image, superposee: pose.superposee)
+            return
+        }
+        let voulue = CadreLoupe(pour: pose.image, cadre: cadre, grossie: grossie)
+        guard loupe != voulue else { return }
+        loupe = voulue
+        appliquer(cellule: cadre, image: cadre, superposee: true)
+    }
+
+    /// `cadre`, calculé pour l'image `pour`, rapporté à l'image `vers` : il la suit comme une partie d'elle.
+    private static func suivre(_ cadre: CGRect, de pour: CGRect, vers: CGRect) -> CGRect {
+        guard pour != vers, pour.width > 0, pour.height > 0 else { return cadre }
+        let echelle = CGSize(width: vers.width / pour.width, height: vers.height / pour.height)
+        return CGRect(
+            x: vers.minX + (cadre.minX - pour.minX) * echelle.width,
+            y: vers.minY + (cadre.minY - pour.minY) * echelle.height,
+            width: cadre.width * echelle.width,
+            height: cadre.height * echelle.height
+        )
+    }
+
+    private func appliquer(cellule: CGRect, image cadreImage: CGRect, superposee: Bool) {
         cadre.frame = cellule
         let local = cadreImage.offsetBy(dx: -cellule.minX, dy: -cellule.minY)
         image.frame = local
+        voile.frame = local
         titre.frame = CGRect(x: 0, y: cellule.height - 16, width: cellule.width, height: 16)
         titre.isHidden = superposee
         let coteIndice = superposee ? min(18, local.width / 3, local.height / 3) : 18
@@ -84,6 +164,7 @@ final class CalquesMiniature {
         anneau.cornerRadius = superposee ? 5 : 8
         let cote = min(48, local.width, local.height)
         icone.frame = CGRect(x: local.midX - cote / 2, y: local.midY - cote / 2, width: cote, height: cote)
+        voile.cornerRadius = superposee ? 3 : 6
         if superposee {
             image.cornerRadius = 3
             surbrillance.frame = local.insetBy(dx: -1.5, dy: -1.5)

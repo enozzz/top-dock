@@ -9,6 +9,7 @@ extension Coordinateur {
         return barres.lignesDiagnostic() + [adaptateurs.gestionBureaux?.ligneVoie].compactMap(\.self)
             + miseEnPage.lignesSonde + lignesFocus
             + [suiviBarreMenus.ligneDiagnostic, clavier, sourceSouris.ligneDiagnostic]
+            + [adaptateurs.murSouris?.ligneDiagnostic].compactMap(\.self)
     }
 
     /// Enregistre tout de suite un rapport dans `~/Library/Logs/Top Dock` (`rapport-AAAA-MM-JJ-HHMMSS.txt`),

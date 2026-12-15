@@ -289,9 +289,10 @@ final class SourisSysteme: SourisMouvements {
 
     /// Pose la souris à `point` (coordonnées du haut), sans la figer le quart de seconde que macOS impose.
     static func remettre(_ point: CGPoint) {
-        CGWarpMouseCursorPosition(point)
-        CGAssociateMouseAndMouseCursorPosition(1)
+        retour.ramener(point)
     }
+
+    private static let retour = RetourCurseur()
 
     func arreter() {
         if let moniteur {

@@ -5,8 +5,9 @@ import AppKit
 /// `VarianteFond`). Aucune teinte ni couleur de fond ajoutée.
 ///
 /// Forme, selon la variante :
-/// - **Verre, au repos** : le verre a le cadre de la rangée et un rayon de 8 pt, sa vraie forme
-///   (liseré, réfraction, ombre). Pas de masque.
+/// - **Verre, au repos** : le verre a la largeur de la rangée moins un pixel de chaque côté (`retraitCotes`), la
+///   hauteur de la barre (`verticale`) et un rayon de 8 pt, sa vraie forme (liseré, réfraction, ombre). Pas de
+///   masque sur ce fond (celui du conteneur de verre, `LisereAdouci`, ne fait qu'adoucir le liseré).
 /// - **Verre, pendant un glissement** : la forme du verre ne change qu'à la mise en page de la vue
 ///   (ses calques internes, `CABackdropLayer` et `CASDFLayer`, sont posés à sa taille), elle ne suivrait
 ///   pas le ressort de la rangée. Le verre suit donc à chaque image le cadre affiché de la rangée
@@ -14,12 +15,12 @@ import AppKit
 ///   un masque posé sur ce fond, ancêtre du verre, le faisait rendre hors écran (ombre et liseré coupés)
 ///   et le verre agrandi d'un coup à l'union du départ et de l'arrivée se recomposait en entier, puis
 ///   encore au retrait du masque : toute la barre avait un spasme quand le « + » apparaissait. À la fin,
-///   le verre est recalé sur la rangée.
+///   le verre est recalé sur la rangée (`cadreVerre`).
 /// - **Repli** : `NSVisualEffectView` couvre toute la barre, découpé en permanence par le masque
 ///   posé sur son calque, comme avant Liquid Glass.
 ///
-/// Retournée comme la barre : le masque et le verre sont placés dans le même repère que la rangée
-/// (sans écart d'un point quand la hauteur de la barre de menus est impaire).
+/// Retournée comme la barre, l'effet du repli aussi (`EffetVisuelRetourne`) : le masque et le verre sont placés dans
+/// le même repère que la rangée (sans écart d'un point quand la hauteur de la barre de menus est impaire).
 @MainActor
 final class FondFlou: NSView {
     nonisolated static let rayon: CGFloat = 8
@@ -50,6 +51,12 @@ final class FondFlou: NSView {
     static let dureeMaxSuivi: CFTimeInterval = 1
     /// L'apparence réelle du fond a changé (les couleurs des pastilles doivent la suivre).
     var apparenceChangee: (() -> Void)?
+    /// Le verre a bougé ou changé de variante (son liseré adouci le suit, `LisereAdouci`).
+    var verreChange: (() -> Void)?
+    /// Haut et bas du verre de la barre, dans le repère de cette vue (`ParametresMiseEnPage.verticale`) : ceux de la
+    /// barre de menus, pas ceux de la rangée, qui peut en déborder. `nil` (bosses, bulle, aperçus) : ceux du cadre
+    /// posé, le bas coupé d'un pixel (`sousLaBarre`).
+    var verticale: ClosedRange<CGFloat>?
     /// En repli, seuls les coins du bas sont arrondis (verre d'une pastille étendue, qui sort du bas de la
     /// barre : arrondi en haut, il y laisserait deux encoches). Le verre se fond, lui, dans celui de la barre.
     var coinsDuBasSeuls = false {
@@ -128,7 +135,7 @@ final class FondFlou: NSView {
         cadre = nouveau
         switch variante {
         case .effetVisuel:
-            changerCalques(anime: anime) { masque.frame = nouveau }
+            changerCalques(anime: anime) { masque.frame = cadreVerre(nouveau) }
         case .verreLiquide:
             // Première mise en place : pas de glissement depuis un cadre vide.
             // Sans rangée à suivre, pas de glissement : le verre prend aussitôt son cadre.
@@ -147,6 +154,7 @@ final class FondFlou: NSView {
         if variante == .verreLiquide {
             effet.frame.origin.x += dx
             dernierAffiche?.cadre.origin.x += dx
+            verreChange?()
         }
     }
 
@@ -186,9 +194,10 @@ final class FondFlou: NSView {
         )
         dernierAffiche = (maintenant, affiche)
         // Bords sur les pixels de l'écran (pas de verre flou entre deux pixels), rien posé s'il n'a pas changé.
-        let aligne = sousLaBarre(window == nil ? vu : backingAlignedRect(vu, options: .alignAllEdgesNearest))
+        let aligne = cadreVerre(window == nil ? vu : backingAlignedRect(vu, options: .alignAllEdgesNearest))
         if effet.frame != aligne {
             effet.frame = aligne
+            verreChange?()
         }
     }
 
@@ -244,15 +253,43 @@ final class FondFlou: NSView {
         dernierAffiche = nil
         glissementEnCours = false
         layer?.mask = nil
-        changerCalques(anime: false) { masque.frame = cadre }
         // Rien de réécrit s'il n'a pas changé : la loupe recale le verre à chaque mouvement de la souris.
-        let pose = sousLaBarre(cadre)
+        let pose = cadreVerre(cadre)
+        changerCalques(anime: false) { masque.frame = pose }
         if effet.frame != pose {
             effet.frame = pose
         }
         if #available(macOS 26, *), let verre = effet as? NSGlassEffectView, verre.cornerRadius != rayonCoins {
             verre.cornerRadius = rayonCoins
         }
+        verreChange?()
+    }
+
+    /// Cadre du verre (du masque en repli) sous la rangée de cadre `cadre` : la hauteur de la barre (`verticale`), et
+    /// la largeur de la rangée moins `retraitCotes` de chaque côté, ses bords sur les pixels de l'écran ; sans
+    /// `verticale`, le cadre, coupé au bas de la vue (`sousLaBarre`).
+    ///
+    /// Bords sur les pixels : à cheval sur deux, le liseré des bouts s'épaississait et s'amincissait d'un pixel
+    /// pendant que la loupe étirait la rangée.
+    func cadreVerre(_ cadre: CGRect) -> CGRect {
+        guard let verticale else { return sousLaBarre(cadre) }
+        let cotes = (window == nil ? cadre : backingAlignedRect(cadre, options: .alignAllEdgesNearest))
+            .insetBy(dx: retraitCotes, dy: 0)
+        return CGRect(
+            x: cotes.minX,
+            y: verticale.lowerBound,
+            width: max(0, cotes.width),
+            height: verticale.upperBound - verticale.lowerBound
+        )
+    }
+
+    /// Ce que le verre de la barre laisse de la rangée de chaque côté (`cadreVerre`) : un pixel en verre liquide, rien
+    /// ailleurs. Son liseré, dessiné un pixel hors du verre, reste ainsi dans la fenêtre : au repos, elle a la largeur
+    /// de la rangée, et coupait le liseré des deux bouts (sauf leurs coins arrondis, comme s'il manquait un morceau de
+    /// chaque côté), qui revenait quand la loupe agrandit la fenêtre. Le repli n'a pas de liseré.
+    var retraitCotes: CGFloat {
+        guard verticale != nil, variante == .verreLiquide else { return 0 }
+        return 1 / (window?.backingScaleFactor ?? 2)
     }
 
     /// Le verre dessine son liseré un pixel hors de son cadre. Au repos, le bas de la fenêtre le coupe ;
@@ -280,15 +317,15 @@ final class FondFlou: NSView {
             verre.contentView = contenu
             return (verre, contenu)
         }
-        let effet = NSVisualEffectView()
+        let effet = EffetVisuelRetourne()
         effet.material = .menu
         effet.blendingMode = .behindWindow
         effet.state = .active
         return (effet, effet)
     }
 
-    /// Coins arrondis du masque, dans le repère de l'effet qu'il découpe (celui de sa vue : non retournée, le
-    /// bas y est en `minY`).
+    /// Coins arrondis du masque, dans le repère de l'effet qu'il découpe (celui de sa vue : retournée, le bas y est en
+    /// `maxY`).
     private func arrondirCoins() {
         let bas: CACornerMask = effet.isFlipped
             ? [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
@@ -309,7 +346,7 @@ final class FondFlou: NSView {
         if variante == .effetVisuel {
             effet.frame = bounds
             effet.autoresizingMask = [.width, .height]
-            changerCalques(anime: false) { masque.frame = cadre }
+            changerCalques(anime: false) { masque.frame = cadreVerre(cadre) }
             effet.layer?.mask = masque
         } else {
             effet.autoresizingMask = []
@@ -332,6 +369,16 @@ final class FondFlou: NSView {
         // Pas d'appel à `apparenceChangee` : le remplacement vient de `BarreVue.colorer`, qui relit
         // l'apparence du nouveau fond juste après.
         installerEffet()
+        verreChange?()
+    }
+}
+
+/// Effet du repli, retourné comme `FondFlou` : son masque (`FondFlou.masque`) est posé dans le repère de la rangée,
+/// y vers le bas. Non retourné, il découpait l'effet le haut en bas : le pixel laissé sous le verre passait au-dessus,
+/// et son bas sur celui de la barre de menus.
+private final class EffetVisuelRetourne: NSVisualEffectView {
+    override var isFlipped: Bool {
+        true
     }
 }
 

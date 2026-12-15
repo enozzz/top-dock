@@ -41,8 +41,8 @@ final class VerreSuiviTests: XCTestCase {
         return images
     }
 
-    /// Le verre reste sur les deux bords de la rangée affichée (à une image de déplacement près), sans
-    /// masque, et finit exactement sur elle.
+    /// Le verre reste sur les deux bords de la rangée affichée, un pixel en dedans (à une image de déplacement
+    /// près), sans masque, et finit exactement là.
     private func verifierVerreSurLaRangee(
         _ images: [MesureApparitionPlus.Image],
         fond: FondFlou,
@@ -53,7 +53,7 @@ final class VerreSuiviTests: XCTestCase {
         for (avant, image) in zip(images, images.dropFirst()) {
             let pas = abs(image.cadres.rangee.minX - avant.cadres.rangee.minX)
             XCTAssertLessThanOrEqual(
-                abs(image.cadres.verre.minX - image.cadres.rangee.minX) - pas,
+                abs(image.cadres.verre.minX - (image.cadres.rangee.minX + image.cadres.retraitVerre)) - pas,
                 0.5,
                 file: file,
                 line: line
@@ -61,8 +61,9 @@ final class VerreSuiviTests: XCTestCase {
         }
         XCTAssertLessThanOrEqual(MesureApparitionPlus.ecartBordDroit(images), 0.5, file: file, line: line)
         let derniere = try XCTUnwrap(images.last)
-        XCTAssertEqual(derniere.cadres.verre.minX, derniere.cadres.rangee.minX, accuracy: 0.5, file: file, line: line)
-        XCTAssertEqual(derniere.cadres.verre.maxX, derniere.cadres.rangee.maxX, accuracy: 0.5, file: file, line: line)
+        let voulu = derniere.cadres.rangee.insetBy(dx: derniere.cadres.retraitVerre, dy: 0)
+        XCTAssertEqual(derniere.cadres.verre.minX, voulu.minX, accuracy: 0.5, file: file, line: line)
+        XCTAssertEqual(derniere.cadres.verre.maxX, voulu.maxX, accuracy: 0.5, file: file, line: line)
         XCTAssertFalse(fond.glissementEnCours, "verre au repos", file: file, line: line)
         XCTAssertNil(fond.lienImages, file: file, line: line)
     }

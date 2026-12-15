@@ -47,6 +47,7 @@ final class BureauxVidesTests: BureauxVidesCas {
     func testReglages_seRelisent_etLesAnciensRestentCoupes() throws {
         var reglages = Reglages.standard
         reglages.cacherBureauxVides = true
+        reglages.apercusDistincts = true
         reglages.apercusAutres.bureauxVides = true
         XCTAssertEqual(try JSONDecoder().decode(Reglages.self, from: JSONEncoder().encode(reglages)), reglages)
         let ancien = try JSONDecoder().decode(Reglages.self, from: Data("{}".utf8))
@@ -299,6 +300,7 @@ final class BureauxVidesTests: BureauxVidesCas {
     func testMemeApp_fenetresDeLIcone_bureauxDAilleursFiltres() throws {
         let mt = monter {
             $0.apercusOu = .bureauxDeLEcran
+            $0.apercusDistincts = true
             $0.apercusAutres.ailleurs = .bureau
             $0.apercusAutres.bureauxMemeApp = true
             $0.apercusAutres.bureauxVides = true

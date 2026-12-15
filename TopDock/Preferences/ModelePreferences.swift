@@ -62,6 +62,7 @@ final class ModelePreferences: ObservableObject {
 
     private func remplacerEnRetablissant(_ nouveaux: Reglages) {
         guard nouveaux != reglages else { return }
+        apercusEcartes = nil
         let avant = reglages
         retablissement = true
         reglages = nouveaux
@@ -74,22 +75,11 @@ final class ModelePreferences: ObservableObject {
     /// Page « Position dans la barre » : écran réglé (`nil` : tous les écrans).
     @Published var ecranPosition: String?
 
-    /// Réglages d'aperçus montrés : ceux des autres bureaux, sinon ceux du bureau courant.
+    /// Réglages d'aperçus montrés, quand chaque genre de bureau a les siens : ceux des autres bureaux, sinon
+    /// ceux du bureau courant.
     @Published var apercusAutresMontres = false
-
-    /// Réglages d'aperçus montrés dans les Préférences.
-    var cheminApercus: WritableKeyPath<Reglages, ReglagesApercus> {
-        autresBureauxPossibles && apercusAutresMontres ? \.apercusAutres : \.apercusCourant
-    }
-
-    /// Recopie les réglages d'aperçus montrés sur l'autre genre de bureaux.
-    func copierApercus() {
-        if apercusAutresMontres {
-            reglages.apercusCourant = reglages.apercusAutres
-        } else {
-            reglages.apercusAutres = reglages.apercusCourant
-        }
-    }
+    /// Réglages d'aperçus à part laissés par la dernière mise en commun (`distinguerApercus`).
+    var apercusEcartes: ApercusEcartes?
 
     /// État réel du lancement à l'ouverture de session (l'intention est dans `reglages`).
     @Published private(set) var etatLancement: EtatLancement
@@ -373,16 +363,17 @@ final class ModelePreferences: ObservableObject {
     }
 
     /// Réglages qui se contredisent pour les aperçus, s'il y en a : aperçus des autres bureaux alors que
-    /// leurs logos ne réagissent pas (pas de loupe, un clic va d'abord au bureau), ou aucun aperçu.
+    /// leurs logos ne réagissent pas (pas de loupe, un clic va d'abord au bureau), ou aucun aperçu sur aucun des
+    /// deux genres de bureau.
     var incoherenceApercus: String? {
         let reglages = reglages
         guard reglages.apercus, reglages.logosAffiches else { return nil }
-        if !reglages.apercusCourant.actifs, !reglages.apercusAutres.actifs {
+        let autres = reglages.reglagesApercus(courant: false)
+        // Préférences communes : l'interrupteur « Aperçus sur tous les bureaux », coupé, le dit déjà.
+        if reglages.apercusDistincts, !reglages.apercusCourant.actifs, !autres.actifs {
             return String(localized: "Aucun aperçu : ni sur le bureau courant, ni sur les autres.")
         }
-        if reglages.apercusAutres.actifs, reglages.apercusAutres.mode == .bureau,
-           reglages.survol == .basculeInstantanee
-        {
+        if autres.actifs, autres.mode == .bureau, reglages.survol == .basculeInstantanee {
             return String(localized: """
             Le survol d'une pastille affiche déjà son bureau en grand : le bureau en miniature sert surtout \
             avec « Rien (clic seulement) ».
@@ -399,8 +390,9 @@ final class ModelePreferences: ObservableObject {
     /// clic direct : l'incohérence que l'on peut corriger d'un bouton.
     var logosAutresBureauxInertes: Bool {
         let reglages = reglages
-        return reglages.survol == .clicSeulement && reglages.apercusAutres.actifs
-            && reglages.apercusAutres.mode == .fenetres && !reglages.logosAutresBureauxActifs
+        let autres = reglages.reglagesApercus(courant: false)
+        return reglages.survol == .clicSeulement && autres.actifs && autres.mode == .fenetres
+            && !reglages.logosAutresBureauxActifs
     }
 
     /// Affichage de la barre sur un écran, pour un interrupteur.
@@ -414,28 +406,5 @@ final class ModelePreferences: ObservableObject {
         } else {
             reglages.ecransMasques.insert(ecran)
         }
-    }
-}
-
-// MARK: - Aperçus
-
-extension ModelePreferences {
-    /// Une rangée d'icônes seules n'a pas de pastilles : ni autres bureaux à part, ni bureau de la pastille.
-    var autresBureauxPossibles: Bool {
-        reglages.contenu != .iconesSeules
-    }
-
-    /// Autres bureaux montrés, mais rien d'eux n'apparaît dans la barre, même au survol.
-    var autresBureauxInvisibles: Bool {
-        guard autresBureauxPossibles, apercusAutresMontres else { return false }
-        return reglages.apercusAutres.mode == .bureau
-            ? reglages.manquePartout(pour: .bureauxDeLEcran, ecrans: ecrans.map(\.id)) != nil
-            && reglages.bureauxMontres == .courant
-            : reglages.manquePartout(pour: .bureauxDeLEcran, ecrans: ecrans.map(\.id)) != nil
-    }
-
-    /// Aperçus possibles pour le genre de bureau montré.
-    var apercusMontresPossibles: Bool {
-        reglages.apercusPermisQuelquePart(courant: !(autresBureauxPossibles && apercusAutresMontres))
     }
 }

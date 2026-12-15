@@ -88,6 +88,7 @@ extension Apercus {
         // Pastilles plus écartées que leurs cases : la rangée reste où elle est, sous l'ancienne pastille.
         noterMouvement(.pastille(logo.contenu.bureau), vers: origineRangee)
         poserRangee(origineRangee)
+        panel.vue.suivrePastille(bureau: logo.contenu.bureau, options: superposition)
         // La barre tient étendue la pastille de ce bureau.
         changement?()
     }
@@ -95,6 +96,8 @@ extension Apercus {
     /// La souris bouge sur la barre : la rangée vise la position qui met sous elle l'aperçu de son logo, en
     /// suivi amorti (directement avec « Réduire les animations »). Sur les aperçus, rien ne bouge.
     func suivreCurseur(_ abscisse: CGFloat) {
+        // Revenue sur la barre depuis les aperçus : les bureaux écartés redeviennent ceux de la pastille.
+        panel.vue.retrouverPastille()
         guard rangee != nil, !panel.vue.sourisDedans,
               let cible = suiviRangee?.origine(curseur: abscisse), cible != origineVisee
         else {
@@ -124,30 +127,48 @@ extension Apercus {
             changement?()
             return
         }
+        demarrerHorloge()
+    }
+
+    /// L'horloge d'images de la rangée, si elle ne tourne pas déjà : une seule pour son suivi et le grossissement
+    /// de ses cases.
+    func demarrerHorloge() {
         if horlogeSuivi == nil {
             horlogeSuivi = HorlogeSuivi(vue: panel.vue) { [weak self] duree in self?.avancerSuivi(duree) }
         }
     }
 
-    /// Une image du suivi : la rangée se rapproche de sa cible ; arrivée, l'horloge s'arrête.
+    /// Une image : la rangée se rapproche de sa cible et ses cases de leur grossissement, posées une seule fois ;
+    /// tout arrivé, l'horloge s'arrête.
     func avancerSuivi(_ duree: CFTimeInterval) {
         let position = SuiviRangee.amorti(de: origineRangee, vers: origineVisee, duree: duree)
+        let cases = avancerCases(duree)
         // Plus de rangée à poser (un autre aperçu l'a remplacée) : l'horloge ne tourne pas pour rien.
         guard poserRangee(position) else {
-            arreterSuivi()
+            origineVisee = origineRangee
+            arreterHorloge()
             return
         }
-        if position == origineVisee {
-            arreterSuivi()
+        if cases {
+            suivreCases()
+        }
+        if position == origineVisee, casesArrivees {
+            arreterHorloge()
             changement?()
         }
     }
 
-    /// Plus de suivi en cours : la rangée reste où elle est.
+    /// Plus de suivi en cours : la rangée reste où elle est ; des cases qui grossissent encore continuent.
     func arreterSuivi() {
+        origineVisee = origineRangee
+        if casesArrivees {
+            arreterHorloge()
+        }
+    }
+
+    func arreterHorloge() {
         horlogeSuivi?.arreter()
         horlogeSuivi = nil
-        origineVisee = origineRangee
     }
 
     /// Défile la rangée de `delta` points (vers sa fin si positif), même si elle tient à l'écran : seule
@@ -165,7 +186,10 @@ extension Apercus {
         if auBout(cote), faireEntrerApercus(cote) {
             return
         }
-        let permises = rangee.originesPermises(curseur: dependances.ecrans.souris.x, bornes: bornes)
+        // La rangée telle que la loupe des bureaux la pose : ses premières et dernières cases entrent entières.
+        let montree = rangeeGrossie(rangee, vers: caseVisee)
+        let grossies = montree.rangee.originesPermises(curseur: dependances.ecrans.souris.x, bornes: bornes)
+        let permises = (grossies.lowerBound - montree.decalage) ... (grossies.upperBound - montree.decalage)
         // Déjà au-delà d'une limite (rangée posée par le suivi) : elle n'y saute pas.
         let bas = min(origineRangee, permises.lowerBound)
         let haut = max(origineRangee, permises.upperBound)
@@ -193,25 +217,28 @@ extension Apercus {
     /// La rangée à l'abscisse `origine` : panneau, miniatures, icônes posées, captures de celles qui entrent
     /// dans le cadre.
     @discardableResult
-    private func poserRangee(_ origine: CGFloat) -> Bool {
+    func poserRangee(_ origine: CGFloat) -> Bool {
         guard let rangee, let bornes = panel.etendue, ouverts != nil, let avant = panel.vue.disposition else {
             return false
         }
-        let nouvelle = rangee.decoupee(
-            origine: origine,
-            bornes: bornes,
-            marge: DispositionApercus.Parametres.standard.marge
-        )
+        let vue = panel.vue
+        let (frise, encoches) = (vue.hauteurFrise, vue.encoches)
+        let nouvelle = decouper(rangee, origine: origine, bornes: bornes)
         let dx = origine - origineRangee
         origineRangee = origine
         let entrees = Set(nouvelle.visibles).subtracting(avant.visibles)
         cadrePanneau = nouvelle.panneau
         panneauDeBase = nouvelle.panneau
+        let taille = vue.bounds.size
         panel.poser(corps: nouvelle.panneau)
+        // Une vue qui change de taille recale son verre (`resizeSubviews`) ; sinon, seulement pour d'autres encoches.
+        if vue.bounds.size == taille, frise != vue.hauteurFrise || encoches != vue.encoches {
+            vue.calerFond()
+        }
         // Avant la bande : la miniature sous la souris y change, et des logos posés sur les nouvelles images
         // ne sont plus à décaler.
         iconesAlignees.decaler(dx, visibles: fenetresVisibles(nouvelle))
-        panel.vue.poserBande(nouvelle)
+        vue.poserBande(nouvelle)
         if !entrees.isEmpty {
             demanderMiniatures(dAbord: entrees)
         }
@@ -278,7 +305,7 @@ extension ApercusVue {
     /// Les miniatures à leur place défilée, sans animation (le geste les porte), et les bords estompés
     /// du côté où il en reste ; la miniature sous la souris suit.
     func poserBande(_ arrivee: DispositionApercus) {
-        let nouvelle = avecCaseEcartee(arrivee)
+        let nouvelle = avecCasesEcartees(arrivee)
         disposition = nouvelle
         changerCalques(anime: false) {
             for (rang, miniature) in calquesMiniatures.enumerated() {
@@ -308,7 +335,7 @@ extension ApercusVue {
     /// pas de masque.
     func estomperBords() {
         let rangee = disposition?.cadreCommun == nil
-        if languettes.placer(disposition?.bande, avecAttente: rangee, dans: bounds, sombre: fond.sombre) {
+        if languettes.placer(disposition?.bande, avecAttente: rangee, dans: cadreFrise, sombre: fond.sombre) {
             poster(self, .layoutChanged)
             languettes.changement?()
         }

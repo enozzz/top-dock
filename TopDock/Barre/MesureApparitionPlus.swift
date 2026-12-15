@@ -117,7 +117,9 @@ final class MesureApparitionPlus: NSObject {
     /// non mesuré » (son effet couvre toute la fenêtre).
     static func synthese(_ releve: Releve) -> String {
         let ecarts = ecartsMax(releve.images, apres: releve.apres)
-        let masques = releve.images.dropFirst().count(where: \.cadres.masque)
+        // Masque posé sur le fond, ou masque du conteneur posé, retiré ou remplacé depuis la première image.
+        let conteneur = releve.images.first?.cadres.masqueConteneur
+        let masques = releve.images.dropFirst().count { $0.cadres.masque || $0.cadres.masqueConteneur != conteneur }
         let genre = releve.seul ? "+ seul" : "avec l'extension des logos"
         let encours = releve.fini ? "" : ", en cours"
         let fond = releve.images.first?.cadres.repli == true
@@ -129,14 +131,14 @@ final class MesureApparitionPlus: NSObject {
             + "\(fond))"
     }
 
-    /// Plus grand écart entre le bord droit du verre et celui de la rangée affichée, au-delà du chemin
-    /// parcouru par la rangée depuis l'image précédente (le verre est posé pour l'image qui vient : il
-    /// peut avoir une image d'avance). Pur.
+    /// Plus grand écart entre le bord droit du verre et celui qu'il doit avoir, un pixel en dedans de la rangée
+    /// affichée (`CadresAffiches.retraitVerre`), au-delà du chemin parcouru par la rangée depuis l'image
+    /// précédente (le verre est posé pour l'image qui vient : il peut avoir une image d'avance). Pur.
     nonisolated static func ecartBordDroit(_ images: [Image]) -> CGFloat {
         zip(images, images.dropFirst()).reduce(0) { pire, paire in
             let (avant, image) = paire
             let deplacement = abs(image.cadres.rangee.maxX - avant.cadres.rangee.maxX)
-            let ecart = abs(image.cadres.verre.maxX - image.cadres.rangee.maxX)
+            let ecart = abs(image.cadres.verre.maxX - (image.cadres.rangee.maxX - image.cadres.retraitVerre))
             return max(pire, ecart - deplacement)
         }
     }

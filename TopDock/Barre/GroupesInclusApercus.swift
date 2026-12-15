@@ -13,7 +13,7 @@ struct GroupeInclus: Equatable, Sendable {
     var cadre: CGRect
     var place: CGRect
     var superpose: Bool
-    /// Case d'un bureau : l'écran avec son fond, ses fenêtres à leur place.
+    /// Case d'un bureau : l'écran (sans la barre de menus) avec son fond, ses fenêtres à leur place.
     var bureau: UInt64?
 }
 
@@ -214,7 +214,14 @@ extension DispositionApercus {
 final class BlocsGroupesApercu {
     private let ressorts: Ressorts
     private var parent: CALayer?
-    private var blocs: [(fond: CALayer, nom: CATextLayer)] = []
+    /// Fond, nom et voile sombre d'un groupe.
+    private struct Bloc {
+        let fond: CALayer
+        let nom: CATextLayer
+        let voile: CALayer
+    }
+
+    private var blocs: [Bloc] = []
     private var groupes: [GroupeInclus] = []
 
     init(ressorts: Ressorts) {
@@ -238,12 +245,18 @@ final class BlocsGroupesApercu {
             nom.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
             nom.alignmentMode = .center
             nom.truncationMode = .end
+            // Voile sombre d'un bureau que la souris ne vise pas (`EffetsVisee`), sur son fond d'écran.
+            let voile = CALayer.barre(ressorts)
+            voile.backgroundColor = .black
+            voile.opacity = 0
+            fond.addSublayer(voile)
             parent.addSublayer(fond)
             parent.addSublayer(nom)
-            blocs.append((fond, nom))
+            blocs.append(Bloc(fond: fond, nom: nom, voile: voile))
         }
         changerCalques(anime: false) {
             for (numero, bloc) in blocs.enumerated() {
+                bloc.voile.opacity = 0
                 guard let groupe = groupes[safe: numero] else {
                     bloc.fond.opacity = 0
                     bloc.fond.contents = nil
@@ -270,6 +283,8 @@ final class BlocsGroupesApercu {
             for (bloc, groupe) in zip(blocs, groupes) {
                 bloc.fond.frame = groupe.superpose && groupe.bureau == nil
                     ? groupe.cadre.insetBy(dx: -3, dy: -3) : groupe.cadre
+                bloc.voile.frame = bloc.fond.bounds
+                bloc.voile.cornerRadius = bloc.fond.cornerRadius
                 bloc.nom.frame = groupe.place
             }
         }
@@ -287,9 +302,29 @@ final class BlocsGroupesApercu {
         }
     }
 
+    /// Voile sombre du fond de chaque bureau (`voiles` : son opacité ; absent, aucun), en fondu de `duree`.
+    func assombrir(_ voiles: [UInt64: CGFloat], duree: CFTimeInterval) {
+        for (bloc, groupe) in zip(blocs, groupes) {
+            let voulue = Float(groupe.bureau.flatMap { voiles[$0] } ?? 0)
+            fondre(bloc.voile, vers: voulue, duree: duree)
+        }
+    }
+
+    /// Opacité du voile de chaque bureau assombri (tests).
+    var voilesBureaux: [UInt64: Float] {
+        Dictionary(zip(blocs, groupes).compactMap { bloc, groupe in
+            groupe.bureau.flatMap { bloc.voile.opacity > 0 ? ($0, bloc.voile.opacity) : nil }
+        }) { premier, _ in premier }
+    }
+
     /// Fonds posés (tests).
     var bureauxAvecFond: [UInt64] {
         zip(blocs, groupes).compactMap { $0.fond.contents == nil ? nil : $1.bureau }
+    }
+
+    /// Fond posé dans la case d'un bureau (tests).
+    func fond(de bureau: UInt64) -> Any? {
+        groupes.firstIndex { $0.bureau == bureau }.flatMap { blocs[safe: $0]?.fond.contents }
     }
 
     /// Noms affichés (tests).

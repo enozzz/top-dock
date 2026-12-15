@@ -34,6 +34,7 @@ final class ReglagesTests: XCTestCase {
         reglages.autorisationsAuDemarrage = false
         reglages.apercus = false
         reglages.delaiApercus = 0.5
+        reglages.apercusDistincts = true
         reglages.apercusAutres.tailleReelle = false
         magasin.enregistrer(reglages)
         XCTAssertEqual(magasin.charger(), reglages)

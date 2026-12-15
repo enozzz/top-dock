@@ -57,7 +57,8 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
 
 - Survolez un logo pour voir les miniatures des fenêtres de cette app ; une pause sur l'une la montre en
   taille réelle.
-- Au choix, des bureaux entiers en miniature, leurs fenêtres écartées comme dans Mission Control.
+- Au choix, des bureaux entiers en miniature, leurs fenêtres écartées comme dans Mission Control. La
+  fenêtre ou le bureau sous la souris peut aussi grossir, et le reste s'assombrir.
 
 <p align="center"><img src="docs/images/apercus-des-fenetres.png" width="800" alt="Miniatures des trois fenêtres de TextEdit, dont une sur un autre bureau, sous la barre (mode clair)"></p>
 <p align="center"><img src="docs/images/bureaux-en-miniature.png" width="800" alt="Trois bureaux en miniature côte à côte sous la barre, chacun avec son fond d'écran et ses fenêtres"></p>
@@ -133,11 +134,12 @@ rapports dans `~/Library/Logs/Top Dock` (dans le Finder, **Aller › Aller au do
 
 - Pas de compte, pas de statistiques, pas de pistage. Cette version ne fait aucune requête réseau.
 - **Accessibilité** : changer de bureau, mesurer la barre de menus, donner le focus, fermer des fenêtres,
-  recevoir les clics sur la barre et, si vous les activez, poser les icônes des apps sur les fenêtres de
-  Mission Control. Le clavier n'est écouté que pour Échap, pendant un glisser ou une sélection dans la
-  barre, et Top Dock regarde depuis quand une touche a été pressée, jamais laquelle. Les raccourcis
-  globaux facultatifs passent par les raccourcis standard du système. Sans cette autorisation, Top Dock
-  montre les bureaux mais ne permet pas d'en changer.
+  recevoir les clics sur la barre, retenir la souris au bord de l'écran quand des aperçus y sont coupés
+  et, si vous les activez, poser les icônes des apps sur les fenêtres de Mission Control. Le clavier
+  n'est écouté que pour Échap, pendant un glisser ou une sélection dans la barre, et Top Dock regarde
+  depuis quand une touche a été pressée, jamais laquelle. Les raccourcis globaux facultatifs passent par
+  les raccourcis standard du système. Sans cette autorisation, Top Dock montre les bureaux mais ne permet
+  pas d'en changer.
 - **Enregistrement de l'écran** : seulement pour les aperçus et les titres des fenêtres. Les captures
   restent en mémoire et ne sont jamais écrites sur le disque. macOS peut afficher un instant son
   indicateur d'enregistrement pendant la capture d'un aperçu, et à partir de macOS 15 il demande de
@@ -215,6 +217,8 @@ Top Dock est un logiciel libre sous [licence MIT](LICENSE).
   MIT ([Vendor/ISS](Vendor/ISS)).
 - L'envoi d'une fenêtre sur un autre bureau est adapté de [WhichSpace](https://github.com/gechr/WhichSpace),
   de George Christou, sous licence MIT.
+- La mise au premier plan d'une seule fenêtre, sans les autres de son app, est adaptée de
+  [yabai](https://github.com/asmvik/yabai), d'Åsmund Vikane, sous licence MIT.
 - Les mises à jour reposent sur [Sparkle](https://sparkle-project.org), sous licence MIT ; elles restent
   inactives tant qu'il n'y a pas de version signée.
 

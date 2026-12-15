@@ -69,7 +69,7 @@ extension Apercus {
         }
         // Sortie par le bord bas du panneau : vers le bas, la sélection est gardée (dernier déplacement).
         // Miniature retenue quittée par le haut ou les côtés : sa sélection tombe, elle ne passe pas devant.
-        if dependances.ecrans.souris.y < panel.corps.minY {
+        if dependances.ecrans.souris.y < basSous(dependances.ecrans.souris.x) {
             chuteSansClic?.cancel()
             chuteSansClic = nil
         } else {

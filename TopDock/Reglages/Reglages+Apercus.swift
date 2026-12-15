@@ -58,16 +58,31 @@ extension Reglages {
 }
 
 extension Reglages {
-    /// Réglages des aperçus d'une version où ils étaient communs, repris pour les deux genres de bureaux.
+    /// Réglages des aperçus d'une version où ils étaient communs, repris pour les deux genres de bureaux ; et
+    /// s'ils sont communs à tous les bureaux.
     mutating func reprendreApercus(_ decoder: Decoder) {
         apercusCourant.reprendre(decoder)
         apercusAutres.reprendre(decoder)
+        reprendreLoupeIcones(decoder)
+        // Avant ce choix, chaque genre de bureau avait toujours ses réglages : ceux qui diffèrent déjà le restent.
+        let distincts = try? decoder.container(keyedBy: CodingKeys.self)
+            .decodeIfPresent(Bool.self, forKey: .apercusDistincts)
+        apercusDistincts = distincts ?? (apercusCourant != apercusAutres)
         // Les aperçus d'ailleurs demandent désormais leurs icônes : ce qui marchait continue, au survol.
         let cles = (try? decoder.container(keyedBy: AnciennesCles.self))?.allKeys ?? []
         guard cles.contains(.apercusOu) || cles.contains(.porteeApercus) else { return }
         for profil in [apercusCourant, apercusAutres] where profil.actifs {
             montrerIcones(pour: profil.ou)
         }
+    }
+}
+
+extension Reglages {
+    /// Réglages d'aperçus communs à tous les bureaux (sans `apercusDistincts`) : ceux des autres bureaux
+    /// suivent ceux du bureau courant.
+    mutating func accorderApercus() {
+        guard !apercusDistincts else { return }
+        apercusAutres = apercusCourant
     }
 }
 

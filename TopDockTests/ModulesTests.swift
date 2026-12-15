@@ -46,6 +46,7 @@ final class ModulesTests: XCTestCase {
         reglages.fondFlou = .jamais
         reglages.apercus = false
         reglages.delaiApercus = 0.5
+        reglages.apercusDistincts = true
         reglages.apercusCourant.taille = 1.5
         reglages.apercusAutres.actifs = false
         reglages.logosAutresBureauxActifs = true
@@ -199,7 +200,7 @@ final class ModulesTests: XCTestCase {
     /// chaque réglage appartient à un module.
     func testChaqueReglageAppartientAUnModule() {
         var reglages = toutChange()
-        XCTAssertEqual(Module.modificationsTotales(dans: reglages), 71)
+        XCTAssertEqual(Module.modificationsTotales(dans: reglages), 72)
         for module in Module.allCases {
             reglages = module.reinitialiser(reglages)
         }
@@ -243,6 +244,7 @@ final class ModulesTests: XCTestCase {
         reglages.logosAffiches = false
         XCTAssertEqual(Module.organiser.raisonInactif(reglages), "Demande : Icônes")
         XCTAssertEqual(Module.apercus.raisonInactif(reglages), "Demande : Icônes", "aperçus par fenêtre")
+        reglages.apercusDistincts = true
         reglages.apercusAutres.mode = .bureau
         XCTAssertNil(Module.apercus.raisonInactif(reglages), "le bureau en miniature se passe des icônes")
         reglages.apercus = false

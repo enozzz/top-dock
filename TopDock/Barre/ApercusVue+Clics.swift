@@ -27,7 +27,7 @@ extension ApercusVue {
             return
         }
         guard !languettes.cliquer(point) else { return }
-        if let rang = rang(a: point) {
+        if let rang = rangClic(a: point) {
             clic?(rang)
         } else if let bureau = bureau(a: point) {
             clicBureau?(bureau)
@@ -35,7 +35,7 @@ extension ApercusVue {
     }
 
     func cliquerDroit(a point: NSPoint) {
-        guard let rang = rang(a: point) else { return }
+        guard let rang = rangClic(a: point) else { return }
         clicDroit?(rang, point)
     }
 
@@ -46,7 +46,13 @@ extension ApercusVue {
     }
 
     func cliquerMilieu(a point: NSPoint) {
-        guard let rang = rang(a: point) else { return }
+        guard let rang = rangClic(a: point) else { return }
         clicMilieu?(rang)
+    }
+
+    /// Miniature d'un clic : une icône encore en route vers sa miniature compte, le clic étant voulu.
+    private func rangClic(a point: NSPoint) -> Int? {
+        guard languettes.cote(a: point) == nil else { return nil }
+        return rangIcone?(point, true) ?? rang(a: point)
     }
 }

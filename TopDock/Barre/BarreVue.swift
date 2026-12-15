@@ -240,11 +240,13 @@ final class BarreVue: NSView {
         anime: Bool
     ) {
         let hauteurRangee = parametres.hauteurPastille + 2 * ParametresMiseEnPage.bordInterieur
-        let y = parametres.hautRangee(hauteurBarre: hauteurBarre)
+        let echelle = window?.backingScaleFactor ?? 2
+        let verticale = parametres.verticale(hauteurBarre: hauteurBarre, echelle: echelle)
+        let y = verticale.hautPastilles - ParametresMiseEnPage.bordInterieur
         // Disposition dégénérée (pastilles qui ne répondent pas aux contenus, cadres vides) : la dernière reste.
         guard disposition.valide(pour: contenus.count) else { return }
         fond.frame = NSRect(x: 0, y: 0, width: bounds.width, height: hauteurBarre)
-        verre.basBarre = hauteurBarre
+        poserVerticale(verticale, parametres: parametres, echelle: echelle)
         // Rangée affichée avant le changement, pour le « + » qui sort de la pastille qu'il suit : lue après, elle
         // donne l'arrivée.
         let suivie = disposition.boutonAjout.flatMap { contenus[safe: $0.apres] }

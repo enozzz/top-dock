@@ -52,6 +52,9 @@ struct DependancesBarres {
     var sourisPassage: SourisMouvements?
     /// Mouvements de la souris des aperçus (languettes) ; sans lui, une écoute propre aux aperçus.
     var sourisApercus: SourisMouvements?
+    /// Mur au bord des languettes des aperçus, dans le flux des événements de la souris ; sans lui, la souris qui le
+    /// franchit est ramenée après coup.
+    var murSouris: PoseurMurSouris?
 }
 
 /// Gère une barre de pastilles par écran : disposition et couleurs. Le cadre des fenêtres (glissement,
@@ -232,8 +235,12 @@ final class BarresController {
             barres.values.forEach { $0.panel.vue.oublierCouleurs() }
             if reglages.modePerformance != oldValue.modePerformance {
                 ressorts.modePerformance = reglages.modePerformance
-                // Une disposition inchangée ne repasse pas par les logos.
-                barres.values.forEach { $0.panel.vue.actualiserOmbres() }
+                // Une disposition inchangée ne repasse pas par les logos ni par le verre (liseré adouci coupé en mode
+                // performance).
+                for value in barres.values {
+                    value.panel.vue.actualiserOmbres()
+                    value.panel.vue.verre.actualiserLisere()
+                }
             }
             if reglages.masquageAutomatique != oldValue.masquageAutomatique {
                 masquageReglageChange()

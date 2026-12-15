@@ -4,6 +4,54 @@ Toutes les versions de Top Dock, la plus récente en haut.
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-15
+
+Cinquième bêta : en option, une loupe et un assombrissement pour les bureaux en miniature ; une force
+réglable pour retenir la souris au bord de l'écran quand des aperçus y sont coupés ; et un clic sur l'icône
+d'une fenêtre qui ne met qu'elle devant.
+
+- Nouveau, coupé par défaut, quand les aperçus montrent des bureaux en miniature (Préférences › Aperçus,
+  « Au survol, montrer » : « Le bureau de la pastille, en miniature »). Plus bas sur la même page, dans
+  « Loupe et assombrissement » : « Grossir la fenêtre visée » grossit dans l'aperçu la fenêtre sous la
+  souris, et les autres rapetissent un peu pour lui faire place ; « Assombrir ce qui n'est pas visé »
+  assombrit le reste, au survol de la barre, des aperçus ou des deux (avec des bureaux côte à côte, au choix
+  seulement les autres bureaux).
+- Au même endroit, coupé par défaut, pour les bureaux en miniature côte à côte : « Grossir le bureau visé »
+  grossit, avec ses fenêtres, le bureau de la pastille survolée ou celui sous la souris. Il descend plus bas
+  que les autres, qui se poussent sur les côtés sans rétrécir.
+- La loupe des icônes posées sur les aperçus se règle désormais à part de celle de la barre, dont elle
+  reprend d'abord les préférences (« Grossir l'icône survolée », même section, nommée « Loupe » si aucun
+  bureau n'est montré en miniature).
+- Aperçus coupés par le bord de l'écran : poussée contre la languette du bord (celle qui fait entrer les
+  aperçus cachés), la souris s'y arrête et glisse vers le haut ou le bas, sans plus passer un instant sur
+  l'écran d'à côté ; le focus, s'il suit la souris, ne saute plus d'un écran à l'autre. Nouveau : lancée
+  assez vite, elle passe, et les aperçus se ferment. La force se règle de « Sans mur » à « Complet » (elle
+  ne passe plus tant que des aperçus restent cachés), à mi-course par défaut : Préférences › Aperçus ›
+  Présentation, « Mur de la languette ». Une fois tous les aperçus entrés, le mur faiblit.
+- Écartement des fenêtres, avec des bureaux en miniature côte à côte (Préférences › Aperçus) : choisissez
+  les bureaux dont les fenêtres s'écartent au survol d'une pastille (aucun, le sien ou tous), puis au survol
+  des aperçus (celui sous la souris ou tous). L'ancien « Toujours » est gardé : il s'appelle désormais
+  « Tous les bureaux », ou « Dès le survol de la pastille » pour un bureau seul.
+- Préférences › Aperçus : par défaut, les mêmes préférences valent pour tous les bureaux. Pour régler à part
+  le bureau courant, allumez « Préférences à part pour le bureau courant » (déjà allumé si vous les aviez
+  réglées différemment).
+- Un clic sur l'icône d'une fenêtre (hors d'un groupe), ou le focus qui suit la souris d'un écran à l'autre,
+  ne met plus devant que cette fenêtre : avec une fenêtre du Finder sur chaque écran, celle de l'autre écran
+  passait devant aussi et gardait le clavier.
+- Bureaux en miniature : l'aperçu ne garde plus, en haut, la place de la barre de menus ; une fenêtre
+  agrandie y monte jusqu'au bord, sans vide au-dessus d'elle.
+- Bureaux en miniature côte à côte : en descendant vers les aperçus, même vite ou en biais, on arrive sur
+  celui qu'on visait, et non sur son voisin. Un geste de côté sur le bas de la pastille agrandie fait
+  défiler les aperçus, comme dans la barre.
+- Contour de la barre avec le fond Liquid Glass (macOS 26 ou plus) : ses deux bouts ne paraissent plus
+  coupés, son liseré est plus doux, et son bas reste droit de chaque côté de la pastille agrandie par la
+  loupe.
+- Corrections : quand la souris quitte les aperçus, les icônes reprennent exactement leur place dans la
+  barre, au lieu d'apparaître un instant en double à côté ; le point sous l'icône d'une app ouverte n'est
+  plus coupé par le bas de la barre.
+- macOS 14 ou plus, puce Apple ou Intel. Cette version n'est pas notarisée par Apple et ne se met pas encore
+  à jour toute seule.
+
 ## [0.4.0] - 2026-12-12
 
 Quatrième bêta : en option, la grande icône de chaque app sur ses fenêtres dans Mission Control, une

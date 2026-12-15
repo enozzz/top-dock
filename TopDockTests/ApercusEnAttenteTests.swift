@@ -6,6 +6,7 @@ import XCTest
 @MainActor
 final class ApercusEnAttenteTests: XCTestCase {
     private var remises: [CGPoint] = []
+    private var mur: DoublureMurSouris?
 
     /// Quarante bureaux : la pastille du 20 est trop près du bord gauche de la barre pour révéler le bureau 1.
     private func monter(_ reglage: (inout Reglages) -> Void = { _ in }) throws -> (MontageApercus, Apercus) {
@@ -33,6 +34,9 @@ final class ApercusEnAttenteTests: XCTestCase {
         mt.ecrans.souris = CGPoint(x: barre.panel.frame.midX, y: barre.panel.frame.midY)
         var dependances = try XCTUnwrap(mt.barres.dependancesApercus())
         dependances.remettreSouris = { [weak self] in self?.remises.append($0) }
+        let mur = DoublureMurSouris(tient: true)
+        self.mur = mur
+        dependances.murSouris = mur
         mt.barres.brancherApercus(dependances)
         mt.barres.ressorts.animationsReduites = true
         mt.barres.survolerLogo(identifiant: "A", index: rang, fenetre: nil)
@@ -151,10 +155,12 @@ final class ApercusEnAttenteTests: XCTestCase {
         let corps = apercus.panel.corps
         let bornes = try XCTUnwrap(apercus.panel.etendue)
         try XCTSkipIf(corps.minX <= bornes.lowerBound + 0.5, "panneau collé au bord gauche")
+        XCTAssertNil(mur?.poses.compactMap(\.self).first, "aucun mur au milieu de l'écran")
         vue.sourisDedans = true
         mt.ecrans.souris = CGPoint(x: corps.minX - 5, y: corps.midY)
         apercus.buterSouris()
         XCTAssertTrue(remises.isEmpty)
+        XCTAssertNil(mur?.poses.compactMap(\.self).first)
         vue.sortir()
         XCTAssertFalse(vue.sourisDedans, "elle est vraiment sortie")
     }

@@ -49,6 +49,7 @@ extension Reglages {
         )
         reglages.apercusCourant = apercusCourant.bornes()
         reglages.apercusAutres = apercusAutres.bornes()
+        reglages.accorderApercus()
         reglages.delaiFermetureApercus = Self.borner(
             delaiFermetureApercus,
             Self.bornesDelaiFermetureApercus,

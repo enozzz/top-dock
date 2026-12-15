@@ -105,7 +105,10 @@ final class BasculeIconesTests: XCTestCase {
     }
 
     func testFenetreSurvolee_seulSonLogoGrossit() throws {
-        let mt = monter { $0.agrandissementLoupe = 3 }
+        let mt = monter {
+            $0.apercusCourant.grossissementIcones = 3
+            $0.apercusAutres.grossissementIcones = 3
+        }
         try mt.survolerLogo(11)
         let apercus = try XCTUnwrap(mt.apercus)
         apercus.panel.vue.entree?()
@@ -125,7 +128,8 @@ final class BasculeIconesTests: XCTestCase {
     func testBascule_leLogoDeLaFenetreSurvoleeArriveAgrandi() throws {
         let mt = monter {
             $0.apercusOu = .bureauxDeLEcran
-            $0.agrandissementLoupe = 3
+            $0.apercusCourant.grossissementIcones = 3
+            $0.apercusAutres.grossissementIcones = 3
         }
         try mt.survolerLogo(11)
         let apercus = try XCTUnwrap(mt.apercus)
@@ -136,13 +140,26 @@ final class BasculeIconesTests: XCTestCase {
     }
 
     func testLoupeCoupee_lesLogosGardentLeurTaille() throws {
-        let mt = monter { $0.loupe = false }
+        let mt = monter {
+            $0.apercusCourant.loupeIcones = false
+            $0.apercusAutres.loupeIcones = false
+        }
         try mt.survolerLogo(11)
         let apercus = try XCTUnwrap(mt.apercus)
         apercus.panel.vue.entree?()
         let posee = apercus.iconesAlignees.coteIcone(10)
         try survoler(apercus, fenetre: 10)
         XCTAssertEqual(apercus.iconesAlignees.coteIcone(10), posee)
+    }
+
+    func testSansLoupeDansLaBarre_lesLogosPosesGrossissentQuandMeme() throws {
+        let mt = monter { $0.loupe = false }
+        try mt.survolerLogo(11)
+        let apercus = try XCTUnwrap(mt.apercus)
+        apercus.panel.vue.entree?()
+        let posee = try XCTUnwrap(apercus.iconesAlignees.coteIcone(10))
+        try survoler(apercus, fenetre: 10)
+        XCTAssertGreaterThan(try XCTUnwrap(apercus.iconesAlignees.coteIcone(10)), posee, "réglée à part")
     }
 
     // MARK: - Autre écran

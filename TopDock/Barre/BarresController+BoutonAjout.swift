@@ -227,8 +227,8 @@ extension BarresController {
     /// telle qu'elle est maintenant. Sinon leur suivi gardait les anciennes places, et les cases ne revenaient plus
     /// sous leurs pastilles.
     ///
-    /// La rangée ne vise la souris que dans la bande de la barre (`SuiviLogos.deplacement`) : plus bas, elle va vers
-    /// les aperçus.
+    /// La rangée ne vise ici la souris que dans la bande de la barre, où est le « + » : plus bas, seul un geste de côté
+    /// sur la pastille tenue la mène (`SuiviLogos.abscisseSuivie`).
     func recollerApercus(identifiant: String) {
         guard let apercus, let barre = barres[identifiant], apercus.ouverts?.ecran.identifiant == identifiant,
               apercus.rangee != nil

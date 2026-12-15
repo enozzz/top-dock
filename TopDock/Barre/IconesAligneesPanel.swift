@@ -15,10 +15,10 @@ import AppKit
 @MainActor
 final class IconesAligneesPanel: NSPanel {
     private let ressorts: Ressorts
-    private let vue = VueRetournee()
+    let vue = VueRetournee()
     /// Copies montrées, par fenêtre de leur miniature, et le logo de la pastille de chacune.
-    private var icones: [CGWindowID: CALayer] = [:]
-    private var logoDe: [CGWindowID: CGWindowID] = [:]
+    private(set) var icones: [CGWindowID: CALayer] = [:]
+    private(set) var logoDe: [CGWindowID: CGWindowID] = [:]
     /// Ce qui est montré, `nil` au repos (lu par les tests et le diagnostic).
     private(set) var alignement: AlignementIcones?
     /// Chaque retour compte : la fin d'un retour interrompu par un nouvel alignement ne fait rien.
@@ -31,6 +31,13 @@ final class IconesAligneesPanel: NSPanel {
     var loupe: LoupeIcones?
     /// Fenêtre survolée, par sa miniature ou par son logo posé.
     var survolee: CGWindowID?
+    /// Fin du trajet de chaque copie partie de sa pastille vers sa miniature (`enRoute`), à l'horloge `horloge`.
+    private(set) var arrivees: [CGWindowID: TimeInterval] = [:]
+    var horloge: @MainActor () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
+    /// Cadres affichés des logos où reviennent les copies, relus à chaque image du retour (`suivreLesLogos`).
+    var logosAffiches: (@MainActor () -> [CGWindowID: ArriveeLogo])?
+    var horlogeRetour: HorlogeSuivi?
+    var tempsRetour: CFTimeInterval = 0
 
     /// Au-delà de cet écart, une cible qui bouge pendant le retour est un bond, pas la loupe qui suit.
     private static let bondSuivi: CGFloat = 16
@@ -50,7 +57,7 @@ final class IconesAligneesPanel: NSPanel {
     }
 
     /// Repère local de la fenêtre (y vers le bas) pour un cadre d'écran.
-    private func local(_ cadre: CGRect) -> CGRect {
+    func local(_ cadre: CGRect) -> CGRect {
         CGRect(x: cadre.minX - frame.minX, y: frame.maxY - cadre.maxY, width: cadre.width, height: cadre.height)
     }
 
@@ -74,6 +81,7 @@ final class IconesAligneesPanel: NSPanel {
         icone: (String) -> NSImage? = { _ in nil }
     ) {
         bascules.keys.sorted().forEach(finirBascule)
+        arreterRetour()
         generation += 1
         let sorties = sorties(alignement, barre: barre)
         let couvert = couvert(sorties, alignement: alignement, zone: zone)
@@ -93,7 +101,7 @@ final class IconesAligneesPanel: NSPanel {
     }
 
     /// La fenêtre s'agrandit pour couvrir `couvert` ; les copies en route gardent leur place à l'écran.
-    private func couvrir(_ couvert: CGRect) {
+    func couvrir(_ couvert: CGRect) {
         guard !couvert.isNull else { return }
         let voulu = couvert.insetBy(dx: -Self.marge, dy: -Self.marge).integral
         guard !frame.contains(voulu) else { return }
@@ -141,6 +149,7 @@ final class IconesAligneesPanel: NSPanel {
         let glisser = !ressorts.animationsReduites
         let enRoute = icones
         icones = [:]
+        arrivees = [:]
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (id, calque) in enRoute where logoDe[id] == nil {
@@ -170,7 +179,7 @@ final class IconesAligneesPanel: NSPanel {
                 } else {
                     // Elle s'efface en continuant depuis là où elle est.
                     if glisser {
-                        TrajetIcone.aller(calque, de: depart, vers: fin)
+                        aller(calque, cible.fenetre, de: depart, vers: fin)
                     }
                     TrajetIcone.fondu(calque, vers: 0)
                 }
@@ -180,7 +189,7 @@ final class IconesAligneesPanel: NSPanel {
                 } else if reprise != nil, calque.opacity != 1 {
                     TrajetIcone.fondu(calque, vers: 1)
                 }
-                TrajetIcone.aller(calque, de: depart, vers: fin)
+                aller(calque, cible.fenetre, de: depart, vers: fin)
             } else {
                 // « Réduire les animations » : en fondu à sa place.
                 if reprise == nil {
@@ -190,6 +199,12 @@ final class IconesAligneesPanel: NSPanel {
             }
         }
         CATransaction.commit()
+    }
+
+    /// Trajet vers la miniature de `fenetre` : la copie est en route jusqu'à son arrivée (`enRoute`).
+    private func aller(_ calque: CALayer, _ fenetre: CGWindowID, de depart: CGRect, vers fin: CGRect) {
+        TrajetIcone.aller(calque, de: depart, vers: fin)
+        arrivees[fenetre] = horloge() + TrajetIcone.duree
     }
 
     /// Les copies posées changent de bureau : celles d'à présent repartent vers leur pastille pendant que
@@ -205,6 +220,7 @@ final class IconesAligneesPanel: NSPanel {
         icone: (String) -> NSImage? = { _ in nil },
         fin: @escaping @MainActor () -> Void
     ) {
+        arreterRetour()
         let sorties = sorties(alignement, barre: barre)
         let couvert = couvert(sorties, alignement: alignement, zone: zone)
         guard self.alignement != nil, !ressorts.animationsReduites, frame.contains(couvert) else {
@@ -309,6 +325,9 @@ extension IconesAligneesPanel {
         }
         ramenerCopies(repos: repos, glisser: glisser)
         CATransaction.commit()
+        if glisser {
+            suivreLesLogos()
+        }
     }
 
     /// Les copies sont arrivées : le vrai logo reparaît dessous, et elles s'y dissolvent. Ni ombre, ni netteté,
@@ -364,7 +383,8 @@ extension IconesAligneesPanel {
     /// Un petit écart (la loupe qui suit la souris) passe tel quel : la copie reste calée sur son logo. Un
     /// bond (la barre se redispose) repart avec le ressort de la barre, comme le logo caché.
     func suivreRepos(_ repos: [CGWindowID: ArriveeLogo]) {
-        guard enRetour else { return }
+        // Calées image par image sur les logos affichés, elles n'ont rien à viser de plus.
+        guard enRetour, horlogeRetour == nil else { return }
         couvrir(places(repos))
         for (id, calque) in icones {
             guard let arrivee = logoDe[id].flatMap({ repos[$0] }) else { continue }
@@ -378,7 +398,7 @@ extension IconesAligneesPanel {
     }
 
     /// Réunion des places visées par les copies, à l'écran.
-    private func places(_ repos: [CGWindowID: ArriveeLogo]) -> CGRect {
+    func places(_ repos: [CGWindowID: ArriveeLogo]) -> CGRect {
         icones.keys.reduce(CGRect.null) { total, id in
             logoDe[id].flatMap { repos[$0] }.map { total.union($0.cadre) } ?? total
         }
@@ -396,8 +416,9 @@ extension IconesAligneesPanel {
     }
 
     /// Le panneau a bougé sous les copies posées (il glisse sous la barre) : elles visent leur miniature à
-    /// sa nouvelle place, avec le ressort de la barre.
-    func recaler(_ nouvel: AlignementIcones) {
+    /// sa nouvelle place, avec le ressort de la barre, ou en `duree` (nulle : d'un coup) pour suivre une
+    /// fenêtre qui glisse ainsi.
+    func recaler(_ nouvel: AlignementIcones, duree: CFTimeInterval? = nil) {
         guard alignement != nil else { return }
         alignement = nouvel
         let glisser = !ressorts.animationsReduites
@@ -413,9 +434,16 @@ extension IconesAligneesPanel {
                 pose: nouvel.cote,
                 cote: cote(de: cible.fenetre, nouvel)
             ))
-            changerCalques(anime: glisser) {
+            let position = CGPoint(x: fin.midX, y: fin.midY)
+            guard calque.bounds.size != fin.size || calque.position != position else { continue }
+            let poser = {
                 calque.bounds.size = fin.size
-                calque.position = CGPoint(x: fin.midX, y: fin.midY)
+                calque.position = position
+            }
+            if let duree {
+                glisserCalques(duree: glisser && duree > 0 ? duree : nil, poser)
+            } else {
+                changerCalques(anime: glisser, poser)
             }
         }
     }
@@ -439,33 +467,14 @@ extension IconesAligneesPanel {
         }
     }
 
-    /// La copie de la miniature `id` est montrée (pas effacée hors du cadre).
-    func iconeVisible(_ id: CGWindowID) -> Bool {
-        (icones[id]?.opacity ?? 0) > 0
-    }
-
     private func retirerTout() {
+        arreterRetour()
         changerCalques(anime: false) {
             icones.values.forEach { $0.removeFromSuperlayer() }
         }
         icones.removeAll()
+        arrivees.removeAll()
         bascules.keys.sorted().forEach(finirBascule)
-    }
-
-    private func copie(_ id: CGWindowID) -> CALayer? {
-        icones[id]
-    }
-
-    /// Côté voulu de la copie d'icône de la miniature `id` (tests).
-    func coteIcone(_ id: CGWindowID) -> CGFloat? {
-        icones[id]?.bounds.width
-    }
-
-    /// Cadre affiché de la copie d'icône de la miniature `id`, à l'écran (survol, tests, diagnostic).
-    func cadreIcone(_ id: CGWindowID) -> CGRect? {
-        guard let calque = icones[id] else { return nil }
-        let cadre = (calque.presentation() ?? calque).frame
-        return CGRect(x: frame.minX + cadre.minX, y: frame.maxY - cadre.maxY, width: cadre.width, height: cadre.height)
     }
 
     override var canBecomeKey: Bool {
@@ -474,27 +483,5 @@ extension IconesAligneesPanel {
 
     override var canBecomeMain: Bool {
         false
-    }
-}
-
-// MARK: - Lectures (tests)
-
-extension IconesAligneesPanel {
-    /// Calque de la copie de la miniature `id`.
-    func calqueIcone(_ id: CGWindowID) -> CALayer? {
-        copie(id)
-    }
-
-    /// Cadre d'arrivée (modèle) de la copie de la miniature `id`, à l'écran.
-    func cadreModele(_ id: CGWindowID) -> CGRect? {
-        copie(id).map { calque in
-            let cadre = calque.frame
-            return CGRect(
-                x: frame.minX + cadre.minX,
-                y: frame.maxY - cadre.maxY,
-                width: cadre.width,
-                height: cadre.height
-            )
-        }
     }
 }

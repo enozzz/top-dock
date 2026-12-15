@@ -57,6 +57,59 @@ final class FondFlouGlissementTests: XCTestCase {
         XCTAssertEqual(fond.effet.frame, arrivee.offsetBy(dx: 10, dy: 0), "verre recalé sur la rangée")
     }
 
+    /// Verre de la barre dans une fenêtre : pendant un glissement vers une rangée posée entre deux pixels, après un
+    /// décalage de la fenêtre, puis à la fin, ses bouts restent sur les pixels, un pixel en dedans de la rangée, et
+    /// il finit sans saut là où il était.
+    func testVerreDeLaBarre_glissementEtDecalage_unPixelEnDedans() throws {
+        let fond = try verre()
+        let fenetre = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 30),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: true
+        )
+        fenetre.contentView?.addSubview(fond)
+        fond.frame = NSRect(x: 0, y: 0, width: 400, height: 30)
+        fond.verticale = 0 ... 29.5
+        let echelle = fenetre.backingScaleFactor
+        let pixel = 1 / echelle
+        XCTAssertEqual(fond.retraitCotes, pixel)
+        func surLesPixels(_ cadre: CGRect, _ etape: String) {
+            for bord in [cadre.minX, cadre.maxX] {
+                XCTAssertEqual((bord * echelle).rounded(), bord * echelle, accuracy: 0.001, etape)
+            }
+        }
+        let ressorts = Ressorts()
+        let rangee = CALayer.barre(ressorts)
+        let depart = CGRect(x: 40, y: 0, width: 200, height: 30)
+        changerCalques(anime: false) { rangee.frame = depart }
+        fond.calqueSuivi = rangee
+        fond.placer(depart, anime: false)
+        XCTAssertEqual(fond.effet.frame, CGRect(x: 40 + pixel, y: 0, width: 200 - 2 * pixel, height: 29.5))
+
+        let arrivee = CGRect(x: 30.3, y: 0, width: 260.6, height: 30)
+        changerCalques(anime: true) { rangee.frame = arrivee }
+        fond.placer(arrivee, anime: true)
+        XCTAssertTrue(fond.glissementEnCours)
+        let maintenant = CACurrentMediaTime()
+        fond.suivreImage(maintenant: maintenant, vise: maintenant + 1.0 / 60)
+        let enRoute = fond.effet.frame
+        surLesPixels(enRoute, "pendant le glissement")
+        let affichee = (rangee.presentation() ?? rangee).frame
+        XCTAssertEqual(enRoute.minX, affichee.minX + pixel, accuracy: pixel / 2 + 0.001, "un pixel en dedans")
+        XCTAssertEqual(enRoute.maxX, affichee.maxX - pixel, accuracy: pixel / 2 + 0.001, "un pixel en dedans")
+
+        fond.decaler(3)
+        XCTAssertEqual(fond.effet.frame, enRoute.offsetBy(dx: 3, dy: 0), "le retrait suit le décalage")
+        surLesPixels(fond.effet.frame, "après le décalage")
+
+        rangee.removeAllAnimations()
+        fond.suivreImage(maintenant: maintenant + 0.4, vise: maintenant + 0.41)
+        XCTAssertFalse(fond.glissementEnCours)
+        XCTAssertEqual(fond.effet.frame, fond.cadreVerre(fond.cadre), "recalé sans saut")
+        XCTAssertEqual(fond.effet.frame, enRoute.offsetBy(dx: 3, dy: 0), "arrivé là où il était")
+    }
+
     func testVerre_glissementSansFin_recaleApresUneSeconde() throws {
         let ressorts = Ressorts()
         let depart = CGRect(x: 40, y: 3, width: 200, height: 18)

@@ -139,17 +139,23 @@ struct Loupe: Equatable, Sendable {
 
     /// Place à ajouter sous la barre de menus pour la pastille étendue par la loupe (ses logos agrandis
     /// et le verre autour d'elle), puis la bulle du titre.
-    /// Reprend le placement vertical de `BarreVue.appliquer` : rangée centrée dans la barre de menus,
-    /// logos centrés dans leur pastille, qui descend de leur agrandissement (`VagueLoupe.descenteMax`).
+    /// Reprend le placement vertical de `BarreVue.appliquer` (`ParametresMiseEnPage.verticale`, au pixel près sur un
+    /// écran de densité `echelle`), logos centrés dans leur pastille, qui descend de leur agrandissement
+    /// (`VagueLoupe.descenteMax`).
     /// `avecBulle` faux : sans la place de la bulle (masquée tant que le panneau des aperçus est ouvert).
     static func hauteurSousBarre(
         parametres: ParametresMiseEnPage,
         agrandissement: CGFloat,
         hauteurBarre: CGFloat,
+        echelle: CGFloat,
         avecBulle: Bool = true
     ) -> CGFloat {
-        let bas = basPastilleEtendue(parametres: parametres, agrandissement: agrandissement, hauteurBarre: hauteurBarre)
-            + (avecBulle ? ecartBulle + hauteurBulle + margeSousBulle : ParametresMiseEnPage.bordInterieur)
+        let bas = basPastilleEtendue(
+            parametres: parametres,
+            agrandissement: agrandissement,
+            hauteurBarre: hauteurBarre,
+            echelle: echelle
+        ) + (avecBulle ? ecartBulle + hauteurBulle + margeSousBulle : ParametresMiseEnPage.bordInterieur)
         return max(0, (bas - hauteurBarre).rounded(.up))
     }
 
@@ -157,9 +163,10 @@ struct Loupe: Equatable, Sendable {
     static func basPastilleEtendue(
         parametres: ParametresMiseEnPage,
         agrandissement: CGFloat,
-        hauteurBarre: CGFloat
+        hauteurBarre: CGFloat,
+        echelle: CGFloat
     ) -> CGFloat {
-        parametres.hautRangee(hauteurBarre: hauteurBarre) + ParametresMiseEnPage.bordInterieur
+        parametres.verticale(hauteurBarre: hauteurBarre, echelle: echelle).hautPastilles
             + parametres.hauteurPastille + parametres.tailleLogo * max(0, agrandissement - 1)
     }
 

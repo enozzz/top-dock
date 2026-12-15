@@ -173,6 +173,9 @@ struct Reglages: Codable, Equatable, Sendable {
     /// Réglages des aperçus du bureau courant (celui de départ pendant un survol), et des autres bureaux.
     var apercusCourant = ReglagesApercus()
     var apercusAutres = ReglagesApercus()
+    /// Chaque genre de bureau a ses réglages d'aperçus. Coupé, ceux du bureau courant valent pour tous les
+    /// bureaux, et ceux des autres bureaux les suivent (`accorderApercus`).
+    var apercusDistincts = false
     /// Logos des bureaux non affichés traités comme ceux du bureau affiché : loupe (si elle est
     /// activée) et clic direct sur la fenêtre. Coupé : un clic sur l'un d'eux va d'abord au bureau.
     var logosAutresBureauxActifs = false
@@ -273,9 +276,10 @@ struct Reglages: Codable, Equatable, Sendable {
         return parametres
     }
 
-    /// Réglages des aperçus d'un bureau, selon qu'il est le bureau courant ou non.
+    /// Réglages des aperçus d'un bureau, selon qu'il est le bureau courant ou non (les mêmes pour tous sans
+    /// `apercusDistincts`).
     func reglagesApercus(courant: Bool) -> ReglagesApercus {
-        courant ? apercusCourant : apercusAutres
+        courant || !apercusDistincts ? apercusCourant : apercusAutres
     }
 
     /// Aperçus permis sur un bureau, selon qu'il est le bureau courant ou non.
@@ -312,7 +316,7 @@ struct Reglages: Codable, Equatable, Sendable {
         case cacherBureauxVides, largeurMinPastille
         case margeNormale, margeReduite, tailleLogo, contenu, importance, iconesDe, ordreLogos
         case opaciteLogoActif, opaciteLogoAutre, fondFlou, apercus, delaiApercus
-        case apercusCourant, apercusAutres, logosAutresBureauxActifs
+        case apercusCourant, apercusAutres, apercusDistincts, logosAutresBureauxActifs
         case delaiSurvolPastille, delaiApercusLoupe, delaiTailleReelle, delaiVoisineReelle, delaiFermetureApercus
         case modeSansClic, dureeSansClic, sansClicMouvement, sansClicBureau, sansClicBureauSeul
         case glisserFenetres, glisserDeposer, regrouperParApp, repereFocus, appsSansFenetre

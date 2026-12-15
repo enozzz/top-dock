@@ -48,6 +48,8 @@ extension Apercus {
 
     /// Retient le bureau sous la souris ; entre deux bureaux, le dernier reste désigné. Vrai s'il change.
     private func designerBureau() -> Bool {
+        // La case du bureau désigné grossit (réglage), même s'il ne change pas : la souris vient d'arriver.
+        defer { viserCase() }
         guard let ouverts, let bureau = bureauSousLaSouris(ouverts: ouverts), bureau != bureauDesigne else {
             return false
         }
@@ -114,6 +116,18 @@ extension Apercus {
         let visibles = disposition.bande == nil ? nil : fenetresVisibles(disposition)
         iconesAlignees.loupe = loupeIcones
         iconesAlignees.survolee = panel.vue.rangVise.flatMap { elements[safe: $0]?.fenetre.id }
+        poserIcones(alignement, de: vise, apres: posee, barre: barre, visibles: visibles)
+    }
+
+    /// Les copies des logos de `vise` partent vers leurs miniatures, à la place de celles de `posee` s'il y en a ; la
+    /// souris est relue à leur arrivée.
+    private func poserIcones(
+        _ alignement: AlignementIcones,
+        de vise: LogoSurvole,
+        apres posee: LogoSurvole?,
+        barre: LogosBarre,
+        visibles: Set<CGWindowID>?
+    ) {
         if posee != nil, let precedents = logosAlignes {
             // Avant la bascule : sans animation, sa fin arrive aussitôt et lit le bureau posé.
             logosAlignes = (logo: vise, logos: alignement.logos)
@@ -132,6 +146,9 @@ extension Apercus {
             logosAlignes = (logo: vise, logos: alignement.logos)
         }
         cacherLogos?(vise, alignement.logos, true, false)
+        if !iconesAlignees.arrivees.isEmpty {
+            panel.vue.relireALArriveeDesIcones()
+        }
     }
 
     /// Où se posent les logos de `vise`. Images des miniatures à l'écran, à leur place d'arrivée : fenêtres
@@ -145,23 +162,34 @@ extension Apercus {
         let arrivee = cadrePanneau.map { panel.fenetre(pour: $0) } ?? panel.frame
         let dx = arrivee.minX - panel.frame.minX
         let dy = arrivee.maxY - panel.frame.maxY
+        // Où la loupe met chaque fenêtre : les icônes restent sur elles.
+        let images = panel.vue.imagesAffichees
+        guard images.count == disposition.images.count else { return nil }
         return AlignementIcones.calculer(
-            images: disposition.images.map { panel.vue.cadreEcran($0).offsetBy(dx: dx, dy: dy) },
+            images: images.map { panel.vue.cadreEcran($0).offsetBy(dx: dx, dy: dy) },
             fenetres: elements.map(\.fenetre.id),
             logos: logosDesMiniatures(vise),
             tailleLogo: tailleLogo
         )
     }
 
-    /// Le panneau a bougé sous les logos posés : ils le suivent, chacun vers sa miniature, même en route.
-    func recalerIcones() {
+    /// Le panneau a bougé sous les logos posés : ils le suivent, chacun vers sa miniature, même en route (en
+    /// `duree` si elle est donnée, sinon avec le ressort).
+    func recalerIcones(duree: CFTimeInterval? = nil) {
         guard iconesAlignees.alignement != nil, let vise = logosAlignes?.logo, let disposition = panel.vue.disposition,
               let taille = logosBarre?(vise)?.logos.first?.cadre.width,
               let alignement = alignement(vise, disposition: disposition, tailleLogo: taille)
         else {
             return
         }
-        iconesAlignees.recaler(alignement)
+        iconesAlignees.recaler(alignement, duree: duree)
+    }
+
+    /// La loupe a grossi une fenêtre et resserré les autres : les logos posés sur elles les suivent, au même
+    /// pas.
+    func suivreLoupe(_ duree: CFTimeInterval?) {
+        guard panel.vue.sourisDedans else { return }
+        recalerIcones(duree: duree ?? 0)
     }
 
     /// Les fenêtres ont bougé sous les logos posés : un bureau s'écarte alors que ses logos sont déjà là
@@ -174,7 +202,8 @@ extension Apercus {
 
     /// Les logos ont bougé dans la barre (loupe, glissement) : les copies en route vers eux les visent là.
     func suivreLogos() {
-        guard iconesAlignees.enRetour, let alignes = logosAlignes else { return }
+        // Suivis à chaque image par l'horloge du retour : rien à relire ici.
+        guard iconesAlignees.enRetour, iconesAlignees.horlogeRetour == nil, let alignes = logosAlignes else { return }
         iconesAlignees.suivreRepos(reposLogos(alignes.logo))
     }
 
@@ -202,10 +231,12 @@ extension Apercus {
         )
     }
 
-    /// Cadres à l'écran où vont les logos de la pastille de cet aperçu, loupe comprise.
-    private func reposLogos(_ logo: LogoSurvole) -> [CGWindowID: ArriveeLogo] {
+    /// Cadres à l'écran où vont les logos de la pastille de cet aperçu, loupe comprise ; `affiches` : tels qu'ils
+    /// sont affichés à l'instant, sinon à l'arrivée de ce qui les déplace.
+    private func reposLogos(_ logo: LogoSurvole, affiches: Bool = false) -> [CGWindowID: ArriveeLogo] {
         Dictionary((logosBarre?(logo)?.logos ?? []).map { logo in
-            let arrivee = ArriveeLogo(cadre: logo.vise ?? logo.cadre, opacite: logo.opacite, plan: logo.image.zPosition)
+            let cadre = (affiches ? logo.affiche : nil) ?? logo.vise ?? logo.cadre
+            let arrivee = ArriveeLogo(cadre: cadre, opacite: logo.opacite, plan: logo.image.zPosition)
             return (logo.fenetre, arrivee)
         }) { premier, _ in premier }
     }
@@ -248,7 +279,11 @@ extension Apercus {
     func desaligner(anime: Bool = true) {
         // Rangée qui s'allonge (`elargir`) : les logos posés y restent.
         guard origineGardee == nil, let alignes = logosAlignes, iconesAlignees.alignement != nil else { return }
-        iconesAlignees.ramener(vers: reposLogos(alignes.logo), anime: anime) { [weak self] in
+        // Vers les logos tels qu'ils sont affichés, puis sur eux à chaque image jusqu'à la fin du fondu : la loupe
+        // de la barre les déplace encore pendant le retour.
+        let logo = alignes.logo
+        iconesAlignees.logosAffiches = { [weak self] in self?.reposLogos(logo, affiches: true) ?? [:] }
+        iconesAlignees.ramener(vers: reposLogos(logo, affiches: true), anime: anime) { [weak self] in
             guard let self else { return }
             // Fin d'un vrai retour : le fond du groupe peut glisser ; sinon ces logos sont recachés aussitôt.
             cacherLogos?(alignes.logo, alignes.logos, false, anime)
@@ -256,15 +291,24 @@ extension Apercus {
         }
     }
 
+    /// Le journal de la loupe des fenêtres (`IntentionLoupe`) est celui des aperçus.
+    func brancherVisees(_ vue: ApercusVue) {
+        vue.visees.journal = { [weak self] texte in self?.journal?(texte) }
+        vue.visees.attendre = { [weak self] duree, action in self?.apres(duree, action) ?? Task {} }
+    }
+
     /// Miniature dont la copie d'icône est sous `point` (coordonnées de la vue du panneau), à sa place
     /// affichée ; la dernière posée l'emporte. Survol d'une icône sur un aperçu superposé : sa fenêtre
-    /// passe devant les autres, comme au survol de sa miniature.
-    func rangSousIcone(_ point: NSPoint) -> Int? {
+    /// passe devant les autres, comme au survol de sa miniature. Une copie encore en route depuis sa pastille
+    /// ne compte que pour un clic (`memeEnRoute`), geste voulu : en descendant de la barre, elle passe sous la
+    /// souris, et sa fenêtre grossissait puis revenait aussitôt.
+    func rangSousIcone(_ point: NSPoint, memeEnRoute: Bool = false) -> Int? {
         guard iconesAlignees.alignement != nil, let fenetre = panel.vue.window else { return nil }
         let ecran = fenetre.convertPoint(toScreen: panel.vue.convert(point, to: nil))
         return elements.indices.last { rang in
             let id = elements[rang].fenetre.id
-            return iconesAlignees.iconeVisible(id) && iconesAlignees.cadreIcone(id)?.contains(ecran) == true
+            return iconesAlignees.iconeVisible(id) && (memeEnRoute || !iconesAlignees.enRoute(id))
+                && iconesAlignees.cadreIcone(id)?.contains(ecran) == true
         }
     }
 

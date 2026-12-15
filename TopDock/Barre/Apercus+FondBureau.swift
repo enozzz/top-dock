@@ -198,11 +198,12 @@ extension ApercusVue {
         let vu: (bureau: UInt64?, surFond: Bool) = (bureau(a: point), rang == nil)
         guard vu != fonds.sur else { return }
         fonds.sur = vu
+        appliquerVisee()
         survolBureau?(vu.bureau, vu.surFond)
     }
 
     /// Cadre du contenu d'un bureau montré : son écran réduit, seul ou en case.
-    private func cadreLocal(_ bureau: UInt64) -> CGRect? {
+    func cadreLocal(_ bureau: UInt64) -> CGRect? {
         if fonds.seul?.bureau == bureau {
             return disposition?.cadreCommun
         }

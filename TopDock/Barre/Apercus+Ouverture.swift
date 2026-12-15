@@ -132,7 +132,9 @@ extension Apercus {
             memeApp: memeApp,
             fond: logo.groupe?.bureauEntier == true ? fondBureau(ecranDe(logo), bureau: logo.contenu.bureau) : nil,
             edition: logo.groupe?.bureauEntier != true,
-            bureauSeul: logo.groupe?.bureauEntier == true ? logo.contenu.bureau : nil
+            bureauSeul: logo.groupe?.bureauEntier == true ? logo.contenu.bureau : nil,
+            bureauPastille: logo.contenu.bureau,
+            visee: visee
         )
     }
 
@@ -184,10 +186,13 @@ extension Apercus {
             rangee = nil
             suiviRangee = nil
             panel.etendue = nil
+            oublierCases()
+            panel.vue.oublierEncoches()
             return brute
         }
         let bornes = bornesRangee(logo.ecran)
         rangee = brute
+        preparerCases(logo, rangee: brute)
         panel.etendue = bornes
         suiviRangee = suivi(logo, rangee: brute)
         let rang = fenetres.firstIndex(of: logo.fenetre) ?? 0
@@ -200,7 +205,7 @@ extension Apercus {
         noterMouvement(gardee == nil ? .ouverture : .elargissement, vers: origine)
         origineRangee = origine
         origineVisee = origine
-        return brute.decoupee(origine: origine, bornes: bornes, marge: DispositionApercus.Parametres.standard.marge)
+        return decouper(brute, origine: origine, bornes: bornes)
     }
 
     /// Miniatures d'une app côte à côte ; d'un groupe, un seul cadre (sous l'en-tête à son nom), ou ses
@@ -237,7 +242,7 @@ extension Apercus {
             ancre: logo.ancre,
             haut: logo.haut,
             ecran: ecran,
-            bureau: logo.groupe?.bureauEntier == true ? ecranDe(logo).cadreHaut : nil,
+            bureau: logo.groupe?.bureauEntier == true ? cadreEnMiniature(ecranDe(logo)) : nil,
             parametres: parametres
         ).avecEntete()
     }
@@ -256,10 +261,10 @@ extension Apercus {
         let entrees = GroupesInclusApercus.entrees(fenetres, groupes: logo.groupesInclus, superposes: superposes)
         let cadresFenetres = fenetres.map { cadres[$0.id] }
         let proportions = entrees.map { GroupesInclusApercus.proportion($0, cadres: cadresFenetres) }
-        // Bureaux côte à côte : chacun à la taille de son écran, comme un bureau seul, sur une bande.
-        let ecrans = Dictionary(dependances.ecrans.ecrans.map { ($0.identifiant, $0.cadreHaut) }) { premier, _ in
-            premier
-        }
+        // Bureaux côte à côte : chacun à la taille de son écran (sans la barre de menus), comme un bureau seul, sur une
+        // bande.
+        let miniatures = dependances.ecrans.ecrans.map { ($0.identifiant, cadreEnMiniature($0)) }
+        let ecrans = Dictionary(miniatures) { premier, _ in premier }
         let ecransCases = entrees.map { entree in
             GroupesInclusApercus.caseDe(entree, fenetres: fenetres, groupes: logo.groupesInclus)
                 .flatMap { ecrans[$0.ecran] }

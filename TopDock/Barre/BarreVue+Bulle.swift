@@ -44,6 +44,7 @@ extension BarreVue {
             bulle.contentsScale = echelle
             pastilles.values.forEach { $0.changerEchelle(echelle) }
         }
+        verre.actualiserLisere()
     }
 
     /// Menu contextuel ouvert : la bulle s'efface aussitôt (`geleeParMenu`).

@@ -179,7 +179,8 @@ final class LoupeTests: XCTestCase {
                 let place = Loupe.hauteurSousBarre(
                     parametres: parametres,
                     agrandissement: agrandissement,
-                    hauteurBarre: hauteurBarre
+                    hauteurBarre: hauteurBarre,
+                    echelle: 2
                 )
                 // Même calcul que la vue : rangée centrée dans la barre, pastille qui descend de l'agrandissement
                 // de ses logos, bulle dessous.
@@ -191,12 +192,16 @@ final class LoupeTests: XCTestCase {
                     parametres: parametres,
                     agrandissement: agrandissement,
                     hauteurBarre: hauteurBarre,
+                    echelle: 2,
                     avecBulle: false
                 )
                 XCTAssertEqual(sansBulle, (basPastille + 3 - hauteurBarre).rounded(.up), "le verre sous la pastille")
             }
         }
         // L'ancienne place fixe (52 pt) ne suffisait pas à 3× : la nouvelle est plus grande.
-        XCTAssertGreaterThan(Loupe.hauteurSousBarre(parametres: parametres, agrandissement: 3, hauteurBarre: 24), 52)
+        XCTAssertGreaterThan(
+            Loupe.hauteurSousBarre(parametres: parametres, agrandissement: 3, hauteurBarre: 24, echelle: 2),
+            52
+        )
     }
 }

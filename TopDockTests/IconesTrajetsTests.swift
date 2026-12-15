@@ -24,9 +24,14 @@ final class IconesTrajetsTests: XCTestCase {
         )
     }
 
-    private func panneau() -> IconesAligneesPanel {
+    /// Panneau à l'horloge `horloge` (trajets en route jusqu'à leur arrivée).
+    private func panneau(_ horloge: HorlogeFactice = HorlogeFactice()) -> IconesAligneesPanel {
         let panneau = IconesAligneesPanel(ressorts: Ressorts())
-        addTeardownBlock { @MainActor in panneau.orderOut(nil) }
+        panneau.horloge = { horloge.maintenant.timeIntervalSinceReferenceDate }
+        addTeardownBlock { @MainActor in
+            panneau.arreterRetour()
+            panneau.orderOut(nil)
+        }
         return panneau
     }
 
@@ -196,6 +201,10 @@ final class IconesTrajetsTests: XCTestCase {
         let avant = try animationsTrajet(panneau, 1).count
         panneau.montrer(posee, barre: barre([1: repos]), zone: zone, visibles: [])
         XCTAssertGreaterThan(try animationsTrajet(panneau, 1).count, avant)
+        // La bande défile pendant son trajet : revenue dans le cadre, elle est encore en route.
+        panneau.decaler(0, visibles: [1])
+        XCTAssertTrue(panneau.iconeVisible(1))
+        XCTAssertTrue(panneau.enRoute(1))
     }
 
     func testCopieHorsDuCadre_revientAussi_visible() throws {
@@ -218,10 +227,14 @@ final class IconesTrajetsTests: XCTestCase {
     }
 
     func testRetourPuisRetourSurLePanneau_laMemeCopieRepart() throws {
-        let panneau = panneau()
+        let horloge = HorlogeFactice()
+        let panneau = panneau(horloge)
         let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
         let posee = alignement([1: CGPoint(x: 500, y: 300)])
         panneau.montrer(posee, barre: barre([1: repos]), zone: zone)
+        XCTAssertTrue(panneau.enRoute(1))
+        horloge.avancer(0.5)
+        XCTAssertFalse(panneau.enRoute(1), "posée")
         let copie = try XCTUnwrap(panneau.calqueIcone(1))
         var fini = false
         panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) { fini = true }
@@ -230,6 +243,29 @@ final class IconesTrajetsTests: XCTestCase {
         XCTAssertEqual(panneau.cadreModele(1)?.midX ?? 0, 500, accuracy: 0.01)
         XCTAssertGreaterThanOrEqual(try animationsTrajet(panneau, 1).count, 4, "le nouveau trajet s'ajoute au retour")
         XCTAssertFalse(fini)
+        XCTAssertTrue(panneau.enRoute(1), "repartie vers sa miniature")
+        horloge.avancer(TrajetIcone.duree + 0.01)
+        XCTAssertFalse(panneau.enRoute(1))
+    }
+
+    func testBascule_lesNouvellesCopiesSontEnRouteJusquALeurArrivee() {
+        let horloge = HorlogeFactice()
+        let panneau = panneau(horloge)
+        let logos: [CGWindowID: CGRect] = [
+            1: CGRect(x: 50, y: 580, width: 20, height: 20), 2: CGRect(x: 90, y: 580, width: 20, height: 20),
+        ]
+        panneau.montrer(alignement([1: CGPoint(x: 300, y: 300)]), barre: barre(logos), zone: zone)
+        horloge.avancer(0.5)
+        panneau.basculer(
+            vers: alignement([2: CGPoint(x: 600, y: 300)]),
+            barre: barre(logos),
+            repos: [1: ArriveeLogo(cadre: logos[1] ?? .zero)],
+            zone: zone
+        ) {}
+        XCTAssertFalse(panneau.iconeVisible(1), "l'ancienne copie repart vers sa pastille")
+        XCTAssertTrue(panneau.enRoute(2))
+        horloge.avancer(TrajetIcone.duree + 0.01)
+        XCTAssertFalse(panneau.enRoute(2))
     }
 
     func testReduireLesAnimations_aucunTrajet() throws {
@@ -244,5 +280,100 @@ final class IconesTrajetsTests: XCTestCase {
         )
         XCTAssertTrue(try animationsTrajet(panneau, 1).isEmpty)
         XCTAssertNotNil(panneau.calqueIcone(1)?.animation(forKey: "fondu"))
+        XCTAssertFalse(panneau.enRoute(1), "sans trajet, posée aussitôt")
+    }
+}
+
+// MARK: - Retour calé sur les logos affichés
+
+extension IconesTrajetsTests {
+    func testRetour_chaqueImage_lesCopiesSontSurLesLogosAffiches_trajetCompris() throws {
+        let panneau = panneau()
+        let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
+        panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
+        var affiche = repos
+        panneau.logosAffiches = { [1: ArriveeLogo(cadre: affiche)] }
+        panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) {}
+        XCTAssertNotNil(panneau.horlogeRetour, "une horloge d'images le temps du retour")
+        panneau.horlogeRetour?.arreter()
+        // La loupe de la barre grossit et pousse le logo : la copie y est à l'image suivante, sans couper son
+        // trajet.
+        affiche = CGRect(x: 80, y: 570, width: 30, height: 30)
+        panneau.imageRetour()
+        let modele = try XCTUnwrap(panneau.cadreModele(1))
+        XCTAssertEqual(modele.midX, affiche.midX, accuracy: 0.01)
+        XCTAssertEqual(modele.width, affiche.width, accuracy: 0.01)
+        XCTAssertFalse(try animationsTrajet(panneau, 1).isEmpty, "le trajet en cours continue")
+        // Les cadres d'arrivée de la loupe, en avance sur l'affiché, ne la déplacent pas entre deux images.
+        panneau.suivreRepos([1: ArriveeLogo(cadre: repos.offsetBy(dx: 100, dy: 0))])
+        XCTAssertEqual(try XCTUnwrap(panneau.cadreModele(1)).midX, affiche.midX, accuracy: 0.01)
+    }
+
+    func testRetour_pendantLeFondu_lesCopiesSuiventEncore_puisLHorlogeSArrete() throws {
+        let panneau = panneau()
+        let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
+        panneau.montrer(alignement([1: CGPoint(x: 100, y: 500)]), barre: barre([1: repos]), zone: zone)
+        var affiche = repos
+        panneau.logosAffiches = { [1: ArriveeLogo(cadre: affiche)] }
+        let arrivee = expectation(description: "logos remontrés")
+        panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) { arrivee.fulfill() }
+        // Images avancées à la main : une attente chargée n'arrête pas l'horloge par son délai.
+        panneau.horlogeRetour?.arreter()
+        wait(for: [arrivee], timeout: 3)
+        // Le vrai logo est remontré, la copie se dissout dessus : elle le suit toujours.
+        XCTAssertNotNil(panneau.horlogeRetour)
+        affiche = repos.offsetBy(dx: 12, dy: 0)
+        panneau.imageRetour()
+        XCTAssertEqual(try XCTUnwrap(panneau.cadreModele(1)).midX, affiche.midX, accuracy: 0.01)
+        // Un nouvel alignement : plus de retour à suivre, aussitôt.
+        panneau.montrer(alignement([1: CGPoint(x: 100, y: 500)]), barre: barre([1: repos]), zone: zone)
+        XCTAssertNil(panneau.horlogeRetour)
+        XCTAssertNil(panneau.logosAffiches)
+    }
+
+    func testRetour_aussitotRepris_leDelaiRepartDeCeRetour() {
+        let panneau = panneau()
+        let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
+        let logos: @MainActor @Sendable () -> [CGWindowID: ArriveeLogo] = { [1: ArriveeLogo(cadre: repos)] }
+        panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
+        panneau.logosAffiches = logos
+        panneau.ramener(vers: logos(), anime: true) {}
+        panneau.horlogeRetour?.arreter()
+        panneau.imageRetour(0.5)
+        // La souris revient sur les aperçus et en repart dans la même image.
+        panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
+        panneau.logosAffiches = logos
+        panneau.ramener(vers: logos(), anime: true) {}
+        panneau.horlogeRetour?.arreter()
+        panneau.imageRetour(0.6)
+        XCTAssertNotNil(panneau.horlogeRetour, "0,6 s depuis ce retour : le fondu est encore suivi")
+    }
+
+    func testRetour_sansGlissement_aucuneHorloge() {
+        let ressorts = Ressorts()
+        ressorts.animationsReduites = true
+        let panneau = IconesAligneesPanel(ressorts: ressorts)
+        addTeardownBlock { @MainActor in
+            panneau.arreterRetour()
+            panneau.orderOut(nil)
+        }
+        let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
+        panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
+        panneau.logosAffiches = { [1: ArriveeLogo(cadre: repos)] }
+        panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) {}
+        XCTAssertNil(panneau.horlogeRetour, "les copies s'effacent sur place : rien à suivre")
+    }
+
+    func testRetour_auDelaDuDelai_lHorlogeSArreteMemeSansFin() {
+        let panneau = panneau()
+        let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
+        panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
+        panneau.logosAffiches = { [1: ArriveeLogo(cadre: repos)] }
+        panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) {}
+        panneau.horlogeRetour?.arreter()
+        panneau.imageRetour(0.6)
+        XCTAssertNotNil(panneau.horlogeRetour, "trajet et fondu")
+        panneau.imageRetour(0.5)
+        XCTAssertNil(panneau.horlogeRetour, "plus rien ne tourne après le délai")
     }
 }

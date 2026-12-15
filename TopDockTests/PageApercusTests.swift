@@ -23,6 +23,7 @@ final class ReglagesApercusHierarchieTests: XCTestCase {
 
     func testChaqueGenreDeBureau_gardeSesChoix_aLAllerRetour() throws {
         var reglages = Reglages.standard
+        reglages.apercusDistincts = true
         reglages.apercusCourant.quoi = .fenetre
         reglages.apercusAutres.quoi = .toutes
         reglages.apercusAutres.groupes = .coteACote
@@ -248,7 +249,7 @@ final class BureauxCoteACoteTests: XCTestCase {
         XCTAssertEqual(disposition.groupesInclus.count, 2, "une case par bureau")
         XCTAssertTrue(disposition.groupesInclus.allSatisfy(\.superpose))
         let seul = try DispositionApercus.tailleBureauSeul(
-            mt.ecranA.cadreHaut,
+            XCTUnwrap(mt.apercus?.cadreEnMiniature(mt.ecranA)),
             haut: XCTUnwrap(mt.apercus?.ouverts?.haut),
             ecran: mt.ecranA.cadre
         )
@@ -261,9 +262,9 @@ final class BureauxCoteACoteTests: XCTestCase {
         // Souris sur un bureau : ses fenêtres s'écartent dans son cadre, puis reprennent leur place.
         let cadre = try XCTUnwrap(vue.disposition?.groupesInclus[0].cadre)
         vue.ecarterCase(sous: CGPoint(x: cadre.midX, y: cadre.midY))
-        XCTAssertNotNil(vue.caseEcartee)
+        XCTAssertEqual(Set(vue.casesEcartees.keys), Set([vue.disposition?.groupesInclus[0].bureau].compactMap(\.self)))
         vue.ecarterCase(sous: nil)
-        XCTAssertNil(vue.caseEcartee)
+        XCTAssertTrue(vue.casesEcartees.isEmpty)
     }
 
     func testRangeeQuiGlisse_leBureauEcarteGardeSonEcart() throws {
@@ -279,7 +280,7 @@ final class BureauxCoteACoteTests: XCTestCase {
         let inclus = try XCTUnwrap(vue.disposition?.groupesInclus[0])
         vue.ecarterCase(sous: CGPoint(x: inclus.cadre.midX, y: inclus.cadre.midY))
         let ecartes = try XCTUnwrap(vue.disposition).images
-        var glissee = try XCTUnwrap(vue.caseEcartee).images
+        var glissee = try XCTUnwrap(vue.casesEcartees[XCTUnwrap(inclus.bureau)])
             .reduce(into: try XCTUnwrap(vue.disposition)) { $0.images[$1.key] = $1.value }
         glissee.images = glissee.images.map { $0.offsetBy(dx: -30, dy: 0) }
         glissee.cellules = glissee.images
@@ -288,7 +289,7 @@ final class BureauxCoteACoteTests: XCTestCase {
         for rang in inclus.rangs {
             XCTAssertEqual(apres[rang], ecartes[rang].offsetBy(dx: -30, dy: 0), "l'écart suit, sans repartir de zéro")
         }
-        XCTAssertNotNil(vue.caseEcartee)
+        XCTAssertFalse(vue.casesEcartees.isEmpty)
     }
 
     /// Réglages d'essai : bureaux côte à côte, en miniature, fenêtres écartées, deux logos survolables.
@@ -328,12 +329,12 @@ final class BureauxCoteACoteTests: XCTestCase {
         let (autre, sien) = (cases[1], cases[0])
         try mt.sourisSurLePanneau()
         vue.entrer(point: CGPoint(x: autre.cadre.midX, y: autre.cadre.midY))
-        XCTAssertEqual(vue.caseEcartee?.bureau, autre.bureau)
+        XCTAssertEqual(Set(vue.casesEcartees.keys), Set([autre.bureau].compactMap(\.self)))
         XCTAssertEqual(apercus.logosAlignes?.logo.contenu.bureau, sien.bureau, "les logos du bureau visé")
         // Elle passe sur le bureau de ces logos pendant le maintien : il s'écarte sous eux.
         let avant = apercus.centresAlignes
         vue.suivre(point: CGPoint(x: sien.cadre.midX, y: sien.cadre.midY))
-        XCTAssertEqual(vue.caseEcartee?.bureau, sien.bureau)
+        XCTAssertEqual(Set(vue.casesEcartees.keys), Set([sien.bureau].compactMap(\.self)))
         XCTAssertNotEqual(apercus.centresAlignes, avant, "les fenêtres ont bougé, les logos aussi")
         try verifierIconesSurLeursImages(apercus)
         vue.relacher()

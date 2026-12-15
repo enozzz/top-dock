@@ -39,14 +39,17 @@ final class GardeMasquageTests: XCTestCase {
 final class EcartApercusTests: XCTestCase {
     func testEcart_reglagesTransmis() {
         var reglages = ReglagesApercus()
+        reglages.mode = .bureau
         XCTAssertTrue(reglages.superposition.decaler, "écartées par défaut")
-        XCTAssertFalse(reglages.superposition.toujours, "au survol par défaut")
+        XCTAssertEqual(reglages.superposition.pastilles, .aucun, "sur les aperçus par défaut")
+        XCTAssertEqual(reglages.superposition.apercus, .sousLaSouris)
+        XCTAssertFalse(reglages.superposition.ecartees(dedans: false))
         XCTAssertEqual(reglages.superposition.regles, ReglesEcart(), "les quatre règles actives")
-        reglages.momentEcart = .toujours
+        reglages.ecartPastilles = .sonBureau
         reglages.occuperLaPlace = false
-        XCTAssertTrue(reglages.superposition.toujours)
+        XCTAssertEqual(reglages.superposition.pastilles, .sonBureau)
         XCTAssertFalse(reglages.superposition.regles.occuperLaPlace)
-        XCTAssertTrue(reglages.superposition.ecartees(dedans: false), "toujours : même sans la souris")
+        XCTAssertTrue(reglages.superposition.ecartees(dedans: false), "dès la pastille : même sans la souris")
         reglages.ecarter = false
         XCTAssertFalse(reglages.superposition.ecartees(dedans: true))
         reglages.garderPlace = false

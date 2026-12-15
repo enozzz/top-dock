@@ -11,6 +11,9 @@ import AppKit
 /// Les bosses suivent la forme affichée des pastilles, glissements compris (retour au repos, pastilles
 /// qui glissent) : une horloge d'images les recale tant qu'une forme bouge, 1 s au plus après le dernier
 /// changement animé, jamais au repos ; chaque image vise la forme qui s'affichera (`FondFlou.cadreVise`).
+///
+/// Sur le conteneur, un masque adoucit le liseré du verre (`LisereAdouci`), recalé à chaque changement du verre de la
+/// barre ou des bosses.
 @MainActor
 final class VerreVague: NSObject {
     /// Vue posée dans la barre, sous les pastilles : le conteneur de verre (ou une simple vue).
@@ -21,10 +24,14 @@ final class VerreVague: NSObject {
     private let ressorts: Ressorts
     /// Verre sous chaque pastille étendue (clé : son bureau), réutilisé d'un survol à l'autre.
     private(set) var bosses: [UInt64: FondFlou] = [:]
+    /// Liseré adouci du verre (sur le conteneur de verre seulement).
+    let lisere = LisereAdouci()
     /// Formes des pastilles étendues ou qui glissent (`BarreVue`).
     var formes: (() -> FormesVague)?
     /// Bas de la barre de menus dans la vue : les bosses commencent là.
     var basBarre: CGFloat = 0
+    /// Bas du verre de la barre et des pastilles au repos : une bosse n'en descend que si sa pastille descend.
+    var pied = PiedVerre(verre: 0, pastilles: -VerreVague.marge, pixel: 0.5)
     private var horloge: CADisplayLink?
     /// Dernier changement animé : l'horloge s'arrête au plus tard `dureeMaxHorloge` après (un glissement dure
     /// 0,35 s), les bosses posées à l'arrivée.
@@ -50,6 +57,10 @@ final class VerreVague: NSObject {
         super.init()
         contenu.autoresizingMask = [.width, .height]
         contenu.addSubview(fond)
+        if vue !== contenu {
+            vue.wantsLayer = true
+        }
+        fond.verreChange = { [weak self] in self?.actualiserLisere() }
     }
 
     private static func nouveauConteneur(_ contenu: NSView) -> NSView {
@@ -69,6 +80,7 @@ final class VerreVague: NSObject {
         if vue !== contenu {
             contenu.frame = vue.bounds
         }
+        actualiserLisere()
     }
 
     /// Recale les bosses sur les formes des pastilles : celles qu'elles prennent si rien ne glisse, sinon celles
@@ -99,10 +111,17 @@ final class VerreVague: NSObject {
             bosse.frame.origin.x += dx
         }
         dernieres = dernieres.map { ($0.temps, $0.cadres.mapValues { $0.offsetBy(dx: dx, dy: 0) }) }
+        actualiserLisere()
     }
 
-    /// Cadre du verre sous une pastille de forme `forme` (repère de la vue), `nil` si elle tient dans la
-    /// barre de menus.
+    /// Cadre du verre sous une pastille de forme `forme` (repère de la vue), `nil` si elle tient dans le verre de la
+    /// barre (`pied`).
+    ///
+    /// Sous elle, le verre de la barre au repos, puis, à mesure qu'elle descend, la marge entière (`marge`), deux fois
+    /// plus vite qu'elle : la bosse sort du bas de la barre sans saut. Une pastille poussée par la loupe sans
+    /// descendre n'en a pas : avec une rangée plus haute que la barre de menus (grands logos), chaque pastille de la
+    /// rangée étirée en avait une, plus basse que le verre de la barre, et le bas de la barre faisait une marche sous
+    /// le « + » et entre deux pastilles.
     ///
     /// Au bout de la barre (son bord à moins de `aimantBout` de celui de `barre`, le verre de la barre tel qu'il
     /// s'affiche), la bosse monte jusqu'au haut de la barre, moins `retraitHaut` : la barre et la pastille n'ont
@@ -118,11 +137,14 @@ final class VerreVague: NSObject {
     static func bosse(
         _ forme: CGRect,
         basBarre: CGFloat,
+        pied: PiedVerre,
         barre: CGRect? = nil,
         retraitHaut: CGFloat = 0
     ) -> CGRect? {
-        let bas = forme.maxY + marge
-        guard bas > basBarre + 1, forme.width > 0 else { return nil }
+        let descente = max(0, forme.maxY - pied.pastilles)
+        // Le cadre : son verre s'arrête un pixel au-dessus (`FondFlou.sousLaBarre`).
+        let bas = forme.maxY + min(marge, pied.marge + pied.pixel + descente)
+        guard bas - pied.pixel > pied.repos + pied.pixel / 2, forme.width > 0 else { return nil }
         var gauche = forme.minX - marge
         var droite = forme.maxX + marge
         var haut = basBarre - dansLaBarre
@@ -154,16 +176,16 @@ final class VerreVague: NSObject {
     }
 
     /// Cadre du verre sous une pastille de forme `forme` (repère de la vue), d'après le verre de la barre tel
-    /// qu'il s'affiche (`bosse(_:basBarre:barre:retraitHaut:)`).
+    /// qu'il s'affiche (`bosse(_:basBarre:pied:barre:retraitHaut:)`).
     func bosse(sous forme: CGRect) -> CGRect? {
         let barre = barreAffichee
-        return Self.bosse(forme, basBarre: basBarre, barre: barre.cadre, retraitHaut: barre.retraitHaut)
+        return Self.bosse(forme, basBarre: basBarre, pied: pied, barre: barre.cadre, retraitHaut: barre.retraitHaut)
     }
 
     private func poser(_ formes: [UInt64: CGRect]) {
         let barre = barreAffichee
         let voulues = fond.isHidden ? [:] : formes.compactMapValues {
-            Self.bosse($0, basBarre: basBarre, barre: barre.cadre, retraitHaut: barre.retraitHaut)
+            Self.bosse($0, basBarre: basBarre, pied: pied, barre: barre.cadre, retraitHaut: barre.retraitHaut)
         }
         for (bureau, bosse) in bosses where voulues[bureau] == nil && !bosse.isHidden {
             bosse.isHidden = true
@@ -180,6 +202,7 @@ final class VerreVague: NSObject {
             bosse.frame = aligne
             bosse.placer(bosse.bounds, anime: false)
         }
+        actualiserLisere()
     }
 
     private func creerBosse(_ bureau: UInt64) -> FondFlou {
@@ -199,6 +222,48 @@ final class VerreVague: NSObject {
         for (bureau, bosse) in bosses where !bureaux.contains(bureau) {
             bosse.removeFromSuperview()
             bosses[bureau] = nil
+        }
+        actualiserLisere()
+    }
+
+    // MARK: - Liseré adouci
+
+    /// Recale le liseré adouci (`LisereAdouci`) sur le verre affiché : la barre, ses bosses et les plis où elles s'y
+    /// fondent. Seulement sur le conteneur de verre (macOS 26), en verre liquide, hors mode performance (le masque
+    /// fait rendre le conteneur hors écran) ; sinon, aucun masque (le repli n'a pas de liseré). Il reste quand le fond
+    /// flou est caché (rien à adoucir) : le fond « au chevauchement » va et vient pendant un déplacement de la barre,
+    /// et le masque, retiré puis reposé, ferait recomposer tout le verre.
+    func actualiserLisere() {
+        guard vue !== contenu, let calque = vue.layer else { return }
+        guard fond.variante == .verreLiquide, !ressorts.modePerformance else {
+            if calque.mask != nil {
+                calque.mask = nil
+            }
+            return
+        }
+        let barre = barreAffichee.cadre
+        var verres = [LisereAdouci.Forme(cadre: barre, rayon: fond.rayonCoins)]
+        var plis: [CGRect] = []
+        for (_, bosse) in bosses.sorted(by: { $0.key < $1.key }) where !bosse.isHidden {
+            let cadre = bosse.cadreAffiche.offsetBy(dx: bosse.frame.minX, dy: bosse.frame.minY)
+            verres.append(LisereAdouci.Forme(cadre: cadre, rayon: bosse.rayonCoins))
+            plis += LisereAdouci.plis(
+                barre: barre,
+                bosse: cadre,
+                rayon: fond.rayonCoins,
+                fusion: Self.fusion,
+                aimant: Self.aimantBout
+            )
+        }
+        lisere.poser(
+            taille: vue.bounds.size,
+            verres: verres,
+            plis: plis,
+            retourne: !vue.isFlipped,
+            echelle: vue.window?.backingScaleFactor ?? 2
+        )
+        if calque.mask !== lisere.masque {
+            calque.mask = lisere.masque
         }
     }
 
@@ -259,6 +324,28 @@ final class VerreVague: NSObject {
     /// Horloge en marche (tests).
     var suitLesFormes: Bool {
         horloge != nil
+    }
+}
+
+/// Bas du verre de la barre et des pastilles au repos (repère de la vue), pour le verre sous une pastille qui descend
+/// (`VerreVague.bosse`).
+struct PiedVerre: Equatable {
+    /// Bas du verre de la barre, tel qu'il s'affiche.
+    var verre: CGFloat
+    /// Bas des pastilles au repos.
+    var pastilles: CGFloat
+    /// Un pixel de l'écran.
+    var pixel: CGFloat
+
+    /// Verre sous une pastille au repos (moins que `VerreVague.marge` quand la barre de menus est juste).
+    var marge: CGFloat {
+        max(0, verre - pastilles)
+    }
+
+    /// Bas de la barre au repos : celui de son verre, ou de ses pastilles quand elles en dépassent (plus hautes que
+    /// la barre de menus) ; une pastille poussée par la loupe n'y ajoute pas de verre.
+    var repos: CGFloat {
+        max(verre, pastilles)
     }
 }
 

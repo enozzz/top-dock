@@ -38,6 +38,8 @@ struct AdaptateursSysteme {
     var barreMenus: BarreMenusSysteme?
     /// Envoi de fenêtres sur un autre bureau (dépôt sur une autre pastille, « Déplacer vers »).
     var deplacement: DeplacementFenetres?
+    /// Mur au bord des languettes des aperçus, dans le flux des événements de la souris.
+    var murSouris: PoseurMurSouris?
     /// Arguments du lancement (`--mesurer-plus`).
     var arguments: [String] = CommandLine.arguments
     /// Journal d'activité, partagé avec les actions (premier plan des fenêtres de Top Dock).
@@ -95,7 +97,8 @@ struct AdaptateursSysteme {
             misesAJour: MisesAJourSparkle(),
             raccourcisGlobaux: RaccourcisCarbon(),
             barreMenus: BarreMenusServeur(),
-            deplacement: DeplacementParPont.systeme(espaces: espaces)
+            deplacement: DeplacementParPont.systeme(espaces: espaces),
+            murSouris: MurSourisSysteme()
         )
         adaptateurs.activite = activite
         return adaptateurs

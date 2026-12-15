@@ -11,6 +11,9 @@ final class ApercusVue: NSView {
     var survol: ((Int?) -> Void)?
     /// Les fenêtres d'un aperçu superposé ou d'un bureau côte à côte ont bougé (écart, retour à leur place).
     var imagesDeplacees: (() -> Void)?
+    /// La loupe d'un bureau en miniature a changé ses fenêtres de place, en glissant pendant la durée donnée
+    /// (`nil` : d'un coup).
+    var loupeDeplacee: ((CFTimeInterval?) -> Void)?
     var clic: ((Int) -> Void)?
     /// Clic sur le fond d'un aperçu de bureau.
     var clicBureau: ((UInt64) -> Void)?
@@ -26,15 +29,21 @@ final class ApercusVue: NSView {
     var edition: (() -> Void)?
     /// Position de la souris à l'écran (coordonnées d'AppKit), pour écarter une sortie signalée à tort.
     var positionSouris: (() -> CGPoint)?
-    /// Miniature dont l'icône posée (`IconesAligneesPanel`, transparent à la souris) est sous ce point de
-    /// la vue : elle l'emporte sur la miniature dessous, au survol comme au clic.
-    var rangIcone: ((NSPoint) -> Int?)?
+    /// Miniature dont l'icône posée (`IconesAligneesPanel`, transparent à la souris) est sous ce point de la vue :
+    /// elle l'emporte sur la miniature dessous, au survol comme au clic ; encore en route, au clic seulement.
+    var rangIcone: ((NSPoint, _ memeEnRoute: Bool) -> Int?)?
     /// Molette ou trackpad sur une bande de miniatures : défilement voulu, en points.
     var defilement: ((CGFloat) -> Void)?
 
     static let rayon: CGFloat = 14
 
     let fond: FondFlou
+    /// Verre du panneau et, sous lui, celui des encoches des bureaux grossis, fondus en une forme (`VerreVague`).
+    let verre: VerreVague
+    /// Hauteur du panneau sans ses encoches (`nil` : le panneau entier), et le verre de chaque encoche (écrits
+    /// seulement par Apercus+LoupeCases.swift).
+    var hauteurFrise: CGFloat?
+    var encoches: [UInt64: CGRect] = [:]
     private let ressorts: Ressorts
     let contenu = VueRetournee()
     private var miniatures: [CalquesMiniature] = []
@@ -51,10 +60,15 @@ final class ApercusVue: NSView {
     var sourisDedans = false
     /// Fenêtre gardée en place et maintien (écrit seulement par ApercusVue*.swift).
     var etatEcart = EtatEcartVue()
-    /// Bureau côte à côte dont les fenêtres sont écartées, et réglages de l'écart et du maintien (écrits
-    /// seulement par ApercusVue*.swift).
-    var caseEcartee: (bureau: UInt64, images: [Int: CGRect])?
+    /// Bureaux côte à côte dont les fenêtres sont écartées (cadres d'origine de leurs miniatures, par rang),
+    /// bureau de la pastille survolée, réglages de l'écart et du maintien (écrits seulement par
+    /// ApercusVue*.swift).
+    var casesEcartees: [UInt64: [Int: CGRect]] = [:]
+    var bureauPastille: UInt64?
     var optionsEcart = OptionsSuperposition()
+    /// La souris a quitté le panneau : les bureaux écartés attendent son retour sur la barre pour redevenir
+    /// ceux de la pastille (écrit seulement par ApercusVue*.swift).
+    var pastilleAttendue = false
     /// Écarts des bureaux côte à côte déjà calculés (vidés à la fermeture des aperçus).
     let ecarts = EcartsBureaux()
     /// Fenêtre de chaque miniature, dans l'ordre : la fenêtre gardée en place se retrouve dans un panneau refait.
@@ -77,6 +91,8 @@ final class ApercusVue: NSView {
     private(set) var retenue: Int?
     /// Un bouton par miniature, pour VoiceOver (écrit seulement par ApercusVue*.swift).
     var boutons: [BoutonMiniature] = []
+    /// Loupe et assombrissement des bureaux en miniature (écrit seulement par ApercusVue*.swift).
+    var visees = EtatVisee()
     /// Fond des bureaux montrés : bureau seul, anneau du bureau retenu, boutons.
     let fonds: FondsBureauxApercu
     var libelle = String(localized: "Fenêtres", comment: "VoiceOver label of the window previews panel")
@@ -86,6 +102,7 @@ final class ApercusVue: NSView {
     init(ressorts: Ressorts) {
         self.ressorts = ressorts
         fond = FondFlou(masque: .masqueFond(ressorts), rayon: Self.rayon)
+        verre = VerreVague(fond: fond, ressorts: ressorts)
         groupe = EnteteGroupeApercu(ressorts: ressorts)
         miseEnValeur = MiseEnValeurApercu(ressorts: ressorts)
         blocs = BlocsGroupesApercu(ressorts: ressorts)
@@ -93,8 +110,10 @@ final class ApercusVue: NSView {
         fonds = FondsBureauxApercu(ressorts: ressorts)
         super.init(frame: .zero)
         wantsLayer = true
-        fond.autoresizingMask = [.width, .height]
-        addSubview(fond)
+        // Placé à la main (`calerFond`) : sous la frise, les encoches seules ont du verre.
+        fond.autoresizingMask = []
+        addSubview(verre.vue)
+        verre.formes = { [weak self] in self?.formesEncoches ?? FormesVague() }
         contenu.wantsLayer = true
         // Placé à la main (`recalerContenu`) : un cadre seul garde sa taille d'ouverture.
         contenu.autoresizingMask = []
@@ -162,12 +181,6 @@ final class ApercusVue: NSView {
         estomperBords()
     }
 
-    /// Le verre suit la vue, derrière ses miniatures.
-    private func calerFond() {
-        fond.frame = fond.superview.map { convert(bounds, to: $0) } ?? bounds
-        fond.placer(fond.bounds, anime: false)
-    }
-
     /// Calques des miniatures dans la vue (tests et mémoire).
     var nombreCalques: Int {
         contenu.layer?.sublayers?.count(where: {
@@ -221,6 +234,7 @@ final class ApercusVue: NSView {
                     || (superposees && index == rang) ? 1 : index == marquee || associees.contains(index) ? 0.45 : 0
             }
         }
+        appliquerVisee()
     }
 
     // MARK: - Souris
@@ -257,7 +271,8 @@ final class ApercusVue: NSView {
         languettes.survoler(point)
         ecarterCase(sous: languettes.survolee == nil ? point : nil)
         groupe.survoler(groupe.zoneCrayon?.contains(point) == true)
-        let rang = rangIcone?(point) ?? etatEcart.maintenue ?? rang(a: point)
+        let rang = rangIcone?(point, false) ?? etatEcart.maintenue ?? rang(a: point)
+        suivreIntention(point)
         if rang != survolee {
             surligner(rang)
             survol?(rang)
@@ -297,6 +312,9 @@ extension ApercusVue {
         // Panneau refait sous la souris (aperçus élargis) : la fenêtre gardée et celle maintenue restent les
         // mêmes, sinon le bureau écarté se replierait, puis se réécarterait autrement.
         let gardees = sourisDedans ? etatEcart.fenetres(parmi: fenetresMontrees) : nil
+        let ecartees = sourisDedans ? Set(casesEcartees.keys) : []
+        let grossie = sourisDedans ? visees.intention.retenue.flatMap { fenetresMontrees[safe: $0] } : nil
+        let regarde = sourisDedans ? visees.dernierBureau : nil
         vider()
         self.disposition = disposition
         fonds.seul = contenuPanneau.bureauSeul.map { ($0, contenuPanneau.entete ?? "") }
@@ -321,9 +339,16 @@ extension ApercusVue {
                 contraste: accessibilite.contrasteAugmente
             )
         }
-        caseEcartee = nil
         optionsEcart = contenuPanneau.superposition
-        preparerSuperposition(contenuPanneau)
+        bureauPastille = contenuPanneau.bureauPastille
+        preparerSuperposition(contenuPanneau, retenues: ecartees)
+        visees.options = contenuPanneau.visee
+        // La fenêtre grossie le reste, à son nouveau rang.
+        if let grossie, visees.options.loupeFenetres != nil, let rang = fenetresMontrees.firstIndex(of: grossie) {
+            visees.intention.reprendre(rang)
+        }
+        reprendreRegarde(regarde)
+        appliquerVisee(anime: false)
         estomperBords()
         if deploiement {
             descendre()
@@ -345,6 +370,10 @@ extension ApercusVue {
         marquee = nil
         retenue = nil
         superposition.vider()
+        oublierVisee()
+        casesEcartees = [:]
+        bureauPastille = nil
+        pastilleAttendue = false
         miseEnValeur.vider()
         plus.opacity = 0
         entete.opacity = 0
@@ -444,9 +473,13 @@ extension ApercusVue {
         rang < miniatures.count ? miniatures[rang].surbrillance.opacity : 0
     }
 
-    /// Miniature remontée au-dessus des autres dans le cadre commun d'un aperçu groupé (tests).
+    /// Miniature remontée au-dessus des autres dans le cadre commun d'un aperçu groupé par la surbrillance (la
+    /// fenêtre grossie passée devant compte au plan qu'elle avait).
     var miniatureDevant: Int? {
-        miniatures.firstIndex { $0.cadre.zPosition >= 1 }
+        miniatures.indices.first { rang in
+            let devant = visees.devant.flatMap { $0.rang == rang ? $0.plan : nil }
+            return (devant ?? miniatures[rang].cadre.zPosition) >= 1
+        }
     }
 
     /// La miniature `rang` (fenêtre du logo ou de la miniature sous la souris) passe au-dessus des autres

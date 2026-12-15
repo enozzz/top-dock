@@ -210,7 +210,9 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
             [ChampReglage(\.glisserDeposer)]
         case .apercus:
             [
-                ChampReglage(\.apercus), ChampReglage(\.apercusCourant), ChampReglage(\.apercusAutres),
+                ChampReglage(\.apercus), ChampReglage(\.apercusDistincts), ChampReglage(\.apercusCourant),
+                // Communs, ceux des autres bureaux suivent : un changement ne compte qu'une fois.
+                ChampReglage(\.apercusAutres, compte: \.apercusDistincts),
                 ChampReglage(\.delaiApercus), ChampReglage(\.delaiApercusLoupe), ChampReglage(\.delaiTailleReelle),
                 ChampReglage(\.delaiVoisineReelle), ChampReglage(\.delaiFermetureApercus),
             ]
@@ -308,8 +310,8 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
                 localized: "Coupé par le mode performance. Vos préférences sont gardées.",
                 comment: "Settings: module is turned off"
             )
-        case .apercus where !reglages.logosAffiches && reglages.apercusCourant.mode == .fenetres
-            && reglages.apercusAutres.mode == .fenetres:
+        case .apercus where !reglages.logosAffiches && reglages.reglagesApercus(courant: true).mode == .fenetres
+            && reglages.reglagesApercus(courant: false).mode == .fenetres:
             return String(localized: "Demande : \(Module.icones.titre)", comment: "Settings: module needs another one")
         default:
             return parent?.raisonInactif(reglages)
@@ -364,6 +366,12 @@ struct ChampReglage {
 
     init(_ chemin: WritableKeyPath<Reglages, some Equatable>) {
         modifie = { $0[keyPath: chemin] != Reglages.standard[keyPath: chemin] }
+        reinitialiser = { $0[keyPath: chemin] = Reglages.standard[keyPath: chemin] }
+    }
+
+    /// Un réglage qui ne compte comme changé que si `compte` est vrai (sinon il en suit un autre).
+    init(_ chemin: WritableKeyPath<Reglages, some Equatable>, compte: KeyPath<Reglages, Bool>) {
+        modifie = { $0[keyPath: compte] && $0[keyPath: chemin] != Reglages.standard[keyPath: chemin] }
         reinitialiser = { $0[keyPath: chemin] = Reglages.standard[keyPath: chemin] }
     }
 }

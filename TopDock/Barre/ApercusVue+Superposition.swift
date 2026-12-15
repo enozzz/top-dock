@@ -4,16 +4,25 @@ import AppKit
 struct OptionsSuperposition: Equatable, Sendable {
     /// Les fenêtres s'écartent pour que chacune se voie et se vise ; sinon, le bureau tel quel.
     var decaler = true
-    /// Écartées dès l'ouverture, et pas seulement la souris sur l'aperçu.
-    var toujours = false
+    /// Bureaux écartés la souris sur la barre, dès l'ouverture : aucun, celui de la pastille, ou tous.
+    var pastilles: ReglagesApercus.EcartPastilles = .aucun
+    /// Bureaux côte à côte écartés la souris sur les aperçus : celui sous elle, ou tous.
+    var apercus: ReglagesApercus.EcartApercus = .sousLaSouris
     var regles = ReglesEcart()
     /// Passage du logo à l'aperçu : la fenêtre visée garde sa place et reste choisie ce temps ; `nil` :
     /// rien n'est gardé.
     var maintien: Duration? = .milliseconds(250)
 
-    /// Les fenêtres sont écartées, la souris sur l'aperçu (`dedans`) ou non.
+    /// Tous les bureaux écartés dès l'ouverture : côte à côte, ils le sont dès la disposition
+    /// (`Apercus.ecarterBureaux`).
+    var toujours: Bool {
+        pastilles == .tous
+    }
+
+    /// Les fenêtres d'un bureau seul sont écartées, la souris sur l'aperçu (`dedans`) ou non : écarté dès la
+    /// pastille, il l'est déjà.
     func ecartees(dedans: Bool) -> Bool {
-        decaler && (dedans || toujours)
+        decaler && (dedans || pastilles != .aucun)
     }
 }
 
@@ -47,13 +56,13 @@ final class SuperpositionApercu {
         contexte = ContexteDeploiement(apps: contenu.elements.map(\.fenetre.bundle), groupes: contenu.groupes)
     }
 
-    /// Cadres des fenêtres, écartées si la souris est sur le panneau (`dedans`) ou toujours, selon le
-    /// réglage ; la fenêtre `ancre` garde sa place (sauf écart permanent, qui ne bouge jamais). `nil` sans
-    /// bureau en miniature.
+    /// Cadres des fenêtres, écartées si la souris est sur le panneau (`dedans`) ou dès la pastille, selon le
+    /// réglage ; la fenêtre `ancre` garde sa place (sauf écart dès la pastille, qui ne bouge plus à l'arrivée de
+    /// la souris). `nil` sans bureau en miniature.
     func disposer(dedans: Bool, ancre: Int? = nil) -> [CGRect]? {
         guard !origine.isEmpty else { return nil }
         guard options.ecartees(dedans: dedans) else { return origine }
-        let ancre = options.toujours ? nil : ancre
+        let ancre = options.pastilles == .aucun ? ancre : nil
         if let dernier, dernier.ancre == ancre {
             return dernier.cadres
         }
@@ -98,10 +107,23 @@ struct EtatEcartVue {
 
 extension ApercusVue {
     /// Nouvel aperçu : cadres d'origine et réglages, puis les fenêtres à leur place (écartées si la
-    /// souris est déjà sur le panneau).
-    func preparerSuperposition(_ contenuPanneau: ContenuApercus) {
+    /// souris est déjà sur le panneau, ou dès la pastille), signalées une seule fois. `retenues` : bureaux
+    /// côte à côte écartés dans le panneau remplacé sous la souris, qui le restent.
+    func preparerSuperposition(_ contenuPanneau: ContenuApercus, retenues: Set<UInt64> = []) {
         superposition.preparer(contenuPanneau)
-        appliquerSuperposition(anime: false)
+        var deplacees = false
+        if let cadres = superposition.disposer(dedans: sourisDedans, ancre: etatEcart.ancre) {
+            poserCadres(cadres, anime: false)
+            deplacees = true
+        }
+        // Les bureaux écartés dès la pastille naissent écartés ; la souris sur le panneau, `reprendreSouris`
+        // retrouve celui sous elle.
+        if ecarterCase(sous: nil, anime: false, retenues: retenues, notifier: false) {
+            deplacees = true
+        }
+        if deplacees {
+            imagesDeplacees?()
+        }
     }
 
     /// Fenêtres écartées (souris sur le panneau, ou toujours) ou revenues à leur place.
@@ -122,6 +144,13 @@ extension ApercusVue {
             return
         }
         sourisDedans = true
+        // Le point d'abord : la visée relue en chemin (bureaux écartés) prenait celui de la sortie précédente.
+        etatEcart.dernierPoint = point
+        // Revenue par la barre : le bureau regardé avant n'est plus visé (il s'éclairait un instant, à la place de
+        // celui de la pastille, avant que la souris n'arrive sur une case).
+        if !pastilleAttendue {
+            visees.dernierBureau = nil
+        }
         // La fenêtre du logo d'abord : le bureau écarté sous la souris (côte à côte) la garde aussi en place.
         if optionsEcart.maintien != nil, let marquee {
             etatEcart.ancre = marquee
@@ -129,34 +158,43 @@ extension ApercusVue {
         }
         ecarterCase(sous: point)
         appliquerSuperposition(anime: true)
-        etatEcart.dernierPoint = point
         entree?()
-        suivre(point: point)
+        // La rangée a pu être ramenée à l'arrivée (`Apercus.rattraperGesteVif`) : la souris, immobile à l'écran, a
+        // changé de place dans la vue.
+        suivre(point: etatEcart.dernierPoint ?? point)
+        appliquerVisee()
         languettes.mouvement?()
     }
 
-    /// La souris quitte le panneau : les fenêtres décalées reprennent leur place.
+    /// La souris quitte le panneau : les fenêtres décalées reprennent leur place. Les bureaux côte à côte
+    /// écartés le restent jusqu'au retour sur la barre (`retrouverPastille`, `suivrePastille`) : remontée vers
+    /// une autre pastille, le bureau regardé se refermait, puis se rouvrait à l'arrivée sur la sienne.
     func sortir() {
         // Sortie signalée alors que la souris est encore sur le panneau (il vient de changer de taille ou de
         // place) : ignorée.
         guard !sourisSurLaFenetre else { return }
         sourisDedans = false
+        oublierIntention()
         languettes.survoler(nil)
-        ecarterCase(sous: nil)
+        pastilleAttendue = true
         etatEcart.ancre = nil
         etatEcart.maintenue = nil
         appliquerSuperposition(anime: true)
         fonds.sur = (nil, false)
+        appliquerVisee()
         sortie?()
     }
 
     /// Souris sur la fenêtre du panneau, d'après sa position réelle (pas d'après le suivi d'AppKit).
     private var sourisSurLaFenetre: Bool {
         guard let window, window.isVisible, let souris = positionSouris?() else { return false }
-        // Le corps du panneau : la souris qui remonte vers la pastille en sort.
-        let corps = window.convertToScreen(convert(bounds, to: nil))
-        // Une languette dépassée retient la souris : elle revient (`buterSouris`).
-        return corps.contains(souris) || languettes.depassee(par: souris, corps: corps) != nil
+        // Le corps du panneau : la souris qui remonte vers la pastille en sort. Sous la frise, seules les encoches
+        // en sont.
+        let corps = cadreEcran(cadreFrise)
+        // Une languette dépassée retient la souris (réglage) : passée quand même (tap refusé ou perdu), elle compte
+        // encore comme sur le panneau, et `buterSouris` la ramène. Passée en force, elle l'a quitté.
+        return formeEcran.contains { $0.contains(souris) }
+            || (languettes.rameneeApresCoup() && languettes.depassee(par: souris, corps: corps) != nil)
     }
 
     /// Miniatures remplacées sous la souris : elle reste sur ce qu'elle désigne, sans nouvelle entrée.
@@ -164,8 +202,9 @@ extension ApercusVue {
         guard sourisDedans, let window, window.isVisible, let souris = positionSouris?() else { return }
         let point = convert(window.convertPoint(fromScreen: souris), from: nil)
         etatEcart.dernierPoint = point
-        // Les miniatures neuves naissent déjà écartées : le bureau sous la souris ne se replie pas.
-        ecarterCase(sous: point, anime: false)
+        // Les miniatures neuves naissent déjà écartées : le bureau sous la souris ne se replie pas (sur une
+        // languette, aucun bureau n'est sous elle, comme pour `suivre`).
+        ecarterCase(sous: languettes.cote(a: point) == nil ? point : nil, anime: false)
         suivre(point: point)
     }
 
@@ -182,10 +221,15 @@ extension ApercusVue {
         etatEcart.maintenue ?? survolee ?? etatEcart.dernierPoint.flatMap(rang(a:))
     }
 
-    /// Miniature sous `point` (coordonnées de la vue).
+    /// Miniature sous `point` (coordonnées de la vue). La fenêtre grossie par la loupe reste visée sur toute sa
+    /// taille ; ailleurs, ce sont les places posées qui comptent : quittée, la fenêtre grossie revient à sa place, et
+    /// la fenêtre qui est alors sous la souris (dans sa place posée) est visée aussitôt, sans attendre un mouvement.
     func rang(a point: NSPoint) -> Int? {
         guard languettes.cote(a: point) == nil else { return nil }
-        return rangIcone?(point) ?? disposition?.cellule(
+        if let rang = rangIcone?(point, false) ?? rangGrossi(a: point) {
+            return rang
+        }
+        return disposition?.cellule(
             a: point,
             devant: miniatureDevant,
             associees: miseEnValeur.associees(a: miniatureDevant)
@@ -208,75 +252,6 @@ extension ApercusVue {
             }
             miseEnValeur.placer(cadres)
         }
-    }
-}
-
-// MARK: - Écart dans un bureau côte à côte
-
-extension ApercusVue {
-    /// La souris est sur le bureau côte à côte sous `point` (coordonnées de la vue), ou sur aucun : ses
-    /// fenêtres s'écartent comme dans un bureau seul, sans sortir de son cadre (la fenêtre gardée en place si
-    /// elle y est) ; le précédent se referme. Rien si les bureaux sont toujours écartés : ils le sont dès la
-    /// disposition (`Apercus.ecarterBureaux`).
-    func ecarterCase(sous point: NSPoint?, anime: Bool = true) {
-        guard var nouvelle = disposition, !optionsEcart.toujours else { return }
-        let vise = point.flatMap { point in
-            nouvelle.groupesInclus.first { $0.bureau != nil && $0.cadre.contains(point) }
-        }
-        guard vise?.bureau != caseEcartee?.bureau else { return }
-        var modifies: [Int: CGRect] = caseEcartee?.images ?? [:]
-        for (rang, image) in modifies {
-            nouvelle.cellules[rang] = image
-            nouvelle.images[rang] = image
-        }
-        caseEcartee = nil
-        if let vise, let bureau = vise.bureau, optionsEcart.decaler {
-            let origine = vise.rangs.map { nouvelle.images[$0] }
-            caseEcartee = (bureau, Dictionary(uniqueKeysWithValues: zip(vise.rangs, origine)))
-            let contexte = ContexteDeploiement(
-                apps: vise.rangs.map { miseEnValeur.bundles[safe: $0] ?? "" },
-                groupes: vise.rangs.map { miseEnValeur.groupes[safe: $0].flatMap(\.self) },
-                ancre: etatEcart.ancre.flatMap { vise.rangs.firstIndex(of: $0) }
-            )
-            let places = ecarts.ecarter(
-                origine,
-                dans: vise.cadre,
-                contexte: contexte,
-                regles: optionsEcart.regles,
-                bureau: bureau
-            )
-            for (rang, place) in zip(vise.rangs, places) {
-                nouvelle.cellules[rang] = place
-                nouvelle.images[rang] = place
-                modifies[rang] = place
-            }
-        }
-        disposition = nouvelle
-        changerCalques(anime: anime) {
-            for (rang, cadre) in modifies {
-                calquesMiniatures[safe: rang]?.poser(cellule: cadre, image: cadre, superposee: true)
-            }
-            miseEnValeur.placer(nouvelle.images)
-        }
-        imagesDeplacees?()
-    }
-
-    /// La rangée glisse (`nouvelle`, sans écart) : le bureau écarté glisse avec elle, écart compris. Le
-    /// reposer sans écart à chaque image relançait l'écart depuis les fenêtres d'origine : elles grossissaient
-    /// puis rétrécissaient tant que la rangée n'était pas arrivée.
-    func avecCaseEcartee(_ nouvelle: DispositionApercus) -> DispositionApercus {
-        guard let ecartee = caseEcartee, let avant = disposition else { return nouvelle }
-        var resultat = nouvelle
-        var images = ecartee.images
-        for (rang, depart) in ecartee.images {
-            guard let image = nouvelle.images[safe: rang], let ecart = avant.images[safe: rang] else { continue }
-            images[rang] = image
-            let place = ecart.offsetBy(dx: image.minX - depart.minX, dy: image.minY - depart.minY)
-            resultat.cellules[rang] = place
-            resultat.images[rang] = place
-        }
-        caseEcartee = (ecartee.bureau, images)
-        return resultat
     }
 }
 

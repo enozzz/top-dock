@@ -279,6 +279,8 @@ final class AlignementIconesTests: XCTestCase {
         let vue = apercus.panel.vue
         try mt.sourisSurLePanneau()
         vue.entrer(point: NSPoint(x: vue.bounds.midX, y: vue.bounds.midY))
+        // Les copies arrivées sur leurs miniatures.
+        mt.horloge.avancer(TrajetIcone.duree + 0.01)
         var clics: [CGWindowID] = []
         apercus.clic = { fenetre, _, _ in clics.append(fenetre.id) }
         let fenetre = try XCTUnwrap(vue.window)
@@ -294,5 +296,144 @@ final class AlignementIconesTests: XCTestCase {
         let cadre = try XCTUnwrap(apercus.iconesAlignees.cadreIcone(dernier.fenetre.id))
         vue.cliquer(a: vue.convert(fenetre.convertPoint(fromScreen: CGPoint(x: cadre.midX, y: cadre.midY)), from: nil))
         XCTAssertEqual(clics, [dernier.fenetre.id])
+    }
+}
+
+// MARK: - Copies en route
+
+extension AlignementIconesTests {
+    /// Point de la copie d'icône de chaque miniature, à sa place d'arrivée, en coordonnées de la vue du panneau :
+    /// son centre, ou son haut (au-dessus de sa fenêtre).
+    private func pointsIcones(_ apercus: Apercus, enHaut: Bool = false) throws -> [NSPoint] {
+        let vue = apercus.panel.vue
+        let fenetre = try XCTUnwrap(vue.window)
+        return try apercus.elements.map { element in
+            let cadre = try XCTUnwrap(apercus.iconesAlignees.cadreModele(element.fenetre.id))
+            let point = CGPoint(x: cadre.midX, y: enHaut ? cadre.maxY - 1 : cadre.midY)
+            return vue.convert(fenetre.convertPoint(fromScreen: point), from: nil)
+        }
+    }
+
+    /// Aperçus du bureau en miniature ouverts depuis le logo de la fenêtre 10, la souris entrée au milieu : les copies
+    /// partent vers leurs miniatures.
+    private func entrerSurLesApercus(reduites: Bool = false) throws -> (MontageApercus, Apercus) {
+        let mt = monter()
+        if reduites {
+            (mt.barres.dependances.apparence as? ApparenceFactice)?.animationsReduites = true
+            mt.barres.ressorts.animationsReduites = true
+        }
+        mt.regler {
+            $0.apercusCourant.mode = .bureau
+            $0.apercusAutres.mode = .bureau
+        }
+        try mt.survolerLogo(10)
+        let apercus = try XCTUnwrap(mt.apercus)
+        let vue = apercus.panel.vue
+        try mt.sourisSurLePanneau()
+        vue.entrer(point: NSPoint(x: vue.bounds.midX, y: vue.bounds.midY))
+        return (mt, apercus)
+    }
+
+    func testIconeEnRouteVersSaMiniature_sonSurvolNeCompteQuUneFoisPosee() throws {
+        let (mt, apercus) = try entrerSurLesApercus()
+        let centres = try pointsIcones(apercus)
+        XCTAssertFalse(centres.isEmpty)
+        // Les copies sortent de leurs logos : celle qui passe sous la souris ne vaut pas sa fenêtre.
+        for point in centres {
+            XCTAssertNil(apercus.rangSousIcone(point), "copie en route")
+        }
+        mt.horloge.avancer(TrajetIcone.duree - 0.01)
+        XCTAssertNil(apercus.rangSousIcone(centres[0]), "pas encore posée")
+        mt.horloge.avancer(0.02)
+        for (rang, point) in centres.enumerated() {
+            XCTAssertEqual(apercus.rangSousIcone(point), rang, "posée, elle vaut sa fenêtre")
+        }
+    }
+
+    func testIconeSansTrajet_reduireLesAnimations_sonSurvolCompteAussitot() throws {
+        let (_, apercus) = try entrerSurLesApercus(reduites: true)
+        for (rang, point) in try pointsIcones(apercus).enumerated() {
+            XCTAssertEqual(apercus.rangSousIcone(point), rang, "en fondu à sa place, sans trajet")
+        }
+    }
+
+    func testIconeEnRoute_horlogeQuiRecule_elleNeResteEnRouteQuUnTrajet() throws {
+        let (mt, apercus) = try entrerSurLesApercus()
+        let centres = try pointsIcones(apercus)
+        XCTAssertNil(apercus.rangSousIcone(centres[0]), "copie en route")
+        // L'heure recalée en arrière d'une minute : la copie n'attend pas une minute de plus.
+        mt.horloge.avancer(-60)
+        for (rang, point) in centres.enumerated() {
+            XCTAssertEqual(apercus.rangSousIcone(point), rang)
+        }
+    }
+
+    func testIconeEnRoute_unClicLaChoisitQuandMeme() throws {
+        let (_, apercus) = try entrerSurLesApercus()
+        let vue = apercus.panel.vue
+        // La dernière copie posée l'emporte sur les autres : son haut, au-dessus de sa fenêtre.
+        let rang = try XCTUnwrap(apercus.elements.indices.last)
+        let point = try XCTUnwrap(pointsIcones(apercus, enHaut: true).last)
+        XCTAssertNil(apercus.rangSousIcone(point), "en route, son survol ne compte pas")
+        XCTAssertNotEqual(vue.rang(a: point), rang, "hors de sa fenêtre")
+        var milieux: [Int] = []
+        vue.clicMilieu = { milieux.append($0) }
+        vue.cliquerMilieu(a: point)
+        XCTAssertEqual(milieux, [rang], "un clic, voulu, la compte")
+        let attendue = apercus.elements[rang].fenetre.id
+        var clics: [CGWindowID] = []
+        apercus.clic = { fenetre, _, _ in clics.append(fenetre.id) }
+        vue.cliquer(a: point)
+        XCTAssertEqual(clics, [attendue])
+    }
+
+    /// Glissement additif long, vers la gauche, du calque `calque` (comme une redisposition animée de la barre).
+    private func glisser(_ calque: CALayer, de decalage: CGFloat) {
+        let glissement = CABasicAnimation(keyPath: "position.x")
+        glissement.fromValue = decalage
+        glissement.toValue = 0
+        glissement.isAdditive = true
+        glissement.duration = 1000
+        calque.add(glissement, forKey: "essai")
+        CATransaction.flush()
+    }
+
+    func testCadreAfficheDUnLogo_compteLesGlissementsDeSaPastilleEtDeLaRangee() throws {
+        let mt = monter()
+        try mt.survolerLogo(11)
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        let modele = try XCTUnwrap(vue.cadreLogo(10, bureau: 2))
+        let fond = try XCTUnwrap(vue.calques(du: 2)?.fond)
+        glisser(fond, de: 60)
+        try glisser(XCTUnwrap(fond.superlayer), de: 25)
+        let affiche = try XCTUnwrap(vue.cadreAfficheLogo(10, bureau: 2))
+        XCTAssertEqual(affiche.minX - modele.minX, 85, accuracy: 1, "pastille et rangée en route")
+        XCTAssertEqual(affiche.midY, modele.midY, accuracy: 0.5)
+        XCTAssertEqual(affiche.width, modele.width, accuracy: 0.5)
+    }
+
+    func testRetour_lesCopiesSuiventLesLogosTelsQueLaBarreLesAffiche() throws {
+        let mt = monter()
+        try mt.survolerLogo(11)
+        let apercus = try XCTUnwrap(mt.apercus)
+        try mt.sourisSurLePanneau()
+        apercus.panel.vue.entree?()
+        XCTAssertEqual(Set(apercus.centresAlignes.keys), [10, 11])
+        apercus.desaligner()
+        let icones = apercus.iconesAlignees
+        addTeardownBlock { @MainActor in icones.arreterRetour() }
+        XCTAssertTrue(icones.enRetour)
+        XCTAssertNotNil(icones.horlogeRetour, "suivies à chaque image, jusqu'à la fin du fondu")
+        let avant = icones.logosAffiches?() ?? [:]
+        // La barre se redispose en glissant pendant le retour : les copies vont où ses logos sont affichés.
+        let fond = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue.calques(du: 2)?.fond)
+        glisser(fond, de: 60)
+        let pendant = icones.logosAffiches?() ?? [:]
+        for id: CGWindowID in [10, 11] {
+            let depart = try XCTUnwrap(avant[id]?.cadre, "logo \(id)")
+            let cadre = try XCTUnwrap(pendant[id]?.cadre, "logo \(id)")
+            XCTAssertEqual(cadre.midX - depart.midX, 60, accuracy: 1, "logo \(id) tel qu'affiché")
+            XCTAssertEqual(cadre.width, depart.width, accuracy: 0.5)
+        }
     }
 }

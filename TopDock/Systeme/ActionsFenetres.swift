@@ -367,46 +367,47 @@ enum OperationsAX {
         return FenetreAvecFocus(id: numero, cadre: cadre)
     }
 
-    /// `valide` est relu juste avant d'activer l'app : faux, la demande est abandonnée.
+    /// `valide` est relu juste avant d'activer l'app : faux, la demande est abandonnée. Étapes dans
+    /// `premierPlan` (`OperationsAX+PremierPlan.swift`).
     static func mettreAuPremierPlan(
         _ fenetre: Fenetre,
-        noter: PremierPlanTopDock.Noter = { _ in },
-        valide: () -> Bool
+        noter: @escaping PremierPlanTopDock.Noter = { _ in },
+        valide: @escaping () -> Bool
     ) {
         guard valide() else { return }
         let delai = OperationsAX.delai
-        if let element = ElementsAX.fenetre(fenetre.id, pid: fenetre.pid, delai: delai) {
+        let element = ElementsAX.fenetre(fenetre.id, pid: fenetre.pid, delai: delai)
+        if let element {
             AXUIElementSetMessagingTimeout(element, delai)
             // Réduite dans le Dock : rouverte (sur son bureau, le seul où macOS la rouvre).
             if ElementsAX.attribut(element, kAXMinimizedAttribute as String) == true {
                 AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             }
-            AXUIElementPerformAction(element, kAXRaiseAction as CFString)
-            AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        } else {
+            noter("fenêtre \(fenetre.id) : sans élément d'accessibilité")
         }
-        guard valide() else { return }
-        activer(
-            fenetre.pid,
-            masquee: NSRunningApplication(processIdentifier: fenetre.pid)?.isHidden == true,
+        let etapes = EtapesPremierPlan(
+            fenetreSeule: { pid, id in
+                let activation = TopDockActiverFenetre(pid, id)
+                if activation == .sansCle {
+                    noter("fenêtre \(id) : premier plan, mais pas rendue clé (événement refusé)")
+                }
+                return activation != .refusee
+            },
             fenetreDevantSeule: TopDockActiverFenetreDevant,
+            lever: {
+                guard let element else { return }
+                AXUIElementPerformAction(element, kAXRaiseAction as CFString)
+                AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+            },
             repli: { pid in
                 noter("fenêtre \(fenetre.id) : premier plan par l'accessibilité (repli)")
                 activerToutesSesFenetres(pid, valide: valide)
-            }
+            },
+            noter: noter
         )
-    }
-
-    /// Met l'app au premier plan sans lever ses autres fenêtres, levée ou non par le serveur de fenêtres
-    /// (aucune attente de l'app) ; `repli` si macOS refuse, ou pour une app masquée, que `activate()`
-    /// rend visible à coup sûr.
-    static func activer(
-        _ pid: pid_t,
-        masquee: Bool = false,
-        fenetreDevantSeule: (pid_t) -> Bool,
-        repli: (pid_t) -> Void
-    ) {
-        guard masquee || !fenetreDevantSeule(pid) else { return }
-        repli(pid)
+        let masquee = NSRunningApplication(processIdentifier: fenetre.pid)?.isHidden == true
+        premierPlan(fenetre, masquee: masquee, etapes: etapes, valide: valide)
     }
 
     /// Depuis macOS 14, l'activation est coopérative : `activate()` venant d'une app qui n'est pas au

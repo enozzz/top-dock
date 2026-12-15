@@ -16,9 +16,15 @@ struct DependancesApercus {
         NSScreen.screens.first { $0.frame == ecran.cadre }?.visibleFrame ?? ecran.cadre
     }
 
+    /// Hauteur réservée par la barre de menus en haut d'un écran ; `nil` : celle de son cadre visible du moment.
+    var bandeBarreMenus: (@MainActor (Ecran) -> CGFloat)?
+
     /// Mouvements de la souris sur tout l'écran, et souris posée à un point (coordonnées du haut).
     var mouvementsSouris: SourisMouvements = SourisSysteme()
     var remettreSouris: @MainActor (CGPoint) -> Void = SourisSysteme.remettre
+    /// Mur au bord des languettes, dans le flux des événements de la souris ; sans lui (ou si macOS refuse son tap),
+    /// la souris qui le franchit est ramenée après coup (`buterSouris`).
+    var murSouris: PoseurMurSouris?
     /// Attente d'un délai (remplacée dans les tests) ; lève une erreur si la tâche est annulée.
     var attendre: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     var maintenant: @MainActor () -> Date = Date.init
@@ -177,6 +183,15 @@ final class Apercus {
     var bureauTailleReelle = false
     /// Une languette agit au survol, ou seulement au clic (réglage).
     var languette: ReglagesApercus.Languette = .survol
+    /// Force qu'il faut pour passer une languette, de 0 (aucun mur) à 1 (mur complet) (réglage, `MurSouris.seuil`).
+    var forceMur = ReglagesApercus.standard.forceMur {
+        didSet {
+            guard forceMur != oldValue else { return }
+            panel.vue.languettes.retient = forceMur > 0
+            ajusterButee()
+        }
+    }
+
     /// Écran mis sur un bureau le temps d'un aperçu en taille réelle, et fin de cette visite : l'écran
     /// revient d'où il vient, sauf `resteSur`, celui où un clic va.
     var visiterBureau: ((_ bureau: UInt64, _ ecran: String) -> Void)?
@@ -188,6 +203,8 @@ final class Apercus {
     /// survolée (réglages).
     var taille: CGFloat = 1
     var memeApp = false
+    /// Bureaux en miniature : loupe de la fenêtre visée et assombrissement de ce qui ne l'est pas (réglages).
+    var visee = OptionsVisee()
     /// Mode sans clic (réglage), `nil` s'il est coupé.
     var sansClic: OptionsSansClic?
     /// Clic sur une miniature : (fenêtre, écran, bureau).
@@ -238,7 +255,12 @@ final class Apercus {
     var bureauDesigne: UInt64?
     /// Le bureau désigné change : sa pastille le montre.
     var bureauSuivi: ((BarresController.PastilleSurvolee?) -> Void)?
-    private(set) lazy var iconesAlignees = IconesAligneesPanel(ressorts: dependances.ressorts)
+    private(set) lazy var iconesAlignees: IconesAligneesPanel = {
+        let panneau = IconesAligneesPanel(ressorts: dependances.ressorts)
+        panneau.horloge = { [weak self] in self?.dependances.maintenant().timeIntervalSinceReferenceDate ?? 0 }
+        return panneau
+    }()
+
     /// Logo mis en valeur sur son écran, pour une miniature d'un autre écran.
     private(set) lazy var repere = RepereLogoPanel(ressorts: dependances.ressorts)
 
@@ -270,6 +292,8 @@ final class Apercus {
     var fondsEnLecture: Set<URL> = []
     /// Bureaux côte à côte qui attendent une image déjà en lecture (écrit seulement par Apercus*.swift).
     var fondsAttendus: [URL: [UInt64]] = [:]
+    /// Fonds recadrés sans la barre de menus, par fond, écran et bande (écrit seulement par Apercus*.swift).
+    var fondsRognes: [FondRogne: CGImage] = [:]
     /// Image du fond de chaque bureau (« écran bureau »), dernière lue (écrit seulement par Apercus*.swift).
     var urlsFonds: [String: URL?] = [:]
     /// Mode sans clic : fenêtre retenue (rang de sa miniature), pause en cours et sa fenêtre (écrits
@@ -297,6 +321,14 @@ final class Apercus {
     var ouverture: Task<Void, Never>?
     var fermeture: Task<Void, Never>?
     var changementApp: Task<Void, Never>?
+    /// La rangée rejoint la souris arrêtée dans la barre après être descendue vers les aperçus (`suivreSouris`).
+    var relanceSuivi: Task<Void, Never>?
+    /// Pastille traversée en route vers les aperçus, que les aperçus suivront après la visée (`suivreApresLaVisee`).
+    var survolDiffere: (logo: LogoSurvole, loupe: Bool)?
+    /// Départ d'un geste vif vers les aperçus ouverts (`rattraperGesteVif`).
+    var gesteVif = GesteVif()
+    /// Règle les aperçus pour la pastille d'un logo (bureau courant ou non), comme à son survol.
+    var reglerPour: ((Apercus, LogoSurvole) -> Void)?
     var tacheReelle: Task<Void, Never>?
     /// Fin du maintien de la fenêtre visée en entrant sur le panneau (écrit seulement par Apercus*.swift).
     var tacheMaintien: Task<Void, Never>?
@@ -318,9 +350,24 @@ final class Apercus {
     var departDecalage: CGFloat?
     var caseSurvolee: CGRect?
     var buteeActive = false
+    /// Mur posé au bord des languettes, et s'il est tenu dans le flux des événements (écrits seulement par
+    /// Apercus+Languettes.swift).
+    var murPose: MurSouris?
+    var murTenu = false
+    /// Ce que le mur avait déjà fait quand il a été posé (journal).
+    var bilanAvantMur = BilanMur()
     var tacheLanguette: Task<Void, Never>?
-    /// Horloge d'images du suivi amorti ; `nil` dès que la rangée est arrivée (rien ne tourne au repos).
+    /// Horloge d'images de la rangée, son suivi amorti et le grossissement de ses cases ; `nil` dès que tout est
+    /// arrivé (rien ne tourne au repos).
     var horlogeSuivi: HorlogeSuivi?
+    /// Cases grossies de la rangée, bureau visé, et grossissement pour lequel le panneau ouvert a la profondeur de
+    /// son encoche (écrits seulement par Apercus+LoupeCases.swift).
+    var casesGrossies = LoupeCases.aucune
+    var caseVisee: UInt64?
+    var loupeOuverte: CGFloat?
+    /// Plus grand grossissement des bureaux des deux réglages d'aperçus (bureau courant, autres bureaux) : la
+    /// fenêtre du panneau en garde la profondeur d'une pastille à l'autre.
+    var loupeBureauxMax: CGFloat?
     /// Cadre voulu du panneau : l'arrivée d'un déplacement animé, pas sa position du moment (écrit
     /// seulement par Apercus*.swift).
     var cadrePanneau: CGRect?
@@ -329,9 +376,10 @@ final class Apercus {
     private(set) lazy var panel: ApercusPanel = {
         let panel = ApercusPanel(ressorts: dependances.ressorts)
         let vue = panel.vue
-        vue.entree = { [weak self] in self?.entrerPanneau() }
+        vue.entree = { [weak self] in self?.entrerPanneau(arrivee: true) }
         vue.survol = { [weak self] rang in self?.survolerMiniature(rang) }
         vue.imagesDeplacees = { [weak self] in self?.suivreImages() }
+        vue.loupeDeplacee = { [weak self] duree in self?.suivreLoupe(duree) }
         vue.clic = { [weak self] rang in self?.cliquer(rang) }
         vue.clicBureau = { [weak self] bureau in self?.cliquerFond(bureau) }
         vue.survolBureau = { [weak self] bureau, surFond in self?.survolerFond(bureau, surFond: surFond) }
@@ -340,12 +388,14 @@ final class Apercus {
         vue.sortie = { [weak self] in self?.quitterPanneau() }
         vue.edition = { [weak self] in self?.editerGroupe() }
         vue.positionSouris = { [weak self] in self?.dependances.ecrans.souris ?? .zero }
-        vue.rangIcone = { [weak self] point in self?.rangSousIcone(point) }
+        vue.rangIcone = { [weak self] point, memeEnRoute in self?.rangSousIcone(point, memeEnRoute: memeEnRoute) }
+        brancherVisees(vue)
         vue.defilement = { [weak self] delta in self?.defiler(delta) }
         vue.languettes.survol = { [weak self] cote in self?.survolerLanguette(cote) }
         vue.languettes.clic = { [weak self] cote in self?.montrerSuivant(cote) }
         vue.languettes.mouvement = { [weak self] in self?.revelerSousLaSouris() }
         vue.languettes.changement = { [weak self] in self?.ajusterButee() }
+        vue.languettes.rameneeApresCoup = { [weak self] in self?.rameneeApresCoup ?? true }
         vue.languettes.animationsReduites = { [weak self] in self?.dependances.ressorts.animationsReduites ?? false }
         return panel
     }()
@@ -387,6 +437,7 @@ final class Apercus {
             [ouverture, changementApp].forEach { $0?.cancel() }
             ouverture = nil
             changementApp = nil
+            survolDiffere = nil
             panel.vue.marquer(nil)
             if ouverts != nil {
                 fermerBientot()
@@ -394,12 +445,10 @@ final class Apercus {
             return
         }
         annulerFermeture()
-        if let ouverts, ouverts.memesApercus(que: logo) {
-            changementApp?.cancel()
-            changementApp = nil
-            suivrePastille(logo, ouverts: ouverts)
-            panel.vue.marquer(logo.marque ? elements.firstIndex { $0.fenetre.id == logo.fenetre.id } : nil)
-            suivreCurseur(logo.ancre)
+        // Les réglages de l'écart changent d'un bureau à l'autre (bureau courant ou non) : la rangée glisse
+        // quand même, sauf si l'un des deux écarte tous les bureaux dès l'ouverture.
+        if let ouverts, ouverts.memesApercus(que: logo), panel.vue.peutSuivre(superposition) {
+            suivreMemesApercus(logo, ouverts: ouverts, loupe: loupe, trajet: trajet)
             return
         }
         ouverture?.cancel()
@@ -407,7 +456,10 @@ final class Apercus {
         if let ouverts {
             changementApp?.cancel()
             changementApp = nil
-            if let trajet, ouverts.autrePastille(que: logo), trajet.suivreAussitot(panel.corps) {
+            survolDiffere = nil
+            if let trajet, ouverts.autrePastille(que: logo), trajet.suivreAussitot(panel.corps),
+               !enRouteVersLesApercus(trajet)
+            {
                 ouvrir(logo)
                 return
             }
