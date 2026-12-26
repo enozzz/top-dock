@@ -140,16 +140,6 @@ final class Coordinateur {
         brancherMiseEnPage()
     }
 
-    private func brancherMiseEnPage() {
-        miseEnPage.cadresBarres = { [weak barres] in barres?.cadresHorsSurvol() }
-        miseEnPage.cadresRecouvrants = { [weak barres] in barres?.cadresRecouvrants() ?? [:] }
-        barres.retenirReglages = { [weak self] in self?.retenir($0) }
-        miseEnPage.barresMenusCachees = { [weak barres] in barres?.barresMenusCachees ?? [] }
-        barres.barreMenusMasqueeParMacOS = { [weak self] in self?.suiviBarreMenus.masquageAuto ?? false }
-        miseEnPage.memoireIcones = .reglages
-        miseEnPage.suiteDeMesure = { [weak self] in self?.declencheurs.iconesChangees(apres: .milliseconds(50)) }
-    }
-
     private var services: [Service] {
         [miseEnPage, basculeBureau, indexFenetres, apparence]
     }
@@ -160,6 +150,7 @@ final class Coordinateur {
         basculeBureau.envoye = { [weak self] cible, bureaux in
             self?.iconesMissionControl.bureauChoisi(cible, parmi: bureaux)
         }
+        basculeBureau.journal = { [activite] in activite.noter(.bureaux, $0) }
         menuBarre.ouvrirAutorisations = { [weak self] in self?.ouvrirAutorisations() }
         menuBarre.enregistrerRapport = { [weak self] in self?.enregistrerRapport() }
         menuBarre.elementsBureaux = { [weak self] in
@@ -172,7 +163,7 @@ final class Coordinateur {
         menuBarre.basculerModePerformance = { [weak self] in self?.basculerModePerformance() }
         menuBarre.installer()
         menuBarre.mettreAJour(modePerformance: reglages.modePerformance)
-        appliquerModulesSysteme(reglages.effectifs)
+        appliquerModulesSysteme()
         // Tout ce qui est à droite de l'icône de Top Dock est une icône : borne sûre des icônes.
         miseEnPage.cadreIconeTopDock = { [weak menuBarre = menuBarre] in menuBarre?.cadreIcone }
         // Premier lancement ou autorisation retirée : on explique avant de demander.
@@ -271,14 +262,21 @@ final class Coordinateur {
         services.forEach { $0.demarrer() }
         adaptateurs.interception?.demarrer()
         observer()
+        // Avant la première mesure : écartée (Mission Control affiché), elle est refaite par les déclencheurs.
+        declencheurs.demarrer(fenetreIcone: { [weak menuBarre] in menuBarre?.fenetreIcone })
         if apresReveil {
             reconstruireBientot()
         } else {
             miseEnPage.mesurerTout()
-            barres.afficher()
+            afficherBarres()
         }
-        declencheurs.demarrer(fenetreIcone: { [weak menuBarre] in menuBarre?.fenetreIcone })
         lancerFilets()
+    }
+
+    /// Les écrans ont pu changer pendant la pause ou la veille : les Préférences ouvertes suivent.
+    private func afficherBarres() {
+        barres.afficher()
+        preferences?.modele.actualiserEcrans(adaptateurs.ecransNommes())
     }
 
     /// Mesure les menus tout de suite, puis une seconde fois un peu après
@@ -324,7 +322,7 @@ final class Coordinateur {
             if barres.actif {
                 evenements.publier(.ecrans)
             } else {
-                barres.afficher()
+                afficherBarres()
             }
         }
     }
@@ -339,6 +337,7 @@ final class Coordinateur {
             ecransEndormis = false
             reprendre()
         }
+        appliquerModulesSysteme()
         menuBarre.mettreAJour(enPause: enPause)
     }
 }
@@ -417,7 +416,7 @@ extension Coordinateur {
         if nouveaux.parametres != anciens.parametres {
             miseEnPage.parametres = nouveaux.parametres
         }
-        appliquerModulesSysteme(nouveaux.effectifs)
+        appliquerModulesSysteme()
         if !Self.memesPourLesBarres(nouveaux.effectifs, anciens.effectifs) {
             barres.reglages = nouveaux.effectifs
         }

@@ -116,6 +116,16 @@ final class EtagereTests: XCTestCase {
         mt.barres.barres["A"]?.contenus.last.flatMap { $0.etagere ? $0 : nil }
     }
 
+    /// Menu de l'icône : l'étagère n'est pas un bureau, elle n'y a pas de ligne « Bureau 0 ».
+    func testMenuDeLIcone_etagereAbsente() {
+        let mt = monter()
+        mt.barres.rafraichir(force: true)
+        XCTAssertNotNil(etagere(mt))
+        let titres = mt.barres.elementsMenuBureaux(noms: [:]).map(\.title)
+        XCTAssertTrue(titres.contains { $0.hasPrefix("Bureau 1 ") })
+        XCTAssertFalse(titres.contains { $0.hasPrefix("Bureau 0 ") }, "\(titres)")
+    }
+
     /// Le séparateur suit le bord gauche de l'étagère poussée par la loupe, même quand les couleurs sont
     /// reposées (la pastille survolée se teinte) : il revenait à sa place du repos, et sautait d'une pastille
     /// survolée à l'autre.
@@ -299,5 +309,13 @@ final class EtagereTests: XCTestCase {
         let barre = try XCTUnwrap(mt.barres.barres["A"])
         XCTAssertNotNil(etagere(mt), "ne peut pas se cacher : les pastilles lui font place")
         XCTAssertTrue(try XCTUnwrap(barre.disposition).valide(pour: barre.contenus.count))
+    }
+
+    func testVoiceOver_ouvreUneAppDeLEtagere() throws {
+        let mt = monter()
+        let mail = try XCTUnwrap(etagere(mt)?.fenetres.last)
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        XCTAssertTrue(try vue.logoAccessible(mail.id).accessibilityPerformPress())
+        XCTAssertEqual(source.rouvertes, ["com.apple.mail"])
     }
 }

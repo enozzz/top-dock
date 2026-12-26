@@ -254,7 +254,6 @@ struct ReliefVague {
         }
     }
 
-    /// Part de `debut ... fin` dans ce que gagnent les segments entre `noeuds`, `parSegment` chacun.
     /// Ce que gagne en tout un groupe soudé de `noeuds` : ce que la cloche étirerait sa place, sans dépasser ce
     /// que ses logos grossissent au plus (la souris tout près, sa place est plus large que ses logos) ; ses
     /// logos grossissent d'autant à eux tous, l'écart entre eux reste celui du repos.
@@ -263,6 +262,7 @@ struct ReliefVague {
         return min(libre(debut, fin), CGFloat(noeuds.count - 1) / 2 * gain * taille)
     }
 
+    /// Part de `debut ... fin` dans ce que gagnent les segments entre `noeuds`, `parSegment` chacun.
     private static func repartir(
         _ parSegment: CGFloat,
         noeuds: [CGFloat],

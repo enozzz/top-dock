@@ -220,6 +220,36 @@ final class SuiviGlissementTests: XCTestCase {
         XCTAssertEqual(recues, [.fin], "plus rien après l'arrêt")
         XCTAssertEqual(ports.first?.fermetures, 1)
     }
+
+    /// Écoute coupée par macOS : relancée au changement de barres suivant ; invalidée, une neuve la remplace.
+    @MainActor
+    func testEcouteMorte_refaiteAuChangementDesBandes() {
+        var ports: [PortFactice] = []
+        let ecoute = GlissementsCGEventTap(
+            autorise: { true },
+            lecteur: LecteurFenetresFactice(),
+            creerPort: { _ in
+                let port = PortFactice()
+                ports.append(port)
+                return port
+            }
+        )
+        ecoute.definirBandes([bande])
+        ecoute.demarrer()
+        ports[0].actif = false
+        ecoute.definirBandes([bande.insetBy(dx: 10, dy: 0)])
+        XCTAssertEqual(ports.count, 1)
+        XCTAssertTrue(ecoute.active, "coupée : seulement relancée")
+
+        ports[0].invalide = true
+        ports[0].actif = false
+        ecoute.definirBandes([bande])
+        XCTAssertEqual(ports.count, 2)
+        XCTAssertEqual(ports[0].fermetures, 1)
+        XCTAssertTrue(ecoute.active)
+        XCTAssertEqual(ecoute.etat?.bandes, [bande], "les bandes suivent")
+        ecoute.arreter()
+    }
 }
 
 /// Regroupement des envois au fil principal.

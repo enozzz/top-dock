@@ -32,8 +32,20 @@ final class ObservationAX: ObservationAccessibilite {
     /// Notifications suivies par cet observateur (`notificationsMenus` par défaut).
     private let notifications: [String]
 
-    init(notifications: [String] = ObservationAX.notificationsMenus) {
+    /// Ajout d'une notification et attente avant une reprise (remplacés dans les tests).
+    private let ajouter: (AXObserver, AXUIElement, CFString, UnsafeMutableRawPointer) -> AXError
+    private let attendre: @MainActor (Duration) async throws -> Void
+
+    init(
+        notifications: [String] = ObservationAX.notificationsMenus,
+        ajouter: @escaping (AXObserver, AXUIElement, CFString, UnsafeMutableRawPointer) -> AXError = {
+            AXObserverAddNotification($0, $1, $2, $3)
+        },
+        attendre: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
         self.notifications = notifications
+        self.ajouter = ajouter
+        self.attendre = attendre
     }
 
     private var observateur: AXObserver?
@@ -41,12 +53,14 @@ final class ObservationAX: ObservationAccessibilite {
     private var pid: pid_t?
     /// Relais gardé en vie tant que l'observateur l'est (son adresse est passée à l'observateur).
     private var relais: Relais?
-    /// Nouvelle tentative, une seconde plus tard, pour une app qui démarre (rien n'a pu être ajouté).
+    /// Nouvelles tentatives pour une app qui démarre ou qui ne répond pas (`reprises`).
     private var nouvelleTentative: Task<Void, Never>?
     private var pidVoulu: pid_t?
 
     /// Délai court sur l'élément de l'app : une app figée ne bloque pas le fil principal.
     static let delai: Float = 0.05
+    /// Attentes avant chaque nouvelle tentative, puis plus rien jusqu'à la prochaine app suivie.
+    static let reprises: [Duration] = [.seconds(1), .seconds(3), .seconds(10)]
 
     func suivre(_ pid: pid_t?, changement: @escaping @MainActor () -> Void) {
         guard pid != self.pid || observateur == nil else {
@@ -56,29 +70,55 @@ final class ObservationAX: ObservationAccessibilite {
         oublier()
         pidVoulu = pid
         guard let pid, pid != ProcessInfo.processInfo.processIdentifier else { return }
-        if !installer(pid, changement: changement) {
-            nouvelleTentative = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                guard let self, !Task.isCancelled, pidVoulu == pid, observateur == nil else { return }
-                nouvelleTentative = nil
-                _ = installer(pid, changement: changement)
+        if !installer(pid, partielle: false, changement: changement) {
+            nouvelleTentative = Task { [weak self, attendre] in
+                for attente in Self.reprises {
+                    try? await attendre(attente)
+                    guard let self, !Task.isCancelled, pidVoulu == pid, observateur == nil else { return }
+                    guard installer(pid, partielle: true, changement: changement) else { continue }
+                    nouvelleTentative = nil
+                    // Rien n'était suivi en attendant : ce qui a changé entre-temps est relu.
+                    changement()
+                    return
+                }
+                self?.nouvelleTentative = nil
             }
         }
     }
 
-    /// Vrai si au moins une notification a pu être suivie.
-    private func installer(_ pid: pid_t, changement: @escaping @MainActor () -> Void) -> Bool {
+    /// Ajoute (ou retire) chaque notification, et s'arrête à la première demande restée sans réponse :
+    /// chacune retient le fil principal pendant `delai`, et les suivantes attendraient autant.
+    /// `reussies` : demandes acceptées ; `complet` : l'app a répondu à toutes.
+    static func demander(
+        _ notifications: [String],
+        par demande: (CFString) -> AXError
+    ) -> (reussies: Int, complet: Bool) {
+        var reussies = 0
+        for notification in notifications {
+            switch demande(notification as CFString) {
+            case .success: reussies += 1
+            case .cannotComplete: return (reussies, false)
+            default: break
+            }
+        }
+        return (reussies, true)
+    }
+
+    /// Vrai si au moins une notification a pu être suivie ; `partielle` : même si l'app a cessé de
+    /// répondre en route (sinon une nouvelle tentative les demandera toutes).
+    private func installer(
+        _ pid: pid_t,
+        partielle: Bool,
+        changement: @escaping @MainActor () -> Void
+    ) -> Bool {
         var cree: AXObserver?
         guard AXObserverCreate(pid, Self.rappel, &cree) == .success, let cree else { return false }
         let element = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(element, Self.delai)
         let relais = Relais(changement: changement)
         let refcon = Unmanaged.passUnretained(relais).toOpaque()
-        var une = false
-        for notification in notifications {
-            une = AXObserverAddNotification(cree, element, notification as CFString, refcon) == .success || une
-        }
-        guard une else { return false }
+        let ajout = Self.demander(notifications) { ajouter(cree, element, $0, refcon) }
+        guard ajout.reussies > 0, ajout.complet || partielle else { return false }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(cree), .defaultMode)
         observateur = cree
         self.element = element
@@ -91,9 +131,7 @@ final class ObservationAX: ObservationAccessibilite {
         nouvelleTentative?.cancel()
         nouvelleTentative = nil
         if let observateur, let element {
-            for notification in notifications {
-                AXObserverRemoveNotification(observateur, element, notification as CFString)
-            }
+            _ = Self.demander(notifications) { AXObserverRemoveNotification(observateur, element, $0) }
             CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observateur), .defaultMode)
         }
         observateur = nil

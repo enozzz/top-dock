@@ -69,6 +69,23 @@ final class ApercusEnAttenteTests: XCTestCase {
         XCTAssertTrue(languettes.gauche.montree)
     }
 
+    /// Relue à chaque logo traversé, la liste des bureaux attend le serveur de fenêtres : celle du survol sert à
+    /// tout, pastilles à faire entrer comprises (celles des autres écrans aussi), même sans survol en cours.
+    func testAttente_bureauxDejaLusPourLeSurvol() throws {
+        for portee in [Reglages.PorteeEcrans.parEcran, .unifie] {
+            let (mt, apercus) = try monter { $0.porteeBureaux = portee }
+            let logo = try XCTUnwrap(apercus.ouverts)
+            _ = mt.barres.espacesDuSurvol()
+            mt.espaces.lectures = 0
+            XCTAssertTrue(mt.barres.cotesEnAttente(logo).contains(.gauche))
+            XCTAssertEqual(mt.espaces.lectures, 0, "\(portee)")
+            mt.barres.survol = nil
+            _ = mt.barres.cotesEnAttente(logo)
+            XCTAssertEqual(mt.espaces.lectures, 0, "\(portee), sans survol")
+            mt.barres.masquer()
+        }
+    }
+
     func testDefilementAuBout_faitEntrerLesPastillesEtLeursApercus() throws {
         let (mt, apercus) = try monter()
         try mt.sourisSurLePanneau()

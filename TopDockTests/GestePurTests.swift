@@ -297,6 +297,23 @@ final class DispositionCiblesTests: XCTestCase {
         XCTAssertNil(parametres.fermerCibles(avant), "rien d'ouvert")
     }
 
+    /// Barre qui remplit sa place : les voisines cèdent la place des cibles, et la reprennent à la fermeture.
+    func testFermer_barrePleine_lesVoisinesReprennentLeurLargeur() throws {
+        let avant = try disposition()
+        let debut = avant.x
+        let largeurEcran = avant.x + avant.largeur
+        let ouverte = try XCTUnwrap(parametres.ouvrirCibles(
+            avant,
+            pastille: 1,
+            gauche: 1,
+            droite: 1,
+            largeurEcran: largeurEcran,
+            debut: debut
+        ))
+        XCTAssertLessThan(ouverte.pastilles[0].largeur, avant.pastilles[0].largeur, "elle a cédé")
+        XCTAssertEqual(parametres.fermerCibles(ouverte), avant)
+    }
+
     func testOuvrir_auBordDeLEcran_laBarreResteDedans() throws {
         var avant = try disposition()
         avant.x = 0

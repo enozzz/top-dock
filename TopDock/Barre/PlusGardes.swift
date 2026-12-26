@@ -51,8 +51,6 @@ final class PlusGardes {
             bouton.retirer()
             boutons[bureau] = nil
         }
-        // Celui qui apparaît sans en remplacer un autre sort de derrière sa pastille, à sa place dans la rangée.
-        let affichee = (largeur: disposition.largeur, bordPastille: CGFloat?.none)
         let places = parametres.boutonsGardes(disposition)
         var voulus: Set<UInt64> = []
         for place in places {
@@ -65,11 +63,11 @@ final class PlusGardes {
             var seul = disposition
             seul.boutonAjout = place
             seul.placesAjoutGardees = []
+            // Celui qui apparaît sans en remplacer un autre apparaît à sa place, en fondu (sans `bordSuivi`).
             bouton.placer(
                 seul,
                 suivie: contenu,
                 parametres: parametres,
-                affichee: affichee,
                 anime: anime,
                 depuis: contenu.bureau == ancien?.bureau ? ancien?.relais : nil
             )
@@ -82,7 +80,6 @@ final class PlusGardes {
                 sans,
                 suivie: nil,
                 parametres: parametres,
-                affichee: affichee,
                 anime: anime,
                 cede: bureau == actif
             )

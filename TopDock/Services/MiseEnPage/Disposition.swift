@@ -35,6 +35,8 @@ struct PlaceCibles: Equatable, Sendable {
     var droite: Int
     /// Déplacement de la barre à l'ouverture, défait à la fermeture (`fermerCibles`).
     var decalageBarre: CGFloat
+    /// Ce que chaque pastille a cédé à l'ouverture (barre qui remplit sa place), rendu à la fermeture.
+    var cedees: [CGFloat] = []
 }
 
 /// Disposition d'une barre de pastilles sur un écran.

@@ -68,6 +68,24 @@ final class BarresFocusTests: XCTestCase {
         XCTAssertTrue(mt.barres.ligneFocus().hasPrefix("Focus : fenêtre 999 ; repère anneau"))
     }
 
+    /// Le fond passe du sombre au clair : le repère change de teinte avec les pastilles, sans attendre un
+    /// changement de fenêtre.
+    func testRepere_suitLApparenceDuFond() throws {
+        let mt = monter(repere: .point)
+        focus.changer(12)
+        let vue = try vue(mt)
+        func teinte() -> CGFloat? {
+            let repere = vue.calques(du: 1)?.logos[12]?.sublayers?.first { $0.name == BarreVue.nomRepereFocus }
+            return repere?.backgroundColor?.components?.first
+        }
+        for (apparence, gris) in [(NSAppearance.Name.darkAqua, 1.0), (.aqua, 0), (.darkAqua, 1)] {
+            vue.fond.vueApparence.appearance = NSAppearance(named: apparence)
+            let teint = expectation(description: "repère en \(apparence.rawValue)")
+            attendre(teint) { teinte() == gris }
+            wait(for: [teint], timeout: 2)
+        }
+    }
+
     func testRepere_surLIconeReunie() throws {
         let mt = monter()
         var reglages = mt.barres.reglages

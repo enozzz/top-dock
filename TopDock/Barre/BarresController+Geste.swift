@@ -40,6 +40,8 @@ struct EtatGeste {
     var debutAttente: Date?
     var armementReceveur: Task<Void, Never>?
     var arretCurseur = ArretCurseur()
+    /// Son début a annulé une fermeture : à peine tremblé, il n'est pas rejoué en clic.
+    var annulation = false
     /// Confirmation par maintien de la cible sous le fantôme (poubelle, dupliquer, cisaille), et la seule
     /// tâche qui l'arme à l'instant prévu quand la souris ne bouge plus.
     var chargement = ChargementCible()
@@ -67,6 +69,10 @@ struct EtatGeste {
     /// Fenêtres envoyées sur un autre bureau par la barre, que l'index ne sait pas encore arrivées : les
     /// pastilles les montrent déjà sur leur bureau d'arrivée (`BarresController+Envoi`).
     var envoyees: [CGWindowID: FenetreEnvoyee] = [:]
+    /// Fenêtres arrivées sur le bureau d'un autre écran, à ramener dans sa zone utile dès que
+    /// l'accessibilité les donne (`BarresController+AjustementEnvoi`).
+    var aAjuster: [CGWindowID: FenetreAAjuster] = [:]
+    var jetonAjustement: UInt64 = 0
     /// Filet d'un relâchement manqué, de l'appui à la fin du geste.
     var filet: Task<Void, Never>?
     /// L'appui ou un glissement reçu depuis le dernier tour du filet : le bouton est tenu, quoi qu'en
@@ -231,6 +237,8 @@ extension BarresController {
             return false
         }
         noterAppui("appui retenu : \(Self.texte(prise)) en \(point)")
+        // Un survol qui attendait son délai ne change pas de bureau sous l'appui : le clic ou le geste décide.
+        oublierEntreeDifferee()
         geste.optionEvenement = clic.option
         let rangeable = pastilleRangeable(prise, clic: clic)
         geste.decideur.appuyer(
@@ -240,7 +248,13 @@ extension BarresController {
             rangeable: rangeable,
             refuse: rangementRefuse(prise, clic: clic, rangeable: rangeable)
         )
-        geste.depart = clic.point
+        commencerSuivi(depuis: clic.point)
+        return true
+    }
+
+    /// Suivi de l'appui retenu : son relâchement, ou les glissements qui en font un geste.
+    private func commencerSuivi(depuis point: CGPoint) {
+        geste.depart = point
         geste.debut = horloge()
         geste.generation += 1
         geste.signeRecu = true
@@ -250,7 +264,6 @@ extension BarresController {
         geste.distanceMax = 0
         surveiller()
         surveillerRelachement()
-        return true
     }
 
     /// Une action qui changerait de bureau pendant une opération (VoiceOver « appuyer », fenêtre de la

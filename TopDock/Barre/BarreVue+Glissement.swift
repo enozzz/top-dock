@@ -7,8 +7,10 @@ extension BarreVue {
     static let echelleGlissementMax: CGFloat = 1.12
     /// Marge gagnée par l'agrandissement, à peu près constante quelle que soit la largeur (points).
     static let margeGlissement: CGFloat = 5
-    private static let cleGlissement = "glissement.echelle"
-    private static let cleEnRoute = "glissement.enRoute"
+    /// Hors du préfixe « glissement. » des glissements additifs : une pastille agrandie ou qui pulse ne se
+    /// déplace pas, et le verre n'a pas à la suivre image par image.
+    private static let cleGlissement = "depot.echelle"
+    private static let cleEnRoute = "depot.enRoute"
 
     /// Échelles d'une pastille de cette taille : quelques points de plus en largeur (une large pastille
     /// grandit moins) ; en hauteur, au plus autant, sans dépasser la hauteur de la barre de menus (une
@@ -124,17 +126,19 @@ extension BarreVue {
     }
 }
 
-// MARK: - Rangée affichée
+// MARK: - Bord de la pastille que suit le « + »
 
 extension BarreVue {
-    /// Rangée telle qu'elle est affichée avant un changement (au milieu d'un glissement, sinon le modèle) :
-    /// sa largeur et le bord droit de la pastille du bureau `bureau` (celle que le « + » suit). Lues après, les
-    /// couches de présentation peuvent déjà donner l'arrivée, et le « + » ne sortirait plus du bord de la rangée
-    /// ni de derrière la pastille.
-    func rangeeAffichee(bordDe bureau: UInt64?) -> (largeur: CGFloat, bordPastille: CGFloat?) {
-        let largeur = (rangee.presentation() ?? rangee).bounds.width
-        let bord = bureau.flatMap { pastilles[$0] }.map { ($0.fond.presentation() ?? $0.fond).frame.maxX }
-        return (largeur, bord)
+    /// Glissements en cours du bord droit affiché de la pastille du bureau `bureau` (celle que le « + » suit), dans la
+    /// rangée : ceux de la disposition qui vient d'être posée et ceux encore en route d'une précédente. Posés sur la
+    /// découpe du « + » qui apparaît, ils la gardent collée à ce bord tant qu'il glisse. Partie seule du bord affiché,
+    /// avec son propre ressort, la découpe restait en arrière d'une pastille déjà lancée : le « + » se voyait à travers
+    /// elle, comme sorti de son milieu. Vide si elle ne glisse pas.
+    func glissementsBord(de bureau: UInt64?) -> [CABasicAnimation] {
+        guard let calques = bureau.flatMap({ pastilles[$0] }) else { return [] }
+        // Bord droit affiché : bord gauche du fond (son cadre au repos) plus bord droit de la forme dans le fond.
+        return GlissementAdditif.horizontaux(calques.fond, largeur: -0.5)
+            + GlissementAdditif.horizontaux(calques.forme, largeur: 0.5)
     }
 }
 

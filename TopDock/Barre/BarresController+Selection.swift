@@ -74,12 +74,6 @@ extension BarresController {
         vue.accessibilite.basculerSelection = { [weak self] bureau, fenetre, choisir in
             self?.choisirAccessible(identifiant: identifiant, bureau: bureau, fenetre: fenetre, choisir) ?? false
         }
-        // Thème du fond changé : les logos ont repris leur opacité, le cadre change de teinte.
-        let apparenceChangee = vue.fond.apparenceChangee
-        vue.fond.apparenceChangee = { [weak self] in
-            apparenceChangee?()
-            self?.marquerSelection(identifiant)
-        }
     }
 
     // MARK: Clics

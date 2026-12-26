@@ -66,18 +66,26 @@ struct FiltreSurveillance {
     }
 }
 
+/// Tap de la surveillance : de quoi l'allumer ou le couper, savoir s'il l'est, et le retirer.
+struct TapSurveillance {
+    let activer: (Bool) -> Void
+    /// Faux après `activer(true)` : macOS a invalidé le tap, il ne se rallumera plus.
+    let actif: () -> Bool
+    let fermer: () -> Void
+}
+
 /// CGEventTap actif sur Échap et les appuis de la souris, sur son propre fil : créé une seule fois, à la
-/// première utilisation, puis seulement activé pendant un geste et désactivé au repos (`tapEnable`).
+/// première utilisation, puis seulement activé pendant un geste et désactivé au repos (`tapEnable`) ;
+/// invalidé par macOS entre-temps, il est refait au geste suivant.
 /// Sans Accessibilité, rien n'est installé (Échap n'annule pas).
 @MainActor
 final class EchapCGEventTap: SurveillanceEchap {
-    /// Crée le tap pour cet état et rend de quoi l'activer ou le couper (`nil` sans Accessibilité) ;
-    /// remplacé dans les tests.
-    typealias Creation = @MainActor (EtatSurveillance) -> ((Bool) -> Void)?
+    /// Crée le tap pour cet état (`nil` sans Accessibilité) ; remplacé dans les tests.
+    typealias Creation = @MainActor (EtatSurveillance) -> TapSurveillance?
 
     private let creer: Creation
-    /// Active ou coupe le tap créé (il retient le fil du tap).
-    private var activerTap: ((Bool) -> Void)?
+    /// Le tap créé (il retient son fil).
+    private var tap: TapSurveillance?
     private var etat: EtatSurveillance?
 
     private(set) var active = false
@@ -91,7 +99,16 @@ final class EchapCGEventTap: SurveillanceEchap {
     }
 
     func demarrer(_ rappel: @escaping @MainActor (EvenementSurveille) -> Void) {
-        guard let (activerTap, etat) = installer() else { return }
+        if !lancer(rappel) {
+            // Tap invalidé par macOS (Accessibilité retirée puis rendue) : un neuf, une fois.
+            retirer()
+            _ = lancer(rappel)
+        }
+    }
+
+    /// Allume le tap pour ce rappel ; faux s'il ne se rallume pas. Sans Accessibilité, rien à refaire (vrai).
+    private func lancer(_ rappel: @escaping @MainActor (EvenementSurveille) -> Void) -> Bool {
+        guard let (tap, etat) = installer() else { return true }
         generation &+= 1
         let numero = generation
         etat.definir { [weak self] signal in
@@ -105,18 +122,28 @@ final class EchapCGEventTap: SurveillanceEchap {
             CFRunLoopWakeUp(principale)
         }
         etat.reprendre()
-        activerTap(true)
+        tap.activer(true)
         active = true
+        return tap.actif()
+    }
+
+    private func retirer() {
+        active = false
+        etat?.definir(nil)
+        etat?.port = nil
+        tap?.fermer()
+        tap = nil
+        etat = nil
     }
 
     func arreter() {
-        guard active, let activerTap, let etat else { return }
+        guard active, let tap, let etat else { return }
         active = false
         generation &+= 1
         etat.definir(nil)
         // Un Échap avalé attend son relâchement : le tap le prend encore, puis se coupe lui-même.
         if etat.couperMaintenant() {
-            activerTap(false)
+            tap.activer(false)
         }
     }
 
@@ -126,20 +153,20 @@ final class EchapCGEventTap: SurveillanceEchap {
     }
 
     /// Le tap, créé à la première utilisation (désactivé jusqu'à `demarrer`).
-    private func installer() -> ((Bool) -> Void, EtatSurveillance)? {
-        if let activerTap, let etat {
-            return (activerTap, etat)
+    private func installer() -> (TapSurveillance, EtatSurveillance)? {
+        if let tap, let etat {
+            return (tap, etat)
         }
         let etat = EtatSurveillance()
         etat.zones = zonesEnAttente
-        guard let activerTap = creer(etat) else { return nil }
-        self.activerTap = activerTap
+        guard let tap = creer(etat) else { return nil }
+        self.tap = tap
         self.etat = etat
-        return (activerTap, etat)
+        return (tap, etat)
     }
 
     /// Le vrai tap, sur son propre fil (Accessibilité exigée).
-    static func creerTap(_ etat: EtatSurveillance) -> ((Bool) -> Void)? {
+    static func creerTap(_ etat: EtatSurveillance) -> TapSurveillance? {
         guard AXIsProcessTrusted() else { return nil }
         let types: [CGEventType] = [.keyDown, .keyUp, .leftMouseDown, .rightMouseDown]
         let masque = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
@@ -157,7 +184,11 @@ final class EchapCGEventTap: SurveillanceEchap {
         // Le port est connu de l'état avant que le fil ne tourne.
         etat.port = port
         guard let fil = FilPort(port: port, retenu: etat, nom: "Top Dock — Échap pendant un geste") else { return nil }
-        return { actif in CGEvent.tapEnable(tap: fil.port, enable: actif) }
+        return TapSurveillance(
+            activer: { CGEvent.tapEnable(tap: fil.port, enable: $0) },
+            actif: { CGEvent.tapIsEnabled(tap: fil.port) },
+            fermer: { fil.fermer() }
+        )
     }
 }
 

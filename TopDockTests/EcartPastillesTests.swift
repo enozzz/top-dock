@@ -111,6 +111,25 @@ final class EcartPastillesTests: XCTestCase {
         XCTAssertEqual(deplacements, 0, "ni refermé ni rouvert")
     }
 
+    /// Une fenêtre fermée garde sa miniature estompée : passer à la pastille voisine, qui met son bureau parmi ceux
+    /// d'ailleurs, ne la rend pas de nouveau active.
+    func testFenetreFermee_uneAutrePastilleSurvolee_resteEstompeeEtInactive() throws {
+        let ouverts = try coteACote { _ in }
+        let (mt, vue) = (ouverts.mt, ouverts.vue)
+        let apercus = try XCTUnwrap(mt.apercus)
+        let rang = try XCTUnwrap(apercus.fenetres.firstIndex { $0.id == 12 })
+        try mt.sourisSurLaBarre()
+        mt.index.fenetresParBureau[2]?.removeAll { $0.id == 12 }
+        mt.barres.rafraichir(deFond: true)
+        XCTAssertEqual(vue.miniaturesEstompees, [rang])
+        mt.barres.survolerLogo(identifiant: "A", index: 2, fenetre: nil)
+        XCTAssertEqual(apercus.ouverts?.contenu.bureau, 3, "la rangée suit la souris")
+        XCTAssertTrue(apercus.fenetres.contains { $0.id == 12 }, "sans se rouvrir")
+        mt.barres.rafraichir(deFond: true)
+        XCTAssertEqual(vue.miniaturesEstompees, [rang])
+        XCTAssertTrue(apercus.disparue(rang), "un clic sur elle ne fait rien")
+    }
+
     func testReglagesParDefaut_entreDeuxBureaux_leDernierSurvoleLeReste() throws {
         let ouverts = try coteACote { _ in }
         let (mt, vue, case2, case3) = (ouverts.mt, ouverts.vue, ouverts.case2, ouverts.case3)
@@ -180,7 +199,7 @@ final class EcartPastillesTests: XCTestCase {
                 XCTAssertEqual(apres[rang], ecartes[rang].offsetBy(dx: -30, dy: 0), "bureau \(groupe.bureau ?? 0)")
                 XCTAssertTrue(cadre.insetBy(dx: -1, dy: -1).contains(apres[rang]), "dans son cadre")
             }
-            XCTAssertFalse(try DeploiementApercus.seRecouvrent(groupe.rangs.map { apres[$0] }.filter { $0.width >= 1 }))
+            XCTAssertFalse(DeploiementApercus.seRecouvrent(groupe.rangs.map { apres[$0] }.filter { $0.width >= 1 }))
         }
     }
 

@@ -45,9 +45,10 @@ struct ContenuPastille: Equatable {
     }
 
     /// Fenêtres entre lesquelles des clics sur ce logo passent : celles de son icône réunie, sans les
-    /// réduites (le cycle ne les rouvre pas) ; `nil` s'il n'en reste pas au moins deux.
-    func cycle(de fenetre: Fenetre) -> [Fenetre]? {
-        guard let membres = reunies[fenetre.id]?.filter({ !reduites.contains($0.id) }), membres.count > 1 else {
+    /// réduites (le cycle ne les rouvre pas) ni `exclues` (elles se ferment) ; `nil` s'il n'en reste pas au moins deux.
+    func cycle(de fenetre: Fenetre, sans exclues: Set<CGWindowID> = []) -> [Fenetre]? {
+        let exclues = exclues.union(reduites)
+        guard let membres = reunies[fenetre.id]?.filter({ !exclues.contains($0.id) }), membres.count > 1 else {
             return nil
         }
         return membres
@@ -61,6 +62,11 @@ struct ContenuPastille: Equatable {
     /// Toutes les fenêtres de la pastille, celles des icônes réunies comprises, dans l'ordre des logos.
     var toutesLesFenetres: [Fenetre] {
         reunies.isEmpty ? fenetres : fenetres.flatMap(representees(par:))
+    }
+
+    /// Les mêmes sans les icônes placées, des apps sans fenêtre : celles qu'on compte et qu'on annonce.
+    var vraiesFenetres: [Fenetre] {
+        placees.isEmpty ? toutesLesFenetres : toutesLesFenetres.filter { placees[$0.id] == nil }
     }
 
     /// La même pastille sans les fenêtres secondaires fermées (absentes de `ouvertes`).

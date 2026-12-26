@@ -20,42 +20,6 @@ struct LectureFenetres: Sendable {
     var suiviGenres = SuiviGenres()
 }
 
-/// Fenêtres réduites : macOS les retire de la liste de leur bureau, mais les y rattache encore
-/// (`bureaux(deLaFenetre:)`). Une fenêtre d'app hors de l'écran, absente de toutes les listes et
-/// rattachée à un seul bureau lu, est une candidate ; l'accessibilité dit si elle est réduite (une app
-/// masquée ne l'est pas). Les réponses sont gardées d'une lecture à l'autre : seules les nouvelles
-/// candidates sont demandées.
-struct SuiviReduites: Sendable, Equatable {
-    var reduites: Set<CGWindowID> = []
-    var ecartees: Set<CGWindowID> = []
-
-    nonisolated func lire(
-        presentes: Set<CGWindowID>,
-        bureaux: Set<UInt64>,
-        espaces: SourceEspaces,
-        systeme: FenetresSysteme
-    ) -> (parBureau: [UInt64: [DescriptionFenetre]], suivi: SuiviReduites) {
-        var suivi = SuiviReduites()
-        var parBureau: [UInt64: [DescriptionFenetre]] = [:]
-        for candidate in systeme.horsEcran() where candidate.estFenetreDApp && !presentes.contains(candidate.id) {
-            let siens = espaces.bureaux(deLaFenetre: candidate.id).filter(bureaux.contains)
-            guard siens.count == 1, let bureau = siens.first, !ecartees.contains(candidate.id) else {
-                if ecartees.contains(candidate.id) {
-                    suivi.ecartees.insert(candidate.id)
-                }
-                continue
-            }
-            guard reduites.contains(candidate.id) || systeme.estReduite(candidate.id, pid: candidate.pid) else {
-                suivi.ecartees.insert(candidate.id)
-                continue
-            }
-            suivi.reduites.insert(candidate.id)
-            parBureau[bureau, default: []].append(candidate)
-        }
-        return (parBureau, suivi)
-    }
-}
-
 /// Liste les fenêtres de chaque bureau (API privée des bureaux et CGWindowList)
 /// et suit le focus pour l'ordre d'usage récent.
 ///
@@ -357,7 +321,8 @@ final class IndexFenetres: ServiceIndexFenetres {
             presentes: Set(parBureau.values.joined()),
             bureaux: Set(ordinaires.isEmpty ? bureaux : Array(ordinaires)),
             espaces: espaces,
-            systeme: systeme
+            systeme: systeme,
+            instant: instant
         )
         let tous = Array(Set(parBureau.values.joined()))
         let descriptions = Dictionary(

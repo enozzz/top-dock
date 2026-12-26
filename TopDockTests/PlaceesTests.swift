@@ -65,6 +65,43 @@ final class PlaceesTests: XCTestCase {
         XCTAssertFalse(mt.barres.descriptionLogos().contains { $0.contains("fenêtre \(placee) ") }, "pas de ligne Logo")
     }
 
+    /// Une icône placée est une app sans fenêtre : ni comptée ni listée comme une fenêtre.
+    func testMenuDeLIconeEtVoiceOver_iconePlaceePasComptee() throws {
+        let mt = monter([IconePlacee(bundle: "com.x", lieu: .bureau(ecran: "A", numero: 2))])
+        let id = try XCTUnwrap(contenu(mt, 1)?.placees.keys.first)
+        let deux = try XCTUnwrap(mt.barres.elementsMenuBureaux(noms: [:]).first { $0.title.hasPrefix("Bureau 2") })
+        XCTAssertEqual(deux.title, "Bureau 2 — 1 fenêtre")
+        XCTAssertEqual(deux.submenu?.items.count { $0.title.contains("com.x") }, 0)
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        XCTAssertTrue(try vue.pastilleAccessible(2).accessibilityLabel()?.contains("1 fenêtre : ") == true)
+        XCTAssertNil(vue.aideAccessible(logo: id, bureau: 2), "pas « 0 fenêtre »")
+    }
+
+    /// La sélection change l'opacité des logos de la pastille, pas celle d'une icône placée telle qu'elle s'affiche,
+    /// sur le bureau affiché comme sur un autre (dont tous les logos sont estompés).
+    func testSelectionPuisRetiree_lIconePlaceeGardeSonOpacite() throws {
+        let cas: [(bureau: UInt64, fenetre: CGWindowID)] = [(1, 10), (2, 20)]
+        for (bureau, fenetre) in cas {
+            let mt = monter([IconePlacee(bundle: "com.x", lieu: .bureau(ecran: "A", numero: Int(bureau)))])
+            let id = try XCTUnwrap(contenu(mt, Int(bureau) - 1)?.placees.keys.first)
+            let barre = try XCTUnwrap(mt.barres.barres["A"])
+            let calques = try XCTUnwrap(barre.panel.vue.calques(du: bureau))
+            let avant = calques.opaciteAffichee(de: id)
+            XCTAssertLessThan(avant, calques.opaciteAffichee(de: fenetre))
+            let logo = try XCTUnwrap(barre.panel.vue.cadreLogo(fenetre, bureau: bureau))
+            let origine = mt.barres.origineHaut(barre)
+            let point = CGPoint(x: origine.x + logo.midX, y: origine.y + logo.midY)
+            XCTAssertTrue(mt.barres.selectionnerAuClic(point, modificateurs: .commande))
+            XCTAssertEqual(calques.enAvant, [fenetre])
+            XCTAssertEqual(calques.opaciteAffichee(de: id), avant, accuracy: 0.001, "bureau \(bureau)")
+            mt.barres.colorer()
+            XCTAssertEqual(calques.opaciteAffichee(de: id), avant, accuracy: 0.001, "recoloré")
+            XCTAssertTrue(mt.barres.selectionnerAuClic(point, modificateurs: .commande))
+            XCTAssertEqual(calques.opaciteAffichee(de: id), avant, accuracy: 0.001)
+            mt.barres.masquer()
+        }
+    }
+
     /// Le logo d'une icône placée porte un numéro de processus fictif : « Quitter » vise l'app ouverte, et
     /// n'est pas proposé pour une app éteinte.
     func testMenu_quitterLAppOuverte() throws {
@@ -155,5 +192,14 @@ final class PlaceesTests: XCTestCase {
         reglages.deplacerImportance(.iconesPlacees, vers: -1, placees: true)
         reglages.deplacerImportance(.iconesPlacees, vers: -1, placees: true)
         XCTAssertFalse(reglages.placeesCedent)
+    }
+
+    /// VoiceOver : activer une icône sans fenêtre ouvre son app, comme le clic.
+    func testVoiceOver_ouvreLApp() throws {
+        let mt = monter([IconePlacee(bundle: "com.x", lieu: .bureau(ecran: "A", numero: 1))])
+        let id = try XCTUnwrap(contenu(mt, 0)?.placees.keys.first)
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        XCTAssertTrue(try vue.logoAccessible(id).accessibilityPerformPress())
+        XCTAssertEqual(source.ouvertes, ["com.x"])
     }
 }

@@ -21,6 +21,11 @@ extension BarresController {
             else {
                 return
             }
+            // App sans fenêtre (étagère, icône placée) : ouverte, comme au clic.
+            guard !barre.contenus[index].etagere, barre.contenus[index].placees[id] == nil else {
+                cliquerLogo(identifiant: identifiant, index: index, fenetre: id)
+                return
+            }
             // Un logo groupé amène tout son groupe, comme le clic.
             afficherOuGroupe(fenetre, identifiant: identifiant, index: index)
         }

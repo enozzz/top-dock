@@ -148,15 +148,22 @@ enum TextesAccessibilite {
     }
 
     /// « Bureau 3, affiché, 3 fenêtres : Safari, Mail » : le contenu est l'information principale, il
-    /// est dans le libellé (VoiceOver lit mal la valeur d'un bouton). « sélectionné » suit « affiché ».
+    /// est dans le libellé (VoiceOver lit mal la valeur d'un bouton). « sélectionné » suit « affiché ». Bureau
+    /// d'un autre écran (`ecran` : son numéro) : « Écran 2 · Bureau 1, … ». Sans numéro (« Icônes seules », une
+    /// pastille pour tous les bureaux) : l'état seul.
     static func pastille(
         numero: Int,
+        ecran: Int? = nil,
         affiche: Bool,
         selectionne: Bool = false,
         fenetres: Int,
         apps: [String]
     ) -> String {
         let valeur = valeurPastille(affiche: affiche, selectionne: selectionne, fenetres: fenetres, apps: apps)
+        guard numero > 0 else { return valeur }
+        if let ecran {
+            return "\(BarresController.libelleAilleurs(bureau: numero, ecran: ecran)), \(valeur)"
+        }
         return String(
             localized: "Bureau \(numero), \(valeur)",
             comment: "VoiceOver label of a desktop (Space) pill: number, then its state (e.g. shown, 3 windows: Safari)"

@@ -210,9 +210,14 @@ final class ApercusSortieTests: XCTestCase {
         mt.captureur.refus = true
         try mt.survolerLogo()
         mt.attendre(self, "fermés") { mt.apercus?.ouvert == false }
+        XCTAssertTrue(mt.barres.lignesDiagnostic()
+            .contains { $0.hasPrefix("Captures des aperçus : SUSPENDUES") })
         mt.apercus?.fermer()
         try mt.survolerLogo(11)
         XCTAssertEqual(mt.apercus?.ouvert, false, "mode réduit après le refus")
+        // Le refus date : les prochains aperçus réessaieront, le diagnostic ne les dit plus suspendus.
+        mt.horloge.avancer(CapturesEnCache.dureeRefus)
+        XCTAssertFalse(mt.barres.lignesDiagnostic().contains { $0.hasPrefix("Captures des aperçus") })
     }
 
     // MARK: - Performance

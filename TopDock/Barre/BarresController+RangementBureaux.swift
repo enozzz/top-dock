@@ -128,8 +128,7 @@ extension BarresController {
         fermerApercus()
         outilsBureaux.apparitionAjout?.cancel()
         outilsBureaux.apparitionAjout = nil
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
+        oublierEntreeDifferee()
         if barre.loupeOuverte || vue.loupeActive {
             vue.fermerLoupe()
             agrandir(identifiant: identifiant, false)

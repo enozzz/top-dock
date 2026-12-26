@@ -8020,6 +8020,34 @@
         }
       }
     },
+    "Ce qui va se fermer s'estompe, et se ferme quand la souris quitte la barre et les aperçus. D'ici là, un autre clic dessus l'annule." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was geschlossen werden soll, verblasst und wird geschlossen, wenn der Zeiger die Leiste und die Vorschauen verlässt. Bis dahin macht ein weiterer Klick darauf es rückgängig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is about to close fades, then closes when the pointer leaves the bar and the previews. Until then, another click on it cancels."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que va a cerrarse se atenúa y se cierra cuando el puntero sale de la barra y de las vistas previas. Hasta entonces, otro clic encima lo cancela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che sta per chiudersi si attenua e si chiude quando il puntatore lascia la barra e le anteprime. Fino ad allora, un altro clic lo annulla."
+          }
+        }
+      }
+    },
     "Ce qui vient d'ailleurs est côte à côte avec le bureau, dans l'ordre réel des bureaux, chaque écran du côté où il est posé. Avec la fenêtre seule de l'icône, chaque autre bureau est en miniature." : {
       "localizations" : {
         "de" : {
@@ -11438,34 +11466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finestre mostrate"
-          }
-        }
-      }
-    },
-    "Fenêtres prises sur" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster aus"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Windows taken from"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ventanas tomadas de"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finestre prese da"
           }
         }
       }
@@ -14923,30 +14923,58 @@
         }
       }
     },
-    "Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, le clic du milieu ferme, comme un onglet : la fenêtre d'une icône (ou d'une miniature des aperçus), le bureau d'une pastille s'il n'a aucune fenêtre." : {
+    "Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, le clic du milieu ferme, comme un onglet : la fenêtre d'une icône (ou d'une miniature des aperçus), le bureau d'une pastille s'il n'a aucune fenêtre. Sur une icône de l'étagère, il quitte l'app." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Rechtsklick öffnet immer das Menü (Ctrl-Klick ebenfalls). Standardmäßig schließt der mittlere Klick wie bei einem Tab: das Fenster eines Symbols (oder einer Vorschau-Miniatur), den Schreibtisch einer Kapsel, wenn er kein Fenster hat."
+            "value" : "Der Rechtsklick öffnet immer das Menü (Ctrl-Klick ebenfalls). Standardmäßig schließt der mittlere Klick wie bei einem Tab: das Fenster eines Symbols (oder einer Vorschau-Miniatur), den Schreibtisch einer Kapsel, wenn er kein Fenster hat. Bei einem Symbol im Regal beendet er die App."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Right-click always opens the menu (Control-click too). By default, the middle click closes, like a tab: an icon's window (or a preview thumbnail's), a pill's desktop if it has no window."
+            "value" : "Right-click always opens the menu (Control-click too). By default, the middle click closes, like a tab: an icon's window (or a preview thumbnail's), a pill's desktop if it has no window. On a shelf icon, it quits the app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El clic derecho siempre abre el menú (Control + clic también). Por omisión, el clic central cierra, como una pestaña: la ventana de un icono (o de una miniatura de las vistas previas), el escritorio de una pastilla si no tiene ninguna ventana."
+            "value" : "El clic derecho siempre abre el menú (Control + clic también). Por omisión, el clic central cierra, como una pestaña: la ventana de un icono (o de una miniatura de las vistas previas), el escritorio de una pastilla si no tiene ninguna ventana. En un icono de la estantería, sale de la app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il clic destro apre sempre il menu (anche Ctrl + clic). Per impostazione predefinita, il clic centrale chiude, come una scheda: la finestra di un'icona (o di una miniatura delle anteprime), la scrivania di una pillola se non ha nessuna finestra."
+            "value" : "Il clic destro apre sempre il menu (anche Ctrl + clic). Per impostazione predefinita, il clic centrale chiude, come una scheda: la finestra di un'icona (o di una miniatura delle anteprime), la scrivania di una pillola se non ha nessuna finestra. Su un'icona dello scaffale, esce dall'app."
+          }
+        }
+      }
+    },
+    "Le clic ferme aussitôt, et retire ce qu'il ferme de la barre et des aperçus." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Klick schließt sofort und entfernt das Geschlossene aus der Leiste und den Vorschauen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The click closes at once, and removes what it closes from the bar and the previews."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El clic cierra al instante y quita lo que cierra de la barra y de las vistas previas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il clic chiude subito e toglie ciò che chiude dalla barra e dalle anteprime."
           }
         }
       }
@@ -17270,6 +17298,34 @@
         }
       }
     },
+    "Moment de la fermeture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitpunkt des Schließens"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When to close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momento del cierre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momento della chiusura"
+          }
+        }
+      }
+    },
     "Monter %@" : {
       "comment" : "VoiceOver: move an item up in the priority list",
       "localizations" : {
@@ -18211,6 +18267,34 @@
         }
       }
     },
+    "Tout de suite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sofort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right away"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De inmediato"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subito"
+          }
+        }
+      }
+    },
     "Tout sauf la fenêtre visée" : {
       "localizations" : {
         "de" : {
@@ -18321,6 +18405,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Al passaggio sulla barra»: la scrivania della pillola e la finestra dell'icona sotto il puntatore restano chiare. «Al passaggio sulle anteprime»: quelle sotto il puntatore."
+          }
+        }
+      }
+    },
+    "À la fin du survol" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Zeiger die Leiste verlässt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the pointer leaves"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al salir el puntero"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando il puntatore esce"
           }
         }
       }
@@ -24948,34 +25060,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un'anteprima di un altro schermo richiede la sua icona nella barra, almeno al passaggio."
-          }
-        }
-      }
-    },
-    "Un aperçu s'ouvre sous la barre. « Bureau courant » : celui où vous êtes (pendant un survol, celui de départ) ; chaque genre de bureau a ses propres préférences. « Les fenêtres de l'icône survolée » : une miniature par fenêtre de son app sur ce bureau ; un groupe montre ses fenêtres superposées, à leur place. « Le bureau de la pastille survolée, en miniature » : l'écran de ce bureau avec son fond et toutes ses fenêtres ; une icône survolée passe sa fenêtre devant. Après une pause sur une miniature, la fenêtre s'affiche en taille réelle ; un clic la met au premier plan. Une petite horloge signale une image peut-être ancienne." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Vorschau öffnet sich unter der Leiste. „Aktueller Schreibtisch“: der, auf dem Sie sind (beim Darüberfahren der Ausgangsschreibtisch); jede Art von Schreibtisch hat eigene Einstellungen. „Die Fenster des Symbols unter dem Zeiger“: eine Miniatur pro Fenster seiner App auf diesem Schreibtisch; eine Gruppe zeigt ihre Fenster übereinander, an ihrem Platz. „Den Schreibtisch der überfahrenen Kapsel, verkleinert“: der Bildschirm dieses Schreibtischs mit Hintergrund und allen Fenstern; ein Symbol unter dem Zeiger holt sein Fenster nach vorn. Nach einer Pause auf einer Miniatur erscheint das Fenster in Originalgröße; ein Klick holt es in den Vordergrund. Eine kleine Uhr kennzeichnet ein möglicherweise veraltetes Bild."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A preview opens below the bar. “Current desktop”: the one you are on (while hovering, the one you started from); each kind of desktop has its own settings. “The hovered icon's windows”: one thumbnail per window of its app on that desktop; a group shows its windows layered, in their places. “The hovered pill’s desktop, in miniature”: that desktop's screen with its background and all its windows; a hovered icon brings its window to the front. After a pause on a thumbnail, the window appears at full size; a click brings it to the front. A small clock marks an image that may be out of date."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una vista previa se abre bajo la barra. «Escritorio actual»: aquel en el que está (al pasar el puntero, el de partida); cada tipo de escritorio tiene sus propios ajustes. «Las ventanas del icono bajo el puntero»: una miniatura por ventana de su app en ese escritorio; un grupo muestra sus ventanas superpuestas, en su lugar. «El escritorio de la pastilla bajo el puntero, en miniatura»: la pantalla de ese escritorio con su fondo y todas sus ventanas; un icono bajo el puntero pone su ventana delante. Tras una pausa en una miniatura, la ventana se muestra a tamaño real; un clic la trae al frente. Un pequeño reloj indica una imagen quizá antigua."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un'anteprima si apre sotto la barra. «Scrivania attuale»: quella in cui sei (durante un passaggio del puntatore, quella di partenza); ogni tipo di scrivania ha le sue impostazioni. «Le finestre dell'icona sotto il puntatore»: una miniatura per finestra della sua app su quella scrivania; un gruppo mostra le sue finestre sovrapposte, al loro posto. «La scrivania della pillola sotto il puntatore, in miniatura»: lo schermo di quella scrivania con il suo sfondo e tutte le sue finestre; un'icona sotto il puntatore porta davanti la sua finestra. Dopo una pausa su una miniatura, la finestra appare a grandezza reale; un clic la porta in primo piano. Un piccolo orologio segnala un'immagine forse non aggiornata."
           }
         }
       }

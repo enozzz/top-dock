@@ -17,7 +17,7 @@ enum ChoixApercus {
         dans contenu: ContenuPastille,
         quoi: Reglages.QuoiApercus = .memeApp
     ) -> [Fenetre] {
-        let normales = contenu.toutesLesFenetres.filter { contenu.placees[$0.id] == nil }
+        let normales = contenu.vraiesFenetres
         let reelles = normales + contenu.toutesLesSecondaires
         switch quoi {
         case .fenetre:

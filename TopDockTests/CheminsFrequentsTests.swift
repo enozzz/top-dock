@@ -234,6 +234,7 @@ final class CheminsFrequentsTests: BancGroupes {
 final class CapturesComptees: CapturesFenetres {
     private(set) var gardes: [Set<CGWindowID>] = []
     var refusee: (() -> Void)?
+    let suspendues = false
     var echelleMiniatures: CGFloat = 1
 
     func verifierAutorisation() -> Bool {

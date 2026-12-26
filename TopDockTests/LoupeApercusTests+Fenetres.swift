@@ -339,7 +339,7 @@ extension LoupeApercusTests {
         // trajets retirés : la boucle a tourné, et leur place affichée suivrait le temps réel, pas celui du test.
         mt.horloge.avancer(TrajetIcone.duree)
         for fenetre in vue.fenetresMontrees {
-            mt.apercus?.iconesAlignees.calqueIcone(fenetre)?.removeAllAnimations()
+            mt.apercus?.iconesAlignees.copie(fenetre)?.removeAllAnimations()
         }
         await attente.avancer(.milliseconds(100))
         XCTAssertEqual(vue.visees.effets.loupe?.rang, visee)

@@ -157,15 +157,18 @@ final class BureauSansBarreMenusTests: XCTestCase {
         let mt = MontageApercus()
         addTeardownBlock { @MainActor in mt.barres.masquer() }
         var dependances = try XCTUnwrap(mt.barres.dependancesApercus())
-        var bande: CGFloat = 25
-        dependances.bandeBarreMenus = { _ in bande }
+        final class Bande {
+            var hauteur: CGFloat = 25
+        }
+        let bande = Bande()
+        dependances.bandeBarreMenus = { _ in bande.hauteur }
         mt.barres.brancherApercus(dependances)
         let apercus = try XCTUnwrap(mt.apercus)
         let fond = try image(1600, 900, barre: 0)
         let url = URL(fileURLWithPath: "/fond.png")
         let premier = apercus.fondSansBarre(fond, url: url, ecran: mt.ecranA)
         XCTAssertTrue(apercus.fondSansBarre(fond, url: url, ecran: mt.ecranB) === premier, "même écran, même bande")
-        bande = 40
+        bande.hauteur = 40
         XCTAssertFalse(apercus.fondSansBarre(fond, url: url, ecran: mt.ecranA) === premier, "autre bande")
     }
 

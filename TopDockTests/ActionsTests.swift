@@ -137,4 +137,52 @@ final class ActionsTests: XCTestCase {
         XCTAssertEqual(mt.bascule.demandes.last?.0, 2)
         XCTAssertEqual(mt.bascule.demandes.last?.1, "A")
     }
+
+    /// Raccourci pendant un survol : on reste sur le bureau demandé, la sortie n'y revient pas.
+    func testRaccourciAllerAuBureau_pendantUnSurvol_onYReste() throws {
+        let mt = monter { $0.survol = .basculeInstantanee }
+        try mt.sourisSurLaBarre("A")
+        mt.barres.entrer(identifiant: "A", index: 2)
+        XCTAssertEqual(mt.demandes, [3])
+        mt.barres.allerAuBureau(numero: 2)
+        XCTAssertEqual(mt.demandes, [3, 2])
+        mt.sourisAilleurs()
+        mt.barres.quitterPastille()
+        XCTAssertEqual(mt.demandes.last, 2)
+        XCTAssertFalse(mt.demandes.contains(1), "pas de retour au bureau d'avant le survol : \(mt.demandes)")
+    }
+
+    /// Raccourci « Aller au bureau 3 » pendant un aperçu montré sur son bureau : la fin de l'aperçu n'en ramène pas.
+    func testRaccourciPendantUneVisite_onResteSurLeBureauDemande() {
+        let mt = MontageApercus()
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.apercus?.visiterBureau?(2, "A")
+        XCTAssertEqual(mt.barres.visiteApercu?.origine, 1)
+        mt.barres.allerAuBureau(numero: 3)
+        mt.apercus?.finirVisite?(nil)
+        XCTAssertEqual(mt.bascule.demandes.last?.0, 3)
+        XCTAssertNil(mt.barres.visiteApercu)
+    }
+
+    /// Écrans de hauteurs différentes : la souris d'AppKit se compte du bas, pas du haut.
+    func testRaccourciAllerAuBureau_petitEcranAlignEnBas() {
+        let grand = Ecran(
+            identifiant: "A",
+            cadre: CGRect(x: 0, y: 0, width: 2560, height: 1440),
+            cadreHaut: CGRect(x: 0, y: 0, width: 2560, height: 1440),
+            hauteurBarreMenus: 24
+        )
+        let petit = Ecran(
+            identifiant: "B",
+            cadre: CGRect(x: 2560, y: 0, width: 1920, height: 1080),
+            cadreHaut: CGRect(x: 2560, y: 360, width: 1920, height: 1080),
+            hauteurBarreMenus: 24
+        )
+        let mt = Montage(autresEcrans: [grand, petit])
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.ecrans.souris = CGPoint(x: 3000, y: 200)
+        mt.barres.allerAuBureau(numero: 2)
+        XCTAssertEqual(mt.bascule.demandes.last?.0, 8)
+        XCTAssertEqual(mt.bascule.demandes.last?.1, "B")
+    }
 }

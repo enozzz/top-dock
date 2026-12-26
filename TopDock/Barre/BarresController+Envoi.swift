@@ -39,9 +39,9 @@ extension BarresController {
     /// Les fenêtres qu'un dépôt sur une autre pastille enverrait : le groupe emporté ou la sélection, sinon
     /// celles du logo (son app avec ⌥) ; seulement les envoyables.
     func aEnvoyer(_ prise: PriseGeste) -> [CGWindowID] {
-        guard case let .logo(ecran, index, _, fenetre) = prise else { return [] }
+        guard case let .logo(ecran, _, bureau, fenetre) = prise else { return [] }
         let emportees = localiserEmportees(prise)?.map(\.fenetre.id)
-        let ids = emportees.flatMap { $0.isEmpty ? nil : $0 } ?? fenetresPrises(fenetre, ecran: ecran, index: index)
+        let ids = emportees.flatMap { $0.isEmpty ? nil : $0 } ?? fenetresPrises(fenetre, ecran: ecran, bureau: bureau)
             .map(\.id)
         return envoyables(ids)
     }
@@ -212,6 +212,7 @@ extension BarresController {
             finOperation(nil)
             return
         }
+        annulerFermetures(Set(ids))
         let lieu = lieu(de: bureau, ecranAction: ecran)
         let sortantes = sortantesDeLeurGroupe(ids)
         let departs = Dictionary(ids.compactMap { id in fenetreEtBureau(id).map { (id, $0) } }) { premier, _ in
@@ -236,6 +237,7 @@ extension BarresController {
                 }
             }
             noterArrivees(bilan.deplacees, vers: bureau, departs: departs, prise: prise)
+            noterAAjuster(bilan.deplacees, vers: bureau, departs: departs)
             finOperation(Self.messageEnvoi(bilan, lieu: lieu))
         }
     }

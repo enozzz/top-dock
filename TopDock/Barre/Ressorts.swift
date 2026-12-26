@@ -75,6 +75,10 @@ final class Ressorts: NSObject, CALayerDelegate, Sendable {
 /// ressort vif, ou en `duree` secondes avec une courbe amortie. Les glissements en cours s'additionnent :
 /// l'état affiché reste continu.
 final class GlissementAdditif: NSObject, CAAction {
+    /// Ressort vif : durée perçue et durée de l'animation (la loupe monte sur la même courbe, `LissageLoupe`).
+    static let dureePercue: TimeInterval = 0.2
+    static let dureeRessort: TimeInterval = 0.3
+
     private let depart: Any?
     private let duree: TimeInterval?
 
@@ -92,8 +96,8 @@ final class GlissementAdditif: NSObject, CAAction {
                 animation.duration = duree
                 animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
             } else {
-                animation = CASpringAnimation(perceptualDuration: 0.2, bounce: 0)
-                animation.duration = 0.3
+                animation = CASpringAnimation(perceptualDuration: Self.dureePercue, bounce: 0)
+                animation.duration = Self.dureeRessort
             }
             animation.keyPath = glissement.chemin
             animation.isAdditive = true
@@ -155,6 +159,40 @@ final class GlissementAdditif: NSObject, CAAction {
             return (NSValue(size: ecart), NSValue(size: .zero))
         default:
             return nil
+        }
+    }
+}
+
+extension GlissementAdditif {
+    /// Les glissements additifs en cours de `calque`, ramenés à l'écart horizontal qu'ils donnent à l'un de ses bords :
+    /// celui de sa position, plus `largeur` fois celui de sa largeur (-0,5 : bord gauche, 0,5 : bord droit ; point
+    /// d'ancrage au milieu, celui des calques de la barre). Chacun est copié avec son instant de départ, sa durée et sa
+    /// courbe, en glissement additif de `position` : posé sur un calque du même repère que ce bord, il le fait glisser
+    /// exactement comme lui, sans rien changer à son modèle.
+    static func horizontaux(_ calque: CALayer, largeur facteur: CGFloat) -> [CABasicAnimation] {
+        (calque.animationKeys() ?? []).compactMap { cle in
+            guard let animation = calque.animation(forKey: cle) as? CABasicAnimation, animation.isAdditive,
+                  let depart = ecartHorizontal(animation.fromValue, chemin: animation.keyPath, largeur: facteur),
+                  let arrivee = ecartHorizontal(animation.toValue, chemin: animation.keyPath, largeur: facteur),
+                  depart != 0 || arrivee != 0,
+                  let copie = animation.copy() as? CABasicAnimation
+            else {
+                return nil
+            }
+            copie.keyPath = "position"
+            copie.fromValue = NSValue(point: NSPoint(x: depart, y: 0))
+            copie.toValue = NSValue(point: NSPoint(x: arrivee, y: 0))
+            return copie
+        }
+    }
+
+    /// Écart horizontal du bord porté par `valeur`, d'un glissement de `chemin` ; `nil` pour un autre chemin.
+    private static func ecartHorizontal(_ valeur: Any?, chemin: String?, largeur facteur: CGFloat) -> CGFloat? {
+        switch chemin {
+        case "position": (valeur as? NSValue)?.pointValue.x
+        case "position.x": (valeur as? NSNumber).map { CGFloat($0.doubleValue) }
+        case "bounds.size": (valeur as? NSValue).map { $0.sizeValue.width * facteur }
+        default: nil
         }
     }
 }

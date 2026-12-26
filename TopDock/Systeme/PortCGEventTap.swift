@@ -107,7 +107,7 @@ final class PortCGEventTap: PortInterception, @unchecked Sendable {
     }
 
     /// Description de la seule fenêtre `numero` (rapide) ; `nil` sans description.
-    private static func descriptionSeule(_ numero: Int) -> FenetreVisible? {
+    static func descriptionSeule(_ numero: Int) -> FenetreVisible? {
         guard let id = CGWindowID(exactly: numero) else { return nil }
         let pointeurs = [UnsafeRawPointer(bitPattern: UInt(id))]
         let tableau = pointeurs.withUnsafeBufferPointer { tampon in

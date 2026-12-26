@@ -61,10 +61,10 @@ struct LecteurCGWindowList: LecteurFenetres {
     func lireTenue(numero: Int, en point: CGPoint) -> (CadreFenetre?, refus: String?) {
         let notrePid = ProcessInfo.processInfo.processIdentifier
         let fenetre = Self.fenetreSousLAppui(
-            decrite: numero > 0 ? Self.decrire(numero) : nil,
+            decrite: numero > 0 ? PortCGEventTap.descriptionSeule(numero) : nil,
             affichees: { Self.affichees() },
             en: point,
-            ecrans: { Self.cadresEcrans() },
+            ecrans: { PortCGEventTap.bornesEcrans() },
             notrePid: notrePid
         )
         return Self.tenue(fenetre, numero: numero, notrePid: notrePid)
@@ -87,7 +87,7 @@ struct LecteurCGWindowList: LecteurFenetres {
     }
 
     func cadre(de numero: Int) -> CGRect? {
-        Self.decrire(numero)?.cadre
+        PortCGEventTap.descriptionSeule(numero)?.cadre
     }
 
     /// Fenêtre sous l'appui quand macOS n'en donne pas (de la plus en avant à la plus en arrière) : la
@@ -138,27 +138,6 @@ struct LecteurCGWindowList: LecteurFenetres {
     /// Fenêtre d'app d'une autre app : couche 0 (ni barre de menus, ni Dock, ni bureau du Finder).
     nonisolated static func estFenetreDApp(_ fenetre: FenetreVisible, notrePid: pid_t) -> Bool {
         fenetre.couche == 0 && fenetre.pid != notrePid
-    }
-
-    private static func decrire(_ numero: Int) -> FenetreVisible? {
-        guard let id = CGWindowID(exactly: numero) else { return nil }
-        let pointeurs = [UnsafeRawPointer(bitPattern: UInt(id))]
-        let tableau = pointeurs.withUnsafeBufferPointer { tampon in
-            CFArrayCreate(nil, UnsafeMutablePointer(mutating: tampon.baseAddress), 1, nil)
-        }
-        guard let tableau, let infos = CGWindowListCreateDescriptionFromArray(tableau) as? [[String: Any]] else {
-            return nil
-        }
-        return infos.compactMap(FenetreVisible.init).first
-    }
-
-    /// Bornes des écrans actifs, en coordonnées du haut (comme `kCGWindowBounds`).
-    private static func cadresEcrans() -> [CGRect] {
-        var nombre: UInt32 = 0
-        CGGetActiveDisplayList(0, nil, &nombre)
-        var ecrans = [CGDirectDisplayID](repeating: 0, count: Int(nombre))
-        CGGetActiveDisplayList(nombre, &ecrans, &nombre)
-        return ecrans.prefix(Int(nombre)).map(CGDisplayBounds)
     }
 
     private static func affichees() -> [FenetreVisible] {

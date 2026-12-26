@@ -249,4 +249,49 @@ final class BasculeBureauTests: XCTestCase {
         XCTAssertEqual(commutateur.fleches.count, 1)
         XCTAssertEqual(annonces, [2], "repli annoncé")
     }
+
+    /// macOS applique Ctrl + flèche à l'écran sous la souris : partie sur un autre, rien n'est envoyé.
+    func testRepli_sourisSurUnAutreEcran_rienNEstEnvoye() {
+        let commutateur = CommutateurFactice()
+        commutateur.resultat = .echec
+        let espaces = EspacesFactices(ecrans: [
+            Fabrique.bureaux("A", [1, 2], actif: 1),
+            Fabrique.bureaux("B", [3, 4], actif: 3),
+        ])
+        let service = bascule(commutateur, espaces)
+        var annonces: [UInt64] = []
+        var notes: [String] = []
+        service.envoye = { cible, _ in annonces.append(cible) }
+        service.journal = { notes.append($0) }
+        ecrans.souris = CGPoint(x: 2000, y: 500)
+        service.aller(vers: 2, ecran: "A")
+        XCTAssertTrue(commutateur.fleches.isEmpty)
+        XCTAssertTrue(annonces.isEmpty)
+        XCTAssertEqual(notes, ["repli Ctrl + flèche abandonné : souris sur l'écran B, pas sur A"])
+        ecrans.souris = CGPoint(x: 500, y: 500)
+        service.aller(vers: 2, ecran: "A")
+        XCTAssertEqual(commutateur.fleches.count, 1)
+        XCTAssertEqual(annonces, [2])
+    }
+
+    /// Écrans empilés : la souris collée en haut de celui du bas est à l'ordonnée où commence celui du dessus.
+    func testRepli_ecransEmpiles_sourisEnHautDuBas_envoye() {
+        let commutateur = CommutateurFactice()
+        commutateur.resultat = .echec
+        let bas = ecrans.ecrans[0]
+        let dessus = Ecran(
+            identifiant: "H",
+            cadre: bas.cadre.offsetBy(dx: 0, dy: bas.cadre.height),
+            cadreHaut: bas.cadreHaut.offsetBy(dx: 0, dy: -bas.cadre.height),
+            hauteurBarreMenus: 24
+        )
+        ecrans.ecrans = [dessus, bas]
+        let service = bascule(commutateur, EspacesFactices(ecrans: [
+            Fabrique.bureaux(bas.identifiant, [1, 2], actif: 1),
+            Fabrique.bureaux("H", [3, 4], actif: 3),
+        ]))
+        ecrans.souris = CGPoint(x: bas.cadre.midX, y: bas.cadre.maxY)
+        service.aller(vers: 2, ecran: bas.identifiant)
+        XCTAssertEqual(commutateur.fleches.count, 1)
+    }
 }

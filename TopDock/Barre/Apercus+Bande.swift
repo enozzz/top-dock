@@ -176,7 +176,7 @@ extension Apercus {
     /// geste, sans amorti.
     func defiler(_ delta: CGFloat) {
         // Un trackpad envoie aussi des événements sans déplacement : doigts posés, fin de geste ou d'inertie.
-        guard delta != 0 else { return }
+        guard delta != 0, !dependances.molette.ignore(a: dependances.maintenant()) else { return }
         let cote: CoteBord = delta > 0 ? .droite : .gauche
         guard let rangee, let bornes = panel.etendue else {
             faireEntrerApercus(cote)

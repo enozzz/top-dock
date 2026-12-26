@@ -38,11 +38,6 @@ extension IconesAligneesPanel {
         return CGRect(x: frame.minX + cadre.minX, y: frame.maxY - cadre.maxY, width: cadre.width, height: cadre.height)
     }
 
-    /// Calque de la copie de la miniature `id`.
-    func calqueIcone(_ id: CGWindowID) -> CALayer? {
-        copie(id)
-    }
-
     /// Cadre d'arrivée (modèle) de la copie de la miniature `id`, à l'écran.
     func cadreModele(_ id: CGWindowID) -> CGRect? {
         copie(id).map { calque in

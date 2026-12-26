@@ -257,6 +257,7 @@ enum Module: String, CaseIterable, Identifiable, Sendable {
                 ChampReglage(\.actionClicPastille), ChampReglage(\.actionOptionClicPastille),
                 ChampReglage(\.actionClicMilieuPastille), ChampReglage(\.raccourcis),
                 ChampReglage(\.margeHautBureau), ChampReglage(\.margeHautSaufCourant),
+                ChampReglage(\.momentFermeture),
             ]
         }
     }

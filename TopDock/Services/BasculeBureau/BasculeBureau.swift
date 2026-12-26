@@ -37,6 +37,8 @@ final class BasculeBureau: ServiceBascule {
     private(set) var instantane = false
     /// Prévenu de chaque changement envoyé, avant que macOS l'affiche : bureau visé et tous les bureaux de son écran.
     var envoye: ((_ cible: UInt64, _ bureauxEcran: Set<UInt64>) -> Void)?
+    /// Renvois et replis, pour le journal d'activité.
+    var journal: ((String) -> Void)?
     private var demandes: [String: UInt64] = [:]
     private var dernierEnvoi: [String: ContinuousClock.Instant] = [:]
     private var reports: [String: Task<Void, Never>] = [:]
@@ -106,8 +108,9 @@ final class BasculeBureau: ServiceBascule {
             instantane = commutateur.preparer()
         }
         guard instantane else {
-            replier(bureaux: bureaux, vers: index, ecran: identifiant)
-            envoye?(cible, Set(bureaux.tous.map(\.id)))
+            if replier(bureaux: bureaux, vers: index, ecran: identifiant) {
+                envoye?(cible, Set(bureaux.tous.map(\.id)))
+            }
             return
         }
         switch commutateur.allerA(index: index, ecran: ecran) {
@@ -118,7 +121,7 @@ final class BasculeBureau: ServiceBascule {
             // Rien n'est parti : la demande suivante n'a pas à attendre.
             return
         case .echec:
-            replier(bureaux: bureaux, vers: index, ecran: identifiant)
+            guard replier(bureaux: bureaux, vers: index, ecran: identifiant) else { return }
         }
         envoye?(cible, Set(bureaux.tous.map(\.id)))
     }
@@ -157,10 +160,12 @@ final class BasculeBureau: ServiceBascule {
                   let index = affiche.index(de: cible) else { return }
             // Chaque renvoi est annoncé comme le premier envoi : le bureau visé reste celui qu'on attend.
             guard essai < reglages.essaisMax else {
-                replier(bureaux: affiche, vers: index, ecran: identifiant)
-                envoye?(cible, Set(affiche.tous.map(\.id)))
+                if replier(bureaux: affiche, vers: index, ecran: identifiant) {
+                    envoye?(cible, Set(affiche.tous.map(\.id)))
+                }
                 return
             }
+            journal?("bureau \(cible) pas affiché : envoi \(essai + 1) sur \(reglages.essaisMax)")
             commutateur.oublierPredictions()
             if commutateur.allerA(index: index, ecran: ecran) == .envoye {
                 envoye?(cible, Set(affiche.tous.map(\.id)))
@@ -185,14 +190,26 @@ final class BasculeBureau: ServiceBascule {
     }
 
     /// Ctrl + flèche, en partant de la position prévue tant que l'animation de macOS n'a pas mis à jour
-    /// le bureau affiché (sinon un survol rapide dépasserait la cible).
-    private func replier(bureaux: BureauxEcran, vers index: Int, ecran: String) {
+    /// le bureau affiché (sinon un survol rapide dépasserait la cible). macOS applique ce raccourci à
+    /// l'écran sous la souris : partie sur un autre écran, c'est lui qui changerait de bureau. Rien n'est
+    /// alors envoyé (faux).
+    private func replier(bureaux: BureauxEcran, vers index: Int, ecran: String) -> Bool {
+        let souris = ecrans.souris
+        if let autre = ecrans.ecrans.first(where: {
+            // Bord haut compris, bord bas exclu : deux écrans empilés ont la même ordonnée à leur frontière.
+            $0.identifiant != ecran && NSMouseInRect(souris, $0.cadre, false)
+        }) {
+            journal?("repli Ctrl + flèche abandonné : souris sur l'écran \(autre.identifiant), pas sur \(ecran)")
+            return false
+        }
         let maintenant = horloge()
         let prevue = previsionsFleches[ecran]
             .flatMap { maintenant - $0.date < reglages.dureePrevisionFleches ? $0 : nil }
-        guard let depart = prevue?.index ?? bureaux.index(de: bureaux.actif), depart != index else { return }
+        guard let depart = prevue?.index ?? bureaux.index(de: bureaux.actif), depart != index else { return true }
+        journal?("repli Ctrl + flèche : écran \(ecran), du rang \(depart) au rang \(index)")
         commutateur.fleches(de: depart, vers: index)
         previsionsFleches[ecran] = Prevision(index: index, date: maintenant)
         dernierEnvoi[ecran] = maintenant
+        return true
     }
 }

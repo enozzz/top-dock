@@ -8,8 +8,8 @@ extension Apercus {
     /// de 8 pt ne le fait plus clignoter) et la voisine le remplace sans nouvelle pause, dès que sa capture
     /// arrive ; il s'en va hors du panneau (`quitterPanneau`).
     func survolerMiniature(_ survolee: Int?) {
-        // Fenêtre fermée (miniature estompée) : comme entre deux miniatures.
-        let rang = survolee.flatMap { disparue($0) ? nil : $0 }
+        // Fenêtre fermée ou qui va l'être (miniature estompée) : comme entre deux miniatures.
+        let rang = survolee.flatMap { inerte($0) ? nil : $0 }
         entrerPanneau()
         reperer(rang)
         iconesAlignees.survoler(rang.flatMap { elements[safe: $0]?.fenetre.id })
@@ -65,7 +65,9 @@ extension Apercus {
 
     /// Capture en taille réelle reçue : montrée si la souris est toujours sur cette miniature.
     private func montrerReel(_ capture: CaptureFenetre, fenetre: Fenetre, rang: Int, cadre: CGRect) {
-        guard panel.vue.survolee == rang, elements.indices.contains(rang), elements[rang].fenetre == fenetre else {
+        guard panel.vue.survolee == rang, elements.indices.contains(rang), elements[rang].fenetre == fenetre,
+              !inerte(rang)
+        else {
             return
         }
         reel.montrer(capture.image, fenetre: fenetre.id, cadre: cadre, ancienne: capture.ancienne, anime: true)
@@ -83,13 +85,17 @@ extension Apercus {
         if bureauVisite == nil {
             finirVisite?(nil)
         }
+        reprendreAccueil()
     }
 
-    /// Clic sur une miniature : tout se referme, et la fenêtre passe au premier plan.
+    /// Clic sur une miniature : tout se referme, et la fenêtre passe au premier plan ; montrée en taille réelle,
+    /// son image reste à sa place jusqu'à ce qu'elle y soit (`relayerReel`).
+    /// Sur le point d'être fermée, elle reste ouverte, et rien d'autre ne se passe.
     func cliquer(_ rang: Int) {
-        guard let ouverts, rang < elements.count, !disparue(rang) else { return }
+        guard let ouverts, rang < elements.count, !disparue(rang), !annulerFermeture(rang) else { return }
         let fenetre = elements[rang].fenetre
         let bureau = bureauDe[fenetre.id] ?? ouverts.contenu.bureau
+        relayerReel(fenetre.id)
         // Le clic va sur ce bureau : son écran ne fait pas l'aller-retour.
         finirVisite?(ailleurs[fenetre.id]?.ecran ?? ouverts.contenu.ecranAutre ?? ouverts.ecran.identifiant)
         fermer()
@@ -98,8 +104,9 @@ extension Apercus {
 
     /// Clic du milieu sur une miniature : l'action réglée pour le clic du milieu sur un logo, sur cette fenêtre
     /// (la fermer, par défaut : dans une icône réunie, la seule façon d'en viser une précise sans menu).
+    /// Sur une fenêtre qui va se fermer, il l'annule.
     func cliquerMilieu(_ rang: Int) {
-        guard let ouverts, rang < elements.count, !disparue(rang) else { return }
+        guard let ouverts, rang < elements.count, !disparue(rang), !annulerFermeture(rang) else { return }
         let fenetre = elements[rang].fenetre
         if clicMilieu?(fenetre, ouverts.ecran.identifiant, bureauDe[fenetre.id] ?? ouverts.contenu.bureau) == true {
             cliquer(rang)

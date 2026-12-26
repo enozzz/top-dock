@@ -55,7 +55,7 @@ final class DonneesApps {
     static let cleOrdre = "ordreApps"
     static let cleGardees = "appsGardees"
     static let clePlacees = "iconesPlacees"
-    /// Au-delà, les plus anciennes ne sont pas gardées.
+    /// Borne de chaque liste gardée.
     static let maximum = 500
 
     /// Apps (identifiants de bundle) dans l'ordre personnalisé ; une app absente vient après elles.

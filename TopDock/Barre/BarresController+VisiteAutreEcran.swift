@@ -34,11 +34,13 @@ extension BarresController {
         // Des pastilles révélées avant elle (« courant seul, les autres au survol ») ont pu décaler son rang.
         let rang = barres[identifiant]?.contenus.firstIndex { $0.bureau == bureau } ?? index
         if barres[identifiant]?.contenus[safe: rang]?.ecranAutre != nil {
+            if survol?.ecran == identifiant {
+                revelerGardeesPastille(identifiant: identifiant, index: rang)
+            }
             entrerAutreEcran(identifiant: identifiant, index: rang, differee: differee)
         } else {
             // L'étagère : la pastille quittée ne montrera pas son bureau.
-            entreeDifferee?.cancel()
-            entreeDifferee = nil
+            oublierEntreeDifferee()
             oublierPastilleSurvolee()
         }
     }
@@ -107,6 +109,7 @@ extension BarresController {
         visiteAutreEcran?.source = identifiant
         if visiteAutreEcran?.vu != contenu.bureau {
             dependances.actions.annulerPremiersPlansEnAttente()
+            apercus?.arreterRelais()
             visiteAutreEcran?.vu = contenu.bureau
             noter(.survol, "pastille \(index) de \(identifiant) : bureau \(contenu.bureau) montré sur \(ecran)")
             dependances.bascule.aller(vers: contenu.bureau, ecran: ecran)

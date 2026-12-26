@@ -160,11 +160,7 @@ final class CalquesContour {
 
     // MARK: - Tests
 
-    /// Cadres des pièces du fond telles qu'elles sont posées (repère du calque).
-    var cadresFond: [CGRect] {
-        piecesFond.map(\.frame)
-    }
-
+    /// Cadres des traits tels qu'ils sont posés (repère du calque).
     var cadresTraits: [CGRect] {
         piecesTraits.map(\.frame)
     }

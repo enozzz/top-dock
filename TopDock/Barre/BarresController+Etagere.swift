@@ -123,6 +123,7 @@ extension BarresController {
             survol?.origine = montre.vu
             retenir(montre.vu, ecran: montre.ecran)
         }
+        attendreOuverture(de: fenetre.bundle)
         dependances.appsOuvertes?.rouvrir(fenetre.bundle)
     }
 

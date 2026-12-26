@@ -38,19 +38,24 @@ extension BarresController {
     }
 
     /// Pastilles des bureaux des autres écrans, de gauche à droite comme les écrans sont disposés, puis
-    /// dans l'ordre des bureaux. `survol` : aussi celles qui n'apparaissent qu'au survol de la barre.
-    func contenusAutresEcrans(ecran identifiant: String, survol: Bool = false) -> [ContenuPastille] {
+    /// dans l'ordre des bureaux, avec les mêmes icônes que sur leur écran (fenêtres réduites, icônes placées et
+    /// bureau affiché compris). `survol` : aussi celles qui n'apparaissent qu'au survol de la barre, et les icônes
+    /// placées qu'il révèle (dans la barre survolée, pas dans celle de leur écran). `espaces` : les bureaux déjà lus,
+    /// sinon lus ici.
+    func contenusAutresEcrans(
+        ecran identifiant: String,
+        survol: Bool = false,
+        espaces: [BureauxEcran]? = nil
+    ) -> [ContenuPastille] {
         let propres = reglages(de: identifiant)
         guard reglages.porteeBureaux == .unifie, propres.contenu != .iconesSeules,
               propres.autresEcransToujours || survol && propres.bureauxMontres != .courant
         else {
             return []
         }
-        let espaces = dependances.espaces.lire()
+        let espaces = espaces ?? dependances.espaces.lire()
         guard espaces.count > 1 else { return [] }
         let groupeDe = dependances.groupes?.etat.groupeDe ?? [:]
-        let index = dependances.index.fenetresParBureau
-        let logos = propres.logosAffiches && propres.iconesDe == .tousLesBureaux
         let ecrans = dependances.ecrans.ecrans
         let cotes = cotesEcrans(identifiant)
         return (cotes.gauche + cotes.droite).flatMap { ecran -> [ContenuPastille] in
@@ -60,17 +65,22 @@ extension BarresController {
                 return []
             }
             let autre = ecrans[rangEcran]
-            let caches = bureauxCaches(bureaux, affiche: bureaux.actif, propres: propres)
+            let affiche = bureauCourant(ecran, espaces: espaces) ?? bureaux.actif
+            let caches = bureauxCaches(bureaux, affiche: affiche, propres: propres)
             return bureaux.numerotes.enumerated().compactMap { rang, bureau -> ContenuPastille? in
                 guard !caches.contains(bureau.id) else { return nil }
-                var pastille = contenu(
+                let courant = bureau.id == affiche
+                let logos = propres.logosAffiches && (propres.iconesDe == .tousLesBureaux || courant)
+                let placees = logos && (gardeesVisibles(courant: courant, ecran: identifiant, bureau: bureau.id)
+                    || survol && gardeesAuSurvol(courant: courant))
+                var pastille = marquerReduites(contenu(
                     bureau: bureau.id,
                     numero: rang + 1,
-                    fenetres: logos ? index[bureau.id] ?? [] : [],
+                    fenetres: logos ? fenetresAvecReduites(bureau.id) : [],
                     groupeDe: groupeDe,
-                    placees: logos ? iconesPlacees(ecran: autre.identifiant) { $0 == rang + 1 } : [],
+                    placees: placees ? iconesPlacees(ecran: ecran) { $0 == rang + 1 } : [],
                     propres: propres
-                )
+                ))
                 pastille.ecranAutre = autre.identifiant
                 pastille.numeroEcran = rangEcran + 1
                 return pastille
@@ -224,6 +234,8 @@ extension BarresController {
             let surSaBarre = barre.contenus[index]
             guard surSaBarre.fenetres.contains(where: { $0.id == id })
                 || surSaBarre.reunies.values.contains(where: { $0.contains { $0.id == id } })
+                // Une icône placée que seul le survol montre : cachée là-bas, elle y a quand même son lieu.
+                || contenu.placees[id] != nil
             else {
                 return nil
             }

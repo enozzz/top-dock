@@ -72,6 +72,34 @@ extension BarreVue {
         appliquerLoupe(point, sous: survolee ?? pastille(a: point), reprise: true, apresAnimation: apresAnimation)
     }
 
+    /// Une image de la loupe adoucie vers l'abscisse `x` ; le bilan de la montée part au journal quand elle finit.
+    private func avancerLissage(vers x: CGFloat) {
+        let maintenant = horlogeLoupe()
+        let premiere = lissageLoupe.pointeur == nil
+        lissageLoupe.avancer(vers: x, a: maintenant)
+        if premiere {
+            imagesMontee = ImagesMontee(debut: maintenant)
+        } else if let images = imagesMontee, maintenant - images.derniere > LissageLoupe.dureeEntree {
+            // Une pause (menu), pas un fil principal retenu : pas de bilan.
+            imagesMontee = nil
+        } else {
+            imagesMontee?.noter(maintenant)
+        }
+        if lissageLoupe.force >= 1, let images = imagesMontee {
+            imagesMontee = nil
+            monteeLoupe?(images.bilan)
+        }
+    }
+
+    /// L'entrée vient d'être signalée au contrôleur, qui a pu lire macOS et redisposer la barre : la montée de la
+    /// loupe ouverte par ce même mouvement part d'ici, avec les glissements validés à la fin de ce tour.
+    func recalerMontee() {
+        guard loupeLissee, imagesMontee?.images == 1 else { return }
+        let maintenant = horlogeLoupe()
+        lissageLoupe.recaler(a: maintenant)
+        imagesMontee = ImagesMontee(debut: maintenant)
+    }
+
     /// Descente de la pastille tenue telle qu'elle est posée (0 sans pastille tenue).
     private var descenteAfficheeTenue: CGFloat {
         pastilleTenue.flatMap { ordre[safe: $0] }.flatMap { pastilles[$0]?.etendue?.descente } ?? 0
@@ -85,7 +113,7 @@ extension BarreVue {
         guard let couche = contenu.layer, var vague = vagueLoupe else { return }
         pointLoupe = point
         if loupeLissee, !ressorts.animationsReduites, !reprise {
-            lissageLoupe.avancer(vers: point.x, a: CACurrentMediaTime())
+            avancerLissage(vers: point.x)
         }
         vague.loupe = loupeAffichee
         // La pastille tenue (aperçus ouverts sous elle) ne remonte pas avec la montée de la loupe qui s'ouvre sur
@@ -184,6 +212,7 @@ extension BarreVue {
         sortieIgnoree = false
         arreterHorlogeMouvements()
         lissageLoupe.recommencer()
+        imagesMontee = nil
         guard loupeActive else { return }
         loupeActive = false
         pointLoupe = nil

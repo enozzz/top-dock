@@ -120,6 +120,16 @@ final class MesureIcones {
         attente.removeAll()
     }
 
+    /// `noterBorne` changerait la place : au-delà de la place connue, et de plus de 4 points (`noter`) si elle a
+    /// été mesurée. L'icône de Top Dock bouge souvent d'un point ou deux, sans rien changer.
+    func borneChangerait(_ borne: CGFloat?, ecran identifiant: String) -> Bool {
+        guard let borne else { return false }
+        guard let actuelle = debut[identifiant], !supposees.contains(identifiant) else {
+            return borne > debut[identifiant] ?? 0
+        }
+        return borne > actuelle + 4
+    }
+
     /// Aucune icône sondée : la borne est prise si elle dépasse la place connue.
     func noterBorne(_ borne: CGFloat?, ecran identifiant: String) -> Bool {
         guard let borne, borne > debut[identifiant] ?? 0 else { return false }

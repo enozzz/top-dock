@@ -59,6 +59,31 @@ final class ApercuGroupesTests: XCTestCase {
         XCTAssertEqual(Set(apercus.centresAlignes.keys), [10, 12])
     }
 
+    /// Une icône par app dans le groupe : l'aperçu montre quand même toutes ses fenêtres, et les garde quand la barre
+    /// change.
+    func testUneIconeParApp_toutesLesFenetresDuGroupe() throws {
+        let groupes = Groupes(memoire: nil)
+        let mt = MontageApercus(groupes: groupes)
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.regler {
+            $0.regrouperParApp = true
+            $0.regrouperDansLesGroupes = true
+        }
+        groupes.creer([
+            Fenetre(id: 10, pid: 1, bundle: "app"),
+            Fenetre(id: 11, pid: 1, bundle: "app"),
+            Fenetre(id: 12, pid: 2, bundle: "autre"),
+        ], nom: "Travail")
+        let contenu = try XCTUnwrap(mt.barres.barres["A"]?.contenus[1])
+        XCTAssertEqual(contenu.fenetres.count, 2, "deux icônes")
+        try mt.survolerLogo(contenu.fenetres[0].id)
+        let apercus = try XCTUnwrap(mt.apercus)
+        XCTAssertEqual(Set(apercus.fenetres.map(\.id)), [10, 11, 12])
+        let ouvert = try XCTUnwrap(apercus.ouverts?.groupe)
+        let restantes = try ouvert.restantes(dans: XCTUnwrap(mt.barres.barres["A"]?.contenus))
+        XCTAssertEqual(Set(restantes.map(\.fenetre.id)), [10, 11, 12])
+    }
+
     func testBureauEnMiniature_resteUnCadre() throws {
         let mt = try monter(.coteACote)
         mt.regler {

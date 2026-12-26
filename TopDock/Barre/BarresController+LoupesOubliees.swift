@@ -4,10 +4,11 @@ import AppKit
 
 extension BarresController {
     /// Ce qui demande au filet de tourner : un survol, une visite, une barre défilée, un clic, des aperçus, une
-    /// sélection, ou une loupe ouverte dont la vue a ignoré la sortie (`fermerLoupesOubliees`).
+    /// sélection, une loupe ouverte dont la vue a ignoré la sortie (`fermerLoupesOubliees`), ou des fermetures qui
+    /// attendent la sortie ou s'achèvent (`suivreFermetures`).
     var filetUtile: Bool {
         actif && (survol != nil || visiteAutreEcran != nil || barreDefilee != nil || ignorerJusquaSortie
-            || apercus?.ouvert == true || selectionFigee || loupeOuverteQuelquePart)
+            || apercus?.ouvert == true || selectionFigee || loupeOuverteQuelquePart || fermetures.aSuivre)
     }
 
     /// Une barre a sa loupe ouverte et sa vue a ignoré une sortie : seul le filet peut voir la souris partir.

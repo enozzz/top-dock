@@ -318,13 +318,24 @@ enum ElementsAX {
 /// liée en faible). Absente d'une version de macOS : `nil`, comme une fenêtre sans numéro (les actions
 /// sur une fenêtre précise ne trouvent alors rien, au lieu de faire planter l'app).
 enum NumeroFenetreAX {
+    struct ErreurAX: Error {
+        let code: AXError
+    }
+
     /// La fonction existe sur ce macOS (lu une fois).
     static let disponible = NumeroFenetreAXDisponible()
 
     /// `disponible` : injecté par les tests ; sinon la présence réelle.
     static func lire(_ element: AXUIElement, disponible: Bool = NumeroFenetreAX.disponible) -> CGWindowID? {
-        guard disponible else { return nil }
+        guard disponible, case let .success(numero) = demander(element) else { return nil }
+        return numero
+    }
+
+    /// Numéro de fenêtre d'un élément, ou l'erreur : la demande peut attendre l'app, qui peut ne pas répondre.
+    /// À n'appeler que si la fonction existe (`disponible`).
+    static func demander(_ element: AXUIElement) -> Result<CGWindowID, ErreurAX> {
         var numero: CGWindowID = 0
-        return _AXUIElementGetWindow(element, &numero) == .success ? numero : nil
+        let erreur = _AXUIElementGetWindow(element, &numero)
+        return erreur == .success ? .success(numero) : .failure(ErreurAX(code: erreur))
     }
 }

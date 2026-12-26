@@ -36,8 +36,7 @@ extension Apercus {
             rattraperGesteVif()
         }
         // La fenêtre visée depuis le logo reste choisie un instant (trajet en biais vers elle).
-        tacheMaintien?.cancel()
-        tacheMaintien = nil
+        oublierMaintien()
         if let maintien = superposition.maintien, panel.vue.etatEcart.maintenue != nil {
             tacheMaintien = apres(maintien) { [weak self] in
                 self?.tacheMaintien = nil
@@ -45,6 +44,11 @@ extension Apercus {
             }
         }
         aligner()
+    }
+
+    func oublierMaintien() {
+        tacheMaintien?.cancel()
+        tacheMaintien = nil
     }
 
     /// La rangée est en route vers la position que lui donne la souris sur la barre (l'horloge peut aussi ne tourner
@@ -114,7 +118,7 @@ extension Apercus {
         desaligner()
         repere.cacher()
         arreterSuivi()
-        [ouverture, fermeture, changementApp, relanceSuivi, tacheReelle, tacheMaintien].forEach { $0?.cancel() }
+        [ouverture, fermeture, changementApp, relanceSuivi, tacheReelle].forEach { $0?.cancel() }
         ouverture = nil
         fermeture = nil
         changementApp = nil
@@ -122,7 +126,7 @@ extension Apercus {
         gesteVif = GesteVif()
         relanceSuivi = nil
         tacheReelle = nil
-        tacheMaintien = nil
+        oublierMaintien()
         oublierLanguette()
         oublierSansClic()
         oublierCases()

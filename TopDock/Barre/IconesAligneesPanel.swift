@@ -31,6 +31,11 @@ final class IconesAligneesPanel: NSPanel {
     var loupe: LoupeIcones?
     /// Fenêtre survolée, par sa miniature ou par son logo posé.
     var survolee: CGWindowID?
+    /// Icônes estompées, celles des fenêtres qui vont se fermer ou sont fermées (`Apercus+Fermetures`).
+    var opacites: [CGWindowID: Float] = [:] {
+        didSet { suivreOpacites() }
+    }
+
     /// Fin du trajet de chaque copie partie de sa pastille vers sa miniature (`enRoute`), à l'horloge `horloge`.
     private(set) var arrivees: [CGWindowID: TimeInterval] = [:]
     var horloge: @MainActor () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
@@ -184,18 +189,14 @@ final class IconesAligneesPanel: NSPanel {
                     TrajetIcone.fondu(calque, vers: 0)
                 }
             } else if glisser {
-                if reprise == nil, logo.opacite < 1 {
-                    TrajetIcone.fondu(calque, de: logo.opacite, vers: 1, duree: TrajetIcone.duree)
-                } else if reprise != nil, calque.opacity != 1 {
-                    TrajetIcone.fondu(calque, vers: 1)
-                }
+                prendreOpacitePosee(calque, cible.fenetre, logo: reprise == nil ? logo.opacite : nil)
                 aller(calque, cible.fenetre, de: depart, vers: fin)
             } else {
                 // « Réduire les animations » : en fondu à sa place.
                 if reprise == nil {
                     calque.opacity = 0
                 }
-                TrajetIcone.fondu(calque, vers: 1)
+                TrajetIcone.fondu(calque, vers: opacitePosee(cible.fenetre))
             }
         }
         CATransaction.commit()
@@ -460,7 +461,7 @@ extension IconesAligneesPanel {
             }
         }
         for (id, calque) in icones {
-            let voulue: Float = visibles.contains(id) ? 1 : 0
+            let voulue = visibles.contains(id) ? opacitePosee(id) : 0
             if calque.opacity != voulue {
                 TrajetIcone.fondu(calque, vers: voulue)
             }

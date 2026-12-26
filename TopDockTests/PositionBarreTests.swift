@@ -162,6 +162,15 @@ final class PositionBarreTests: XCTestCase {
         XCTAssertEqual(moitie.recomptee(unite: .points, largeur: 2560).valeur, 1280)
     }
 
+    /// Écran de 5120 points : une barre lâchée au bout y reste.
+    func testAbscisseManuelle_surUnTresGrandEcran() {
+        let bout = PositionBarre().manuelle(a: 4200, largeurEcran: 5120)
+        XCTAssertEqual(bout.valeur, 4200)
+        XCTAssertEqual(bout.bornee().valeur, 4200)
+        let centre = PositionBarre(valeur: 0, depuis: .centre).manuelle(a: 5000, largeurEcran: 5120)
+        XCTAssertEqual(centre.bornee().valeur, 2440)
+    }
+
     func testDecodage_ancienFichier_etValeurIllisible() throws {
         let ancien = #"{"recouvrirMenus":true,"limiteMenus":200}"#
         let zones = try JSONDecoder().decode(ReglagesZones.self, from: Data(ancien.utf8))

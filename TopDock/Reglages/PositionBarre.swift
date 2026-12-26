@@ -64,7 +64,8 @@ struct PositionBarre: Codable, Equatable, Sendable {
     var unite = Unite.points
     var depuis = Origine.gauche
 
-    static let bornesPoints: ClosedRange<CGFloat> = 0 ... 3000
+    /// Assez pour le plus large des écrans : une barre lâchée au bout d'un écran de 5120 points y reste.
+    static let bornesPoints: ClosedRange<CGFloat> = 0 ... 10000
     static let bornesPourcentage: ClosedRange<CGFloat> = 0 ... 1
 
     init(

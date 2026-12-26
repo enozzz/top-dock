@@ -12,6 +12,7 @@ extension BarresController {
         else {
             return
         }
+        noterClicAvantFermetures()
         let ecran = passage.ecran
         var texte = "appui sous la barre de \(ecran) en x \(Int(point.x)) y \(Int(point.y)) : laissé passer"
         if let survol {

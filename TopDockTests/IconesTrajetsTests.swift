@@ -36,7 +36,7 @@ final class IconesTrajetsTests: XCTestCase {
     }
 
     private func animationsTrajet(_ panneau: IconesAligneesPanel, _ id: CGWindowID) throws -> [CAPropertyAnimation] {
-        let calque = try XCTUnwrap(panneau.calqueIcone(id))
+        let calque = try XCTUnwrap(panneau.copie(id))
         return (calque.animationKeys() ?? []).filter { $0.hasPrefix(TrajetIcone.prefixe) }
             .compactMap { calque.animation(forKey: $0) as? CAPropertyAnimation }
     }
@@ -155,7 +155,7 @@ final class IconesTrajetsTests: XCTestCase {
         let panneau = panneau()
         let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
         panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
-        let calque = try XCTUnwrap(panneau.calqueIcone(1))
+        let calque = try XCTUnwrap(panneau.copie(1))
         panneau.ramener(vers: [1: ArriveeLogo(cadre: repos, opacite: 0.8, plan: 3)], anime: true) {}
         XCTAssertEqual(calque.shadowOpacity, 0, "l'ombre s'efface pendant le trajet")
         XCTAssertNotNil(calque.animation(forKey: "ombre"))
@@ -171,7 +171,7 @@ final class IconesTrajetsTests: XCTestCase {
         var copieAuRetour: CALayer?
         let fini = expectation(description: "logos remontrés")
         panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) {
-            copieAuRetour = panneau.calqueIcone(1)
+            copieAuRetour = panneau.copie(1)
             fini.fulfill()
         }
         wait(for: [fini], timeout: 3)
@@ -184,7 +184,7 @@ final class IconesTrajetsTests: XCTestCase {
         let repos = CGRect(x: 50, y: 580, width: 20, height: 20)
         panneau.montrer(alignement([1: CGPoint(x: 500, y: 300)]), barre: barre([1: repos]), zone: zone)
         panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) {}
-        let calque = try XCTUnwrap(panneau.calqueIcone(1))
+        let calque = try XCTUnwrap(panneau.copie(1))
         let glissements = { (calque.animationKeys() ?? []).count(where: { $0.hasPrefix("glissement.") }) }
         panneau.suivreRepos([1: ArriveeLogo(cadre: repos.offsetBy(dx: 4, dy: 0))])
         XCTAssertEqual(glissements(), 0, "petit écart : calée sur son logo")
@@ -235,11 +235,11 @@ final class IconesTrajetsTests: XCTestCase {
         XCTAssertTrue(panneau.enRoute(1))
         horloge.avancer(0.5)
         XCTAssertFalse(panneau.enRoute(1), "posée")
-        let copie = try XCTUnwrap(panneau.calqueIcone(1))
+        let copie = try XCTUnwrap(panneau.copie(1))
         var fini = false
         panneau.ramener(vers: [1: ArriveeLogo(cadre: repos)], anime: true) { fini = true }
         panneau.montrer(posee, barre: barre([1: repos]), zone: zone)
-        XCTAssertTrue(panneau.calqueIcone(1) === copie, "aucune copie recréée : pas de saut vers la barre")
+        XCTAssertTrue(panneau.copie(1) === copie, "aucune copie recréée : pas de saut vers la barre")
         XCTAssertEqual(panneau.cadreModele(1)?.midX ?? 0, 500, accuracy: 0.01)
         XCTAssertGreaterThanOrEqual(try animationsTrajet(panneau, 1).count, 4, "le nouveau trajet s'ajoute au retour")
         XCTAssertFalse(fini)
@@ -279,7 +279,7 @@ final class IconesTrajetsTests: XCTestCase {
             zone: zone
         )
         XCTAssertTrue(try animationsTrajet(panneau, 1).isEmpty)
-        XCTAssertNotNil(panneau.calqueIcone(1)?.animation(forKey: "fondu"))
+        XCTAssertNotNil(panneau.copie(1)?.animation(forKey: "fondu"))
         XCTAssertFalse(panneau.enRoute(1), "sans trajet, posée aussitôt")
     }
 }

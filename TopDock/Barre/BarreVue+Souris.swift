@@ -237,6 +237,9 @@ extension BarreVue {
         // Le point de la loupe : la fenêtre a pu s'élargir à son ouverture, la souris s'est décalée dans la vue.
         let dessus = surLePlus(pointLoupe ?? point)
         let signale = noterSurvol(index, surPlus: dessus)
+        if signale {
+            recalerMontee()
+        }
         // Une entrée, une sortie ou le « + » qui suit sa pastille ont pu changer la disposition : il est relu.
         let pointVu = pointLoupe ?? point
         let surPlus = signale ? surLePlus(pointVu) : dessus

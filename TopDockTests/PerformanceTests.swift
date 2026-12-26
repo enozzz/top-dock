@@ -51,14 +51,6 @@ final class PerformanceTests: XCTestCase {
         )
     }
 
-    func testLoupeSousUneMilliseconde() {
-        let positions = (0 ..< 30).map { CGFloat($0) * 23 }
-        let mesure = duree { _ = Loupe().cadres(positions: positions, taille: 20, ecart: 3, haut: 2, pointeur: 300) }
-        // En moyenne : suivie à chaque mouvement de souris. Au pire : sous le budget d'une image.
-        XCTAssertLessThan(mesure.moyenne, 1, "loupe : \(mesure.moyenne) ms en moyenne")
-        XCTAssertLessThan(mesure.maximum, 8, "loupe : \(mesure.maximum) ms au pire")
-    }
-
     /// Loupe sur la pastille sous la souris (à chaque mouvement de souris), et la place à prévoir de chaque
     /// côté de la fenêtre (à l'ouverture de la loupe) : 16 bureaux chargés, la moitié d'une image au plus,
     /// puis l'un d'eux avec 100 logos (la souris dessus), sous le budget d'une image. Aussi des logos qui se

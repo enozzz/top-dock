@@ -15,9 +15,10 @@ extension Apercus {
         return ouverts.groupesInclus.lazy.compactMap(\.caseBureau).first { $0.bureau == bureau }
     }
 
-    /// Clic sur le fond du bureau : tout se referme, et ce bureau devient le bureau affiché.
+    /// Clic sur le fond du bureau : tout se referme, et ce bureau devient le bureau affiché. Sur le point d'être
+    /// fermé, il reste, et rien d'autre ne se passe.
     func cliquerFond(_ bureau: UInt64) {
-        guard let ouverts, let place = caseMontree(bureau) else { return }
+        guard let ouverts, let place = caseMontree(bureau), !annulerFermeture(bureau: bureau) else { return }
         // Le clic va sur ce bureau : son écran ne fait pas l'aller-retour.
         bureauVisite = nil
         finirVisite?(place.ecran)
@@ -65,6 +66,7 @@ extension Apercus {
         guard bureauVisite != nil else { return }
         bureauVisite = nil
         finirVisite?(nil)
+        reprendreAccueil()
     }
 
     // MARK: Mode sans clic
@@ -75,7 +77,7 @@ extension Apercus {
         guard let sansClic else { return }
         suivreSortieBureau(place)
         guard sansClic.bureau else { return }
-        guard surFond || sansClic.bureauSeul, let place else {
+        guard surFond || sansClic.bureauSeul, let place, !fermetures.bureauxEstompes.contains(place.bureau) else {
             if bureauEnAttente != nil {
                 tacheSansClic?.cancel()
                 tacheSansClic = nil

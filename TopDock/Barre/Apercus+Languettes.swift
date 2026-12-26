@@ -228,22 +228,18 @@ extension Apercus {
         return true
     }
 
-    /// Mêmes aperçus, plus ceux des pastilles entrées dans la barre : ceux déjà là ne bougent pas à l'écran, et la
-    /// souris reste où elle était (sur la rangée, sa languette, sa miniature).
+    /// Mêmes aperçus, plus ceux des pastilles entrées dans la barre : celui que la souris vise ne bouge pas à l'écran
+    /// (les autres non plus, sauf pour faire place entre eux), et la souris reste où elle était (sur la rangée, sa
+    /// languette, sa miniature).
     func elargir(_ logo: LogoSurvole) {
         let avant = rangee
         let fenetres = elements.map(\.fenetre.id)
         let origine = origineVisee
+        let visee = panel.vue.viseeApercus
         origineGardee = { neuve, neuves in
             guard let avant else { return nil }
-            return fenetres.enumerated().lazy.compactMap { rang, id -> CGFloat? in
-                guard let ancienne = avant.cellules[safe: rang],
-                      let nouvelle = neuves.firstIndex(where: { $0.id == id }).flatMap({ neuve.cellules[safe: $0] })
-                else {
-                    return nil
-                }
-                return origine + ancienne.minX - nouvelle.minX
-            }.first
+            return Self.decalage(de: avant, a: neuve, montrees: fenetres, neuves: neuves.map(\.id), visee: visee)
+                .map { origine + $0 }
         }
         ouvrir(logo)
         origineGardee = nil

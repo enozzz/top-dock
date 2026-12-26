@@ -156,6 +156,18 @@ final class ClicMilieuTests: BancGeste {
         XCTAssertTrue(gestion.fermetures.isEmpty)
         XCTAssertEqual(bips, 1)
     }
+
+    /// Bouton gauche tenu sur un logo : un clic du milieu ne ferme rien sous le geste.
+    func testPendantUnAppuiGauche_rien() throws {
+        let mt = monter()
+        let point = try logo(mt, "A", f12, bureau: 1)
+        XCTAssertTrue(interception.simuler(.appui(.gauche), en: point))
+        mt.barres.cliquerMilieu(en: point)
+        XCTAssertTrue(mt.actions.fermees.isEmpty)
+        _ = interception.simuler(.relache(.gauche), en: point)
+        mt.barres.cliquerMilieu(en: point)
+        XCTAssertEqual(mt.actions.fermees.map(\.id), [12])
+    }
 }
 
 /// Clic du milieu sur une miniature des aperçus : l'action du logo, sur la fenêtre visée.
@@ -176,6 +188,7 @@ final class ClicMilieuApercusTests: XCTestCase {
 
     func testMiniature_fermeCetteFenetre_etLesAperçusRestent() throws {
         let mt = monter()
+        mt.regler { $0.momentFermeture = .aussitot }
         try mt.survolerLogo()
         mt.espaces.afficher(2, ecran: "A")
         let visee = try XCTUnwrap(mt.apercus?.elements[safe: 1]?.fenetre.id)
@@ -189,6 +202,7 @@ final class ClicMilieuApercusTests: XCTestCase {
     /// et la fermeture passe par son bureau, puis revient au bureau de départ.
     func testMiniatureDUnBureauNonAffiche_aperçusFermesPuisRangement() async throws {
         let mt = monter()
+        mt.regler { $0.momentFermeture = .aussitot }
         try mt.survolerLogo()
         let visee = try XCTUnwrap(mt.apercus?.elements[safe: 1]?.fenetre)
         try cliquerMilieu(mt, rang: 1)

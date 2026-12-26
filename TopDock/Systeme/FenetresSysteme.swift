@@ -23,8 +23,8 @@ protocol FenetresSysteme: Sendable {
     func missionControlAffiche() -> Bool
     /// Fenêtres d'app hors de l'écran (couche 0), sur tous les bureaux : les réduites en sont.
     func horsEcran() -> [DescriptionFenetre]
-    /// La fenêtre est réduite dans le Dock (accessibilité) ; faux pour une app masquée.
-    func estReduite(_ fenetre: CGWindowID, pid: pid_t) -> Bool
+    /// La fenêtre est-elle réduite dans le Dock (accessibilité) ?
+    func reduction(de fenetre: CGWindowID, pid: pid_t) -> ReductionFenetre
     /// Ce qu'est l'app d'un processus (`ClasseurFenetres`).
     func nature(de pid: pid_t) -> NatureApp
     /// L'autorisation Accessibilité est accordée (lu une fois par lecture de l'index).
@@ -32,6 +32,27 @@ protocol FenetresSysteme: Sendable {
     /// Sous-rôle (et titre si `titres`) des fenêtres `voulues` de l'app que l'accessibilité voit (celles
     /// des bureaux affichés) ; `nil` si l'app ne répond pas (délai court), vide si elle répond sans elles.
     func lireAX(pid: pid_t, voulues: Set<CGWindowID>, titres: Bool) -> [CGWindowID: LectureAX]?
+}
+
+/// Réponse à « cette fenêtre est-elle réduite dans le Dock ? ».
+enum ReductionFenetre: Sendable {
+    case reduite
+    /// L'app a répondu : la fenêtre n'est pas réduite, ou elle ne la connaît pas (gardée hors de l'écran).
+    case pasReduite
+    /// Pas de réponse possible pour l'instant : app masquée, ou Accessibilité pas accordée.
+    case inconnue
+    /// L'app n'a pas répondu dans le délai court.
+    case muette
+
+    /// Réponse d'après l'échec d'une demande à l'app ; `nil` si elle a réussi.
+    init?(echec erreur: AXError) {
+        switch erreur {
+        case .success: return nil
+        case .cannotComplete: self = .muette
+        case .apiDisabled: self = .inconnue
+        default: self = .pasReduite
+        }
+    }
 }
 
 /// Une lecture des fenêtres affichées pour la mesure de la place libre.
@@ -51,8 +72,8 @@ extension FenetresSysteme {
         []
     }
 
-    func estReduite(_: CGWindowID, pid _: pid_t) -> Bool {
-        false
+    func reduction(de _: CGWindowID, pid _: pid_t) -> ReductionFenetre {
+        .pasReduite
     }
 
     func nature(de _: pid_t) -> NatureApp {
@@ -153,14 +174,32 @@ struct FenetresCGWindowList: FenetresSysteme {
         }
     }
 
-    func estReduite(_ fenetre: CGWindowID, pid: pid_t) -> Bool {
-        guard NSRunningApplication(processIdentifier: pid)?.isHidden == false,
-              let element = ElementsAX.fenetre(fenetre, pid: pid, delai: 0.2)
-        else {
-            return false
+    func reduction(de fenetre: CGWindowID, pid: pid_t) -> ReductionFenetre {
+        guard NSRunningApplication(processIdentifier: pid)?.isHidden == false else { return .inconnue }
+        let delai: Float = 0.2
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, delai)
+        var valeur: CFTypeRef?
+        let liste = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &valeur)
+        if let echec = ReductionFenetre(echec: liste) {
+            return echec
         }
-        let reduite: Bool? = ElementsAX.attribut(element, kAXMinimizedAttribute as String)
-        return reduite == true
+        guard NumeroFenetreAX.disponible else { return .pasReduite }
+        for element in valeur as? [AXUIElement] ?? [] {
+            AXUIElementSetMessagingTimeout(element, delai)
+            switch NumeroFenetreAX.demander(element) {
+            case .success(fenetre):
+                var reduite: CFTypeRef?
+                let lecture = AXUIElementCopyAttributeValue(element, kAXMinimizedAttribute as CFString, &reduite)
+                return ReductionFenetre(echec: lecture) ?? (reduite as? Bool == true ? .reduite : .pasReduite)
+            case let .failure(erreur) where erreur.code == .cannotComplete:
+                // L'app s'est figée en route : la fenêtre cherchée est peut-être la suivante.
+                return .muette
+            default:
+                continue
+            }
+        }
+        return .pasReduite
     }
 
     func nature(de pid: pid_t) -> NatureApp {

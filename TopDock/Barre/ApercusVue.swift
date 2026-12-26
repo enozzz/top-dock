@@ -23,6 +23,7 @@ final class ApercusVue: NSView {
     var clicDroit: ((Int, NSPoint) -> Void)?
     /// Clic du milieu sur une miniature : son rang.
     var clicMilieu: ((Int) -> Void)?
+    var clicMilieuBureau: ((UInt64) -> Void)?
     /// La souris a quitté le panneau.
     var sortie: (() -> Void)?
     /// Bouton « Modifier le groupe » de l'en-tête d'un aperçu groupé.
@@ -161,6 +162,8 @@ final class ApercusVue: NSView {
             plus.contentsScale = echelle
             entete.contentsScale = echelle
             miniatures.forEach { $0.changerEchelle(echelle) }
+            groupe.changerEchelle(echelle)
+            blocs.changerEchelle(echelle)
         }
     }
 

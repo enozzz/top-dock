@@ -14,6 +14,11 @@ extension BarresController {
         else {
             return false
         }
+        // De retour sur une pastille : la sortie n'est plus à vérifier, et le « + » effacé avant la fin du survol
+        // revient sans attendre.
+        verificationSortie?.cancel()
+        verificationSortie = nil
+        barre.panel.vue.plusEstompes = false
         suivreAjout(identifiant: identifiant, index: index)
         differerEntree(identifiant: identifiant, index: index, bureau: bureau, delai: delai)
         return true
@@ -32,6 +37,13 @@ extension BarresController {
         return .milliseconds(Int((secondes * 1000).rounded()))
     }
 
+    /// Le survol qui attendait son délai (ou le retour depuis le « + ») ne montrera pas son bureau.
+    func oublierEntreeDifferee() {
+        entreeDifferee?.cancel()
+        entreeDifferee = nil
+        outilsBureaux.entreeSuspendue = nil
+    }
+
     /// Début d'un survol après `delai` (celui réglé par défaut), annulé si la souris quitte la pastille avant ; puis
     /// le logo sous la souris est relu (ses aperçus dépendent du bureau affiché).
     func differerEntree(identifiant: String, index: Int, bureau: UInt64, delai: Duration? = nil) {
@@ -48,8 +60,10 @@ extension BarresController {
             }
             guard let self, !Task.isCancelled else { return }
             entreeDifferee = nil
+            // Retrouvée par son bureau : une disposition a pu changer son rang pendant l'attente.
+            guard let rang = barres[identifiant]?.contenus.firstIndex(where: { $0.bureau == bureau }) else { return }
             masquage.premierSurvol.remove(identifiant)
-            entrer(identifiant: identifiant, index: index, differee: true)
+            entrer(identifiant: identifiant, index: rang, differee: true)
             if let suivi = barres[identifiant]?.panel.suiviLogos, let pastille = suivi.pastille {
                 survolerLogo(identifiant: identifiant, index: pastille, fenetre: suivi.logo?.fenetre)
             }

@@ -94,11 +94,11 @@ struct GeometrieGeste: Equatable {
     var bureaux: [ZoneBureau] = []
 
     /// La pastille d'un autre bureau : sa zone va du haut de l'écran à un peu sous la pastille, sur sa
-    /// largeur (pas l'écart avec ses voisines).
+    /// largeur et la moitié de l'écart avec ses voisines où l'on peut aussi envoyer (`ChoixCible.jointives`).
     struct ZoneBureau: Equatable {
         let barre: String
         let bureau: UInt64
-        let zone: CGRect
+        var zone: CGRect
     }
 
     /// La pastille d'un autre bureau sous la souris (point non borné), hors de la pastille d'origine.
@@ -163,6 +163,24 @@ enum ChoixCible {
             width: pastille.width,
             height: pastille.maxY + toleranceSousBureau - haut
         )
+    }
+
+    /// Les zones des pastilles d'une barre, de gauche à droite (`nil` : une pastille où rien n'est envoyé, celle
+    /// d'origine ou l'étagère), chacune étendue jusqu'au milieu de l'écart avec sa voisine : d'une pastille à la
+    /// suivante, l'objet glissé vise toujours l'une des deux. Dans un écart sans cible, il reviendrait un instant
+    /// au bord de sa pastille d'origine.
+    static func jointives(_ zones: [GeometrieGeste.ZoneBureau?]) -> [GeometrieGeste.ZoneBureau] {
+        var zones = zones
+        for rang in zones.indices.dropLast() {
+            guard let gauche = zones[rang], let droite = zones[rang + 1], gauche.zone.maxX < droite.zone.minX else {
+                continue
+            }
+            let milieu = (gauche.zone.maxX + droite.zone.minX) / 2
+            zones[rang]?.zone.size.width = milieu - gauche.zone.minX
+            zones[rang + 1]?.zone.origin.x = milieu
+            zones[rang + 1]?.zone.size.width = droite.zone.maxX - milieu
+        }
+        return zones.compactMap(\.self)
     }
 
     /// Le point borné au cadre : le centre du fantôme suit la souris sans sortir de la pastille, collé

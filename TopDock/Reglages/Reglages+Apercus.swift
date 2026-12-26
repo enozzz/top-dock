@@ -122,7 +122,10 @@ extension Reglages {
             guard iconesDe == .tousLesBureaux else { return .autresBureaux }
             return ou == .bureauxDeLEcran || porteeIconesSeules == .unifie ? nil : .autresEcrans
         }
-        guard bureauxMontres != .courant, iconesDe == .tousLesBureaux else { return .autresBureaux }
+        // Le bureau affiché d'un écran garde ses icônes avec « Icônes du bureau courant ».
+        guard bureauxMontres != .courant, iconesDe == .tousLesBureaux || ou == .bureauxAffiches else {
+            return .autresBureaux
+        }
         return ou == .bureauxDeLEcran || porteeBureaux == .unifie ? nil : .autresEcrans
     }
 

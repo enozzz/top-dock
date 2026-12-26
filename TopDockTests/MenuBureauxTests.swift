@@ -62,6 +62,37 @@ final class MenuBureauxTests: XCTestCase {
         await attendreQue("fenêtre au premier plan") { mt.actions.premierPlan.map(\.id) == [12] }
     }
 
+    /// Une icône par app : le sous-menu mène quand même à chaque fenêtre, nommée par son titre.
+    func testIconesReunies_chaqueFenetreCompteeEtListee() async throws {
+        let mt = montageAccessible(self)
+        mt.fenetres.titresConnus = [10: "Page A", 11: "Page B", 12: "Notes"]
+        mt.barres.reglages.regrouperParApp = true
+        mt.barres.rafraichir(force: true)
+        let deux = try element(mt.barres.elementsMenuBureaux(noms: noms), "Bureau 2 — 3 fenêtres")
+        XCTAssertEqual(
+            deux.submenu?.items.map(\.title),
+            ["Aller au bureau 2", "App 1 — Page A", "App 1 — Page B", "App 2 — Notes"]
+        )
+        let contenu = try XCTUnwrap(mt.barres.barres["A"]?.contenus[safe: 1])
+        XCTAssertFalse(contenu.fenetres.contains { $0.id == 11 }, "réunie sous l'icône de la 10")
+        try choisir(deux.submenu, "App 1 — Page B")
+        await attendreQue("fenêtre au premier plan") { mt.actions.premierPlan.map(\.id) == [11] }
+    }
+
+    /// « Icônes seules », une pastille pour tous les bureaux : pas de « Bureau 0 », ni à rejoindre ni à fermer.
+    func testIconesSeules_pasDeBureauZero() {
+        let mt = montageAccessible(self, gestion: GestionBureauxFactice())
+        mt.barres.reglages.contenu = .iconesSeules
+        mt.barres.rafraichir(force: true)
+        let elements = mt.barres.elementsMenuBureaux(noms: noms)
+        XCTAssertEqual(elements.map(\.title), ["Écran intégré", "3 fenêtres", "DELL U2720Q", "Aucune fenêtre"])
+        XCTAssertEqual(
+            elements[1].submenu?.items.map(\.title),
+            ["App 1", "App 1", "App 2", "", "Nouveau bureau à la fin"]
+        )
+        XCTAssertEqual(elements[3].submenu?.items.map(\.title), ["Nouveau bureau à la fin"])
+    }
+
     func testSousMenu_bureauRetrouveParSonIdentifiant() throws {
         let mt = montageAccessible(self)
         let trois = try element(mt.barres.elementsMenuBureaux(noms: noms), "Bureau 3 — aucune fenêtre")
@@ -169,5 +200,17 @@ final class MenuBureauxTests: XCTestCase {
         XCTAssertEqual(demandes, 2)
         XCTAssertEqual(Array(menu.items.prefix(4).map(\.title)), ["Bureaux", "Bureau 1", "Bureau 2 — affiché", ""])
         XCTAssertEqual(menu.items.count(where: { $0.title == "Préférences…" }), 1, "l'ancienne section remplacée")
+    }
+
+    /// Les étapes de création et de fermeture vont au journal d'activité, donc au rapport.
+    func testOperation_noteeAuJournalDActivite() {
+        let activite = JournalActivite()
+        let gestion = GestionBureauxFactice()
+        let mt = Montage(gestionBureaux: gestion, activite: activite)
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.barres.operationsBureaux.signaler = { _ in }
+        mt.barres.operationsBureaux.annoncer = { _ in }
+        mt.barres.operationsBureaux.journal("étape")
+        XCTAssertEqual(activite.entrees().filter { $0.categorie == .operation }.map(\.texte), ["étape"])
     }
 }

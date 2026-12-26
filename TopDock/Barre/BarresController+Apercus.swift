@@ -19,13 +19,15 @@ extension BarresController {
             bureauAffiche: { [weak self] ecran, bureau in self?.bureauAfficheOuVu(ecran, bureau) ?? false },
             mouvementsSouris: dependances.sourisApercus ?? SourisSysteme(),
             murSouris: dependances.murSouris,
-            attendre: dependances.attendre
+            attendre: dependances.attendre,
+            molette: molette
         )
     }
 
     /// Crée les aperçus (à la création du contrôleur ; les tests en passent d'autres dépendances).
     func brancherApercus(_ choisies: DependancesApercus? = nil) {
         apercus?.fermer()
+        apercus?.arreterRelais()
         guard let dependancesApercus = choisies ?? dependancesApercus().map(avecBarreMenusRetenue) else { return }
         let apercus = Apercus(dependances: dependancesApercus)
         apercus.clic = { [weak self] fenetre, identifiant, bureau in
@@ -62,6 +64,8 @@ extension BarresController {
         apercus.faireDeLaPlace = { [weak self] logo in self?.faireDeLaPlace(logo) ?? false }
         apercus.pastilleBarre = { [weak self] logo in self?.cadrePastille(logo) }
         apercus.rangerSousLaBarre = { [weak self] identifiant in self?.rangerApercusSousLaBarre(identifiant) }
+        apercus.accueilRepris = { [weak self] in self?.accueillirDansLesApercus() }
+        brancherFermetures(apercus)
         apercus.reglerPour = { [weak self] apercus, logo in self?.reglerApercus(apercus, pour: logo) }
         self.apercus = apercus
     }
@@ -83,9 +87,13 @@ extension BarresController {
         index.flatMap { barres[identifiant]?.contenus[safe: $0] }.map { pastilleCourante(identifiant, $0) } ?? false
     }
 
-    func pastilleCourante(_ identifiant: String, _ contenu: ContenuPastille) -> Bool {
+    func pastilleCourante(
+        _ identifiant: String,
+        _ contenu: ContenuPastille,
+        espaces: [BureauxEcran]? = nil
+    ) -> Bool {
         // Le bureau affiché d'un autre écran est le bureau courant de cet écran-là.
-        contenu.bureau == bureauCourant(contenu.ecranAutre ?? identifiant)
+        contenu.bureau == bureauCourant(contenu.ecranAutre ?? identifiant, espaces: espaces)
     }
 
     /// Pastille et logo sous la souris dans la barre `identifiant` (`nil` : sur aucun logo, ou sur aucune
@@ -103,10 +111,11 @@ extension BarresController {
             return
         }
         let courant = pastilleCourante(identifiant, index)
-        // L'étagère n'a pas d'aperçus : ses icônes sont des apps sans fenêtre.
+        // L'étagère n'a pas d'aperçus : ses icônes sont des apps sans fenêtre (une fenêtre fermée non plus).
         if let index, let contenu = barres[identifiant]?.contenus[safe: index],
-           contenu.etagere || id.map({ contenu.placees[$0] != nil }) == true
+           contenu.etagere || id.map({ sansApercu($0, contenu, courant: courant) }) == true
         {
+            guard id.map(apercus.resterOuverts(sur:)) != true else { return }
             apercus.survoler(nil, loupe: false)
             return
         }
@@ -261,6 +270,7 @@ extension BarresController {
         apercus.taille = profil.taille
         apercus.memeApp = profil.memeApp
         apercus.sansClic = reglages.optionsSansClic
+        apercus.fermeAussitot = reglages.momentFermeture == .aussitot
         apercus.alignerIcones = profil.iconesAlignees
         apercus.loupeIcones = profil.loupeIconesPosees
         apercus.visee = profil.visee
@@ -315,7 +325,7 @@ extension BarresController {
         // chaque coloration. Les fenêtres réduites gardent leur dernière capture (macOS ne les capture plus) : leurs
         // aperçus la montrent, marquée ancienne. Les fenêtres secondaires gardent aussi la leur (dans l'aperçu de leur
         // app). Comparé sans l'ordre : un changement de récence ne jette aucune capture en attente.
-        let ouvertes = fenetresOuvertes
+        let ouvertes = fenetresOuvertes.union(fermetures.parties)
         if ouvertes != capturesGardees {
             capturesGardees = ouvertes
             dependances.captures?.garder(ouvertes)
@@ -418,9 +428,12 @@ extension BarresController {
     /// Clic sur une miniature : même chemin que le clic sur un logo (bureau validé, fenêtre au premier plan ; une
     /// fenêtre groupée amène tout son groupe). La pastille est retrouvée au moment du clic ; bureau disparu : rien.
     private func cliquerApercu(_ fenetre: Fenetre, identifiant: String, bureau: UInt64) {
-        guard !operationExclusive, let barre = barres[identifiant], barre.visible else { return }
-        // Fenêtre d'ailleurs (autre écran, ou pastille repartie) : son bureau, sur son écran, puis elle
-        // devant. Un bureau disparu entre-temps : rien.
+        guard !operationExclusive, let barre = barres[identifiant], barre.visible else {
+            apercus?.arreterRelais()
+            return
+        }
+        annulerFermeture(app: fenetre.bundle)
+        // Fenêtre d'ailleurs (autre écran, ou pastille repartie) : son bureau, puis elle devant. Bureau disparu : rien.
         guard let index = barre.contenus.firstIndex(where: { $0.bureau == bureau && $0.ecranAutre == nil }) else {
             rejoindreEtAfficher(fenetre, bureau: bureau, enTete: true)
             return

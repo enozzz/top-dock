@@ -85,7 +85,7 @@ extension BarreVue {
             // Par les caches de la vue : un calque neuf (étagère revenue au survol) ne relit pas le disque.
             calques.poserImage(gris ? iconeEteinte(bundle) : iconeEnCache(bundle), pour: id)
         }
-        logo.opacity = eteinte ? style.opacite * Self.attenuationEteinte : style.opacite
+        calques.poserOpacitePropre(eteinte ? style.opacite * Self.attenuationEteinte : style.opacite, pour: id)
         let point = logo.sublayers?.first { $0.name == Self.nomPointEtagere }
         guard !eteinte else {
             point?.removeFromSuperlayer()

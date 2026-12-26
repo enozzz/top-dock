@@ -290,9 +290,9 @@ extension BarresController {
         let zone = barre.ecran.zoneBarre(a: disposition.x)
         let bouton = rangAjout(barre.contenus, barre: identifiant)
         let priorites = prioritesExtension(barre.contenus, ecran: identifiant)
-        // Logos coupés : ils s'affichent en entier et le « + » vient avec (un seul glissement). Rien à
-        // étendre : le « + » n'apparaît qu'après une courte pause du survol (pas de glissement à chaque
-        // passage de la souris).
+        // Logos coupés : ils s'affichent en entier et le « + » vient avec (un seul glissement). Pastilles révélées
+        // seules : de même (`appliquerRevelation`). Rien ne glisse : le « + » n'apparaît qu'après une courte pause du
+        // survol (pas de glissement à chaque passage de la souris).
         guard reglages.extensionAuSurvol,
               let logosEtendus = parametres.etendre(
                   disposition,
@@ -304,9 +304,8 @@ extension BarresController {
               )
         else {
             if revelee != nil || gardees {
-                appliquerExtension(disposition, identifiant: identifiant)
-            }
-            if bouton != nil {
+                appliquerRevelation(disposition, identifiant: identifiant, ancre: ancre, bouton: bouton)
+            } else if bouton != nil {
                 differerBoutonAjout(identifiant: identifiant)
             }
             return
@@ -467,6 +466,7 @@ extension BarresController {
         vue.agrandissement = { [weak self] agrandir in self?.agrandir(identifiant: identifiant, agrandir) }
         // Les tests lisent les cadres d'arrivée sans horloge d'images (le chemin : `LissageLoupeTests`).
         vue.loupeLissee = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+        vue.monteeLoupe = { [weak self] bilan in self?.noter(.survol, "loupe de \(identifiant) : \(bilan)") }
         vue.entree = { [weak self] index in self?.entrer(identifiant: identifiant, index: index) }
         vue.sortie = { [weak self] in self?.quitterPastille() }
         vue.sortieIgnoreeSignalee = { [weak self] in self?.surveillerSouris() }
@@ -479,8 +479,8 @@ extension BarresController {
         vue.clicLogo = { [weak self] index, fenetre in
             self?.cliquerLogoGeste(identifiant: identifiant, index: index, fenetre: fenetre)
         }
-        vue.clicBordHaut = { [weak self] index in
-            self?.cliquerBordHaut(identifiant: identifiant, index: index) ?? false
+        vue.clicPrioritaire = { [weak self] index, fenetre, enHaut in
+            self?.cliquerEnPriorite(identifiant: identifiant, index: index, fenetre: fenetre, enHaut: enHaut) ?? false
         }
         vue.clicDroit = { [weak self] index, fenetre, evenement in
             self?.ouvrirMenu(identifiant: identifiant, index: index, fenetre: fenetre, evenement: evenement)
@@ -491,6 +491,7 @@ extension BarresController {
         brancherSelection(vue, identifiant: identifiant)
         brancherRangementAccessible(vue, identifiant: identifiant)
         brancherGroupes(vue, identifiant: identifiant)
+        suivreApparence(vue, identifiant: identifiant)
         return panel
     }
 }

@@ -186,11 +186,21 @@ final class ApercuReelPanel: NSPanel {
         }
     }
 
+    /// S'efface en `duree`, sur place, et laisse passer les clics ; `cacher` ensuite libère l'image.
+    func effacer(_ duree: Duration) {
+        ignoresMouseEvents = true
+        NSAnimationContext.runAnimationGroup { contexte in
+            contexte.duration = duree / .seconds(1)
+            animator().alphaValue = 0
+        }
+    }
+
     /// Retire l'aperçu, et ramène la fenêtre à un cadre minuscule : sa mémoire est libérée.
     func cacher() {
         calque.contents = nil
         image = nil
         fenetre = nil
+        ignoresMouseEvents = true
         guard isVisible || frame.width > 1 else { return }
         orderOut(nil)
         alphaValue = 0

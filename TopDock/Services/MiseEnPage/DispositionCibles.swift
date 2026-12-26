@@ -87,12 +87,19 @@ extension ParametresMiseEnPage {
             bouton.debutZone += total
             ouverte.boutonAjout = bouton
         }
-        // Barre étendue qui remplit sa zone : ses voisines rendent la place des cibles.
+        // Barre étendue qui remplit sa zone : ses voisines cèdent la place des cibles.
+        let avant = ouverte.pastilles.map(\.largeur)
         resserrer(&ouverte, sauf: index, de: ouverte.largeur - (largeurEcran - debut))
+        let cedees = zip(avant, ouverte.pastilles).map { $0 - $1.largeur }
         let voulu = disposition.x - placeG
         let x = max(debut, min(voulu, largeurEcran - ouverte.largeur)).rounded(.down)
         ouverte.x = x
-        ouverte.pastilles[index].cibles = PlaceCibles(gauche: gauche, droite: droite, decalageBarre: x - disposition.x)
+        ouverte.pastilles[index].cibles = PlaceCibles(
+            gauche: gauche,
+            droite: droite,
+            decalageBarre: x - disposition.x,
+            cedees: cedees
+        )
         return ouverte
     }
 
@@ -140,6 +147,22 @@ extension ParametresMiseEnPage {
             bouton.debutZone -= total
             fermee.boutonAjout = bouton
         }
+        rendre(cibles.cedees, a: &fermee)
         return fermee
+    }
+
+    /// Rend à chaque pastille ce qu'elle a cédé à l'ouverture des cibles. Rien si des pastilles sont arrivées ou
+    /// parties entre-temps : les rangs ne sont plus les mêmes.
+    private func rendre(_ cedees: [CGFloat], a disposition: inout DispositionBarre) {
+        guard cedees.count == disposition.pastilles.count, cedees.contains(where: { $0 > 0 }) else { return }
+        for (rang, cedee) in cedees.enumerated() where cedee > 0 {
+            let logos = disposition.pastilles[rang].logos
+            disposition.pastilles[rang].largeur += cedee
+            disposition.pastilles[rang].logos = disposerLogos(
+                logos.positions.count + logos.reste,
+                dans: disposition.pastilles[rang]
+            )
+        }
+        enchainer(&disposition)
     }
 }

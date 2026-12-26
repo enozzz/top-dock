@@ -70,6 +70,18 @@ final class ModelePreferences: ObservableObject {
         avantRetablissement = avant
     }
 
+    /// Raccourci dont le champ attend une combinaison : un seul à la fois, sinon la même irait à plusieurs.
+    @Published private(set) var raccourciArme: Reglages.ActionRaccourci?
+
+    /// Arme le champ de cette action (et désarme celui qui attendait), ou le désarme s'il attend encore.
+    func armer(_ action: Reglages.ActionRaccourci, _ oui: Bool) {
+        if oui {
+            raccourciArme = action
+        } else if raccourciArme == action {
+            raccourciArme = nil
+        }
+    }
+
     /// Écran dont on personnalise les réglages (`ModelePreferences+Surcharges`) ; `nil` : le premier.
     @Published var ecranPersonnalise: String?
     /// Page « Position dans la barre » : écran réglé (`nil` : tous les écrans).

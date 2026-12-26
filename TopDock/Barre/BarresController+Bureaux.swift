@@ -59,6 +59,9 @@ final class OutilsBureaux {
         attendre = dependances.attendre
         operations.signaler = { [weak self] in self?.afficherSignalement?($0) }
         operations.retirerSignalement = { [weak self] in self?.bulle.retirer(ecran: $0) }
+        if let activite = dependances.activite {
+            operations.journal = { activite.noter(.operation, $0) }
+        }
     }
 }
 
@@ -154,11 +157,13 @@ extension BarresController {
 
     /// « Fermer le bureau » : on quitte d'abord ce bureau s'il est affiché (Mission Control ne ferme
     /// pas le bureau affiché), pour le bureau de départ du survol ou, à défaut, son voisin.
-    /// Renvoie la tâche de l'opération (sa fin), `nil` si elle n'est pas lancée.
+    /// Renvoie la tâche de l'opération (sa fin), `nil` si elle n'est pas lancée. `montre` : seulement si sa pastille
+    /// est
+    /// toujours dans la barre.
     @discardableResult
-    func fermerBureau(identifiant: String, bureau: UInt64) -> Task<Void, Never>? {
+    func fermerBureau(identifiant: String, bureau: UInt64, montre: Bool = true) -> Task<Void, Never>? {
         guard actif, !operationExclusive, let barre = barres[identifiant],
-              barre.contenus.contains(where: { $0.bureau == bureau }),
+              !montre || barre.contenus.contains(where: { $0.bureau == bureau }),
               operationsBureaux.peutFermer(bureau, ecran: identifiant),
               !signalerIndisponible(identifiant) else { return nil }
         let depart = departOperation(identifiant)
@@ -203,9 +208,7 @@ extension BarresController {
         verificationSortie = nil
         survol = nil
         ignorerJusquaSortie = true
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
-        outilsBureaux.entreeSuspendue = nil
+        oublierEntreeDifferee()
         barre.panel.vue.oublierSurvol()
         // Plus rien de teint : la pastille quittée pour le « + » restait survolée jusqu'au clic.
         oublierPastilleSurvolee()
@@ -389,6 +392,7 @@ extension BarresController {
         let pid = fenetre.pid
         let fenetres = dependances.fenetres
         let avant = await Task.detached { Set(fenetres.toutes(de: pid).map(\.id)) }.value
+        attendreOuverture(de: fenetre.bundle)
         let utilise = await Task.detached { menusApps.ouvrir(moyen, pid: pid) }.value
         let nom = dependances.actions.nomApp(pid) ?? fenetre.bundle
         guard let utilise else {
@@ -408,6 +412,8 @@ extension BarresController {
                 DuplicationGroupe.nouvelles(avant: avant, apres: fenetres.affichees(), pid: pid)
             }.value
             if !nouvelles.isEmpty {
+                // Vue ici avant l'index : son icône entre dans la pastille sans attendre sa prochaine lecture.
+                dependances.index.rafraichir()
                 return
             }
         }

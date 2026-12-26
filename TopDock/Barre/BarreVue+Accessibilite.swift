@@ -210,7 +210,7 @@ extension BarreVue {
     }
 
     private func appsAccessibles(_ contenu: ContenuPastille) -> [String] {
-        TextesAccessibilite.apps(contenu.fenetres, nom: accessibilite.nomApp)
+        TextesAccessibilite.apps(contenu.etagere ? contenu.fenetres : contenu.vraiesFenetres, nom: accessibilite.nomApp)
     }
 
     func libelleAccessible(pastille bureau: UInt64) -> String? {
@@ -220,9 +220,10 @@ extension BarreVue {
         }
         return TextesAccessibilite.pastille(
             numero: contenu.numero,
+            ecran: contenu.ecranAutre == nil ? nil : contenu.numeroEcran,
             affiche: bureau == accessibilite.affiche,
             selectionne: accessibilite.selectionne(bureau, nil),
-            fenetres: contenu.fenetres.count,
+            fenetres: contenu.vraiesFenetres.count,
             apps: appsAccessibles(contenu)
         )
     }
@@ -250,9 +251,14 @@ extension BarreVue {
         )
     }
 
-    /// Fenêtres de la même app sur ce bureau.
+    /// Fenêtres de la même app sur ce bureau ; rien pour une app sans fenêtre (étagère, icône placée), que son
+    /// libellé dit déjà.
     func aideAccessible(logo id: CGWindowID, bureau: UInt64) -> String? {
-        guard let (contenu, fenetre) = fenetreAccessible(id, bureau: bureau) else { return nil }
+        guard let (contenu, fenetre) = fenetreAccessible(id, bureau: bureau), !contenu.etagere,
+              contenu.placees[id] == nil
+        else {
+            return nil
+        }
         let nombre = TextesAccessibilite.nombreFenetres(contenu.toutesLesFenetres.count { $0.bundle == fenetre.bundle })
         // Un logo groupé : ce que fait le clic (tout le groupe, ou cette fenêtre si le groupe est devant).
         guard accessibilite.groupe(id) != nil else { return nombre }

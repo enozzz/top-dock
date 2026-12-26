@@ -91,9 +91,7 @@ final class DispositionProprietesTests: XCTestCase {
         for essai in 0 ..< 3000 {
             let place = placeAuHasard(&generateur)
             let logos = logosAuHasard(&generateur)
-            guard !logos.isEmpty else { continue }
-            let actif = Int.random(in: 0 ..< logos.count, using: &generateur)
-            guard let disposition = parametres.disposer(logos: logos, place: place) else { continue }
+            guard !logos.isEmpty, let disposition = parametres.disposer(logos: logos, place: place) else { continue }
             // Ancre au début, à la fin et au hasard.
             for ancre in Set([0, logos.count - 1, Int.random(in: 0 ..< logos.count, using: &generateur)]) {
                 let contexte = "essai \(essai) : \(place), logos \(logos), ancre \(ancre)"

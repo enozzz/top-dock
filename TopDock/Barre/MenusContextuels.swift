@@ -100,7 +100,7 @@ final class MenusContextuels: NSObject {
                 self?.fermerBureau?(bureau)
             }
             fermer.isEnabled = offre.fermeturePossible
-            fermer.toolTip = offre.infobulleFermeture(fenetres: contenu.fenetres.count)
+            fermer.toolTip = offre.infobulleFermeture(fenetres: contenu.vraiesFenetres.count)
         }
         return menu
     }
@@ -209,16 +209,17 @@ final class MenusContextuels: NSObject {
     /// Le Finder ne se quitte pas (le Dock ne le propose pas non plus).
     nonisolated static let finder = "com.apple.finder"
 
+    /// Ni le Finder, ni Coup d'œil (un service de macOS, pas une app) ne se quittent.
+    nonisolated static func seQuitte(_ bundle: String) -> Bool {
+        bundle != finder && !bundle.hasPrefix(ClasseurFenetres.prefixeCoupDOeil)
+    }
+
     /// « Quitter », comme dans le Dock : l'app entière, toutes ses fenêtres, à part de « Fermer la fenêtre ».
-    /// Ni pour le Finder, ni pour Coup d'œil (un service de macOS, pas une app), ni sans vrai processus (`pid` 0
-    /// d'une app éteinte de l'étagère, `pid` négatif d'une icône placée). L'app qui a des documents à enregistrer le
+    /// Seulement pour une app qui se quitte (`seQuitte`) et a un vrai processus (ni `pid` 0 d'une app éteinte de
+    /// l'étagère, ni `pid` négatif d'une icône placée). L'app qui a des documents à enregistrer le
     /// demande elle-même : Top Dock ne force rien.
     func ajouterQuitter(_ menu: NSMenu, fenetre: Fenetre) {
-        guard fenetre.bundle != Self.finder, !fenetre.bundle.hasPrefix(ClasseurFenetres.prefixeCoupDOeil),
-              fenetre.pid > 0
-        else {
-            return
-        }
+        guard Self.seQuitte(fenetre.bundle), fenetre.pid > 0 else { return }
         ajouter(menu, String(localized: "Quitter", comment: "Menu: quit the app")) { [weak self] in
             self?.actions.quitterApp(fenetre.pid)
             self?.apresAction?()

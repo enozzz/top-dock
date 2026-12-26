@@ -96,6 +96,7 @@ extension BarresController {
         guard actif, !menuOuvert else { return }
         // Appui laissé passer sous la barre, aperçus ouverts : ce qui est dessous le reçoit, l'interface se referme.
         if clic.phase == .passage {
+            apercus?.arreterRelais()
             traverser(clic.point)
             return
         }
@@ -109,6 +110,11 @@ extension BarresController {
         if clic.bouton == .droit, refuserClicDroitPendantOperation() {
             return
         }
+        if clic.bouton == .milieu {
+            molette.noterClic(a: horloge())
+        }
+        // Une fenêtre choisie juste avant dans les aperçus : son image ne reste pas devant ce que ce clic montre.
+        apercus?.arreterRelais()
         // Le clic d'un appui retenu est rendu au relâchement : il garde les touches de l'appui.
         selection.modificateursAppui = clic.modificateurs
         if recevoirApercus(clic) || commencerTirage(clic) || retenirEtNoterAppui(clic) {
@@ -183,7 +189,7 @@ extension BarresController {
         lignes.append(ligneSortiePassage())
         lignes.append("Curseur en arrière-plan : \(curseurArrierePlan ? "autorisé" : "REFUSÉ")")
         lignes += [dependances.basculeEmportee?.ligneDiagnostic, operationsBureaux.ligneDiagnostic].compactMap(\.self)
-        lignes += [ligneEnvoi].compactMap(\.self)
+        lignes += [ligneEnvoi, ligneAjustements, ligneFermetures].compactMap(\.self)
         lignes += lignesGlissement()
         lignes.append(ligneSelection())
         lignes += lignesCadresSelection()
@@ -236,7 +242,10 @@ extension BarresController {
 
     /// Lignes du diagnostic sur les aperçus ouverts : leurs fenêtres, et les logos posés sur elles.
     private func lignesApercus() -> [String] {
-        guard let apercus, apercus.ouvert else { return [] }
+        guard let apercus, apercus.ouvert else {
+            return dependances.captures?.suspendues == true
+                ? ["Captures des aperçus : SUSPENDUES (refusées par macOS)"] : []
+        }
         var lignes: [String] = []
         let ids = apercus.fenetres.map(\.id)
         let devant = apercus.panel.vue.miniatureDevant.flatMap { ids.indices.contains($0) ? ids[$0] : nil }

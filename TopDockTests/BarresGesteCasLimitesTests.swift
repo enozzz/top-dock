@@ -183,13 +183,23 @@ final class BarresGesteCasLimitesTests: BancGroupes {
         let mt = monter(menusApps: menus)
         let depart = try logo(mt, "A", f10, bureau: 1)
         glisser([depart, vers(depart, dy: 6)])
-        echap.appuyer()
-        relacher(vers(depart, dy: 6))
         let barre = try XCTUnwrap(mt.barres.barres["A"])
         let vue = barre.panel.vue
+        // Horloge des calques arrêtée : le glissement est lu 50 ms après son début, même sur un Mac chargé.
+        let couche = try XCTUnwrap(vue.layer)
+        let debut = couche.convertTime(CACurrentMediaTime(), from: nil)
+        couche.speed = 0
+        couche.timeOffset = debut
+        CATransaction.flush()
+        echap.appuyer()
+        relacher(vers(depart, dy: 6))
         XCTAssertTrue(vue.enGlissement, "la pastille se referme en glissant")
         CATransaction.flush()
+        couche.timeOffset = debut + 0.05
+        CATransaction.flush()
         XCTAssertNotNil(vue.calques(du: 1)?.fond.presentation(), "les cadres affichés sont lus")
+        let pastille = try XCTUnwrap(vue.calques(du: 1)?.fond)
+        XCTAssertNotEqual(BarreVue.cadreAffiche(pastille).width, pastille.frame.width, "encore en train de glisser")
         let origine = mt.barres.origineHaut(barre)
         // Pas f12 : le dernier logo, encore décalé par la cible de gauche, dépasse sa pastille déjà resserrée.
         for fenetre in [f10, f11] {

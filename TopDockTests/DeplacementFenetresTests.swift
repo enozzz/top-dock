@@ -202,6 +202,22 @@ final class DeplacementFenetresTests: XCTestCase {
         )
     }
 
+    /// L'écart entre deux pastilles où envoyer se partage en son milieu ; celui qui borde une pastille sans envoi
+    /// (`nil` : celle d'origine, l'étagère) ne vise rien.
+    func testJointives_lEcartEntreDeuxPastillesSePartage() {
+        func zone(_ bureau: UInt64, _ debut: CGFloat, _ fin: CGFloat) -> GeometrieGeste.ZoneBureau {
+            .init(barre: "A", bureau: bureau, zone: CGRect(x: debut, y: 0, width: fin - debut, height: 40))
+        }
+        let zones = [zone(1, 0, 50), nil, zone(3, 110, 150), zone(4, 156, 200), zone(5, 220, 260), nil]
+        XCTAssertEqual(
+            ChoixCible.jointives(zones),
+            [zone(1, 0, 50), zone(3, 110, 153), zone(4, 153, 210), zone(5, 210, 260)]
+        )
+        XCTAssertEqual(ChoixCible.jointives([]), [])
+        let chevauchees = [zone(1, 0, 50), zone(2, 40, 90)]
+        XCTAssertEqual(ChoixCible.jointives(chevauchees), chevauchees, "sans écart, rien ne change")
+    }
+
     func testBureauSous_pasDansLaPastilleDOrigine() {
         let origine = CGRect(x: 0, y: 0, width: 100, height: 30)
         var geometrie = GeometrieGeste(pastille: origine, cibles: [], logos: [])

@@ -93,6 +93,18 @@ final class DefilementBarreTests: XCTestCase {
         mt.barres.menuOuvert = false
     }
 
+    /// Bouton enfoncé sur une pastille : elle ne part pas sous la souris.
+    func testDefilement_refuseBoutonEnfonce() throws {
+        let mt = monter()
+        try mt.sourisSurLaBarre("A")
+        mt.barres.geste.decideur.appuyer(.pastille(ecran: "A", index: 0, bureau: 1), en: mt.ecrans.souris)
+        mt.barres.defiler(identifiant: "A", delta: 5)
+        XCTAssertNil(mt.barres.barreDefilee)
+        mt.barres.geste.decideur.oublier()
+        mt.barres.defiler(identifiant: "A", delta: 5)
+        XCTAssertEqual(mt.barres.barreDefilee, "A")
+    }
+
     func testRedisposition_oublieLaBarreDefilee() throws {
         let mt = monter()
         try mt.sourisSurLaBarre("A")

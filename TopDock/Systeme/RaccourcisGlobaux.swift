@@ -15,8 +15,7 @@ protocol RaccourcisGlobaux: AnyObject {
 @MainActor
 final class RaccourcisCarbon: RaccourcisGlobaux {
     private(set) var refuses: Set<String> = []
-    private var references: [EventHotKeyRef] = []
-    private var actions: [UInt32: String] = [:]
+    private var references: [String: EventHotKeyRef] = [:]
     private var enregistres: [String: Reglages.Raccourci] = [:]
     private var gestionnaire: EventHandlerRef?
     private var rappel: (@MainActor (String) -> Void)?
@@ -26,15 +25,17 @@ final class RaccourcisCarbon: RaccourcisGlobaux {
     func enregistrer(_ raccourcis: [String: Reglages.Raccourci], action: @escaping @MainActor (String) -> Void) {
         rappel = action
         guard raccourcis != enregistres else { return }
-        references.forEach { UnregisterEventHotKey($0) }
-        references = []
-        actions = [:]
+        // Seulement ce qui change : le raccourci tapé, qui met en pause ou reprend, reste en place.
+        for (nom, reference) in references where raccourcis[nom] != enregistres[nom] {
+            UnregisterEventHotKey(reference)
+            references[nom] = nil
+        }
         refuses = []
         enregistres = raccourcis
         guard !raccourcis.isEmpty else { return }
         installerGestionnaire()
-        for (rang, (nom, raccourci)) in raccourcis.sorted(by: { $0.key < $1.key }).enumerated() {
-            let numero = UInt32(rang + 1)
+        for (nom, raccourci) in raccourcis.sorted(by: { $0.key < $1.key }) where references[nom] == nil {
+            guard let numero = Self.numero(nom) else { continue }
             var reference: EventHotKeyRef?
             let statut = RegisterEventHotKey(
                 raccourci.code,
@@ -45,12 +46,17 @@ final class RaccourcisCarbon: RaccourcisGlobaux {
                 &reference
             )
             if statut == noErr, let reference {
-                references.append(reference)
-                actions[numero] = nom
+                references[nom] = reference
             } else {
                 refuses.insert(nom)
             }
         }
+    }
+
+    /// Numéro d'une action, le même quels que soient les autres raccourcis : un appui encore en file quand ils
+    /// changent ne vaut jamais une autre action.
+    nonisolated static func numero(_ nom: String) -> UInt32? {
+        Reglages.ActionRaccourci.allCases.firstIndex { $0.rawValue == nom }.map { UInt32($0 + 1) }
     }
 
     private func installerGestionnaire() {
@@ -77,7 +83,7 @@ final class RaccourcisCarbon: RaccourcisGlobaux {
     }
 
     private func declencher(_ numero: UInt32) {
-        guard let nom = actions[numero] else { return }
+        guard let nom = references.keys.first(where: { Self.numero($0) == numero }) else { return }
         rappel?(nom)
     }
 }

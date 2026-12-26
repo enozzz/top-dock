@@ -58,28 +58,49 @@ extension BarresController {
             let courant = survol?.ecran == identifiant ? survol?.origine : bureauAffiche(identifiant, actif: actif)
             poserLoupe(barre, affiche: courant)
             vue.loupe.agrandissementMax = agrandissementLoupe(identifiant)
-            marquerSelection(identifiant)
-            marquerGroupes(identifiant)
-            marquerFocus(identifiant)
-            let contraste = dependances.apparence.couleurs.accessibilite.contrasteAugmente
-            vue.marquerEtagere(
-                barre.contenus,
-                contraste: contraste,
-                opacite: reglages.opaciteEtagere,
-                enCouleur: reglages.eteintesEnCouleur
-            )
-            estomperAutresEcrans(barre)
+            poserReperes(identifiant)
+            estomperPastilles(barre)
         }
     }
 
-    /// Bureaux unifiés : les pastilles des autres écrans à l'opacité du réglage, les autres pleines.
-    private func estomperAutresEcrans(_ barre: Barre) {
+    /// Repères posés sur les logos après chaque coloration : sélection, groupes, fenêtre au focus, étagère et
+    /// icônes placées.
+    private func poserReperes(_ identifiant: String) {
+        guard let barre = barres[identifiant] else { return }
+        marquerSelection(identifiant)
+        marquerGroupes(identifiant)
+        marquerFocus(identifiant)
+        barre.panel.vue.marquerEtagere(
+            barre.contenus,
+            contraste: dependances.apparence.couleurs.accessibilite.contrasteAugmente,
+            opacite: reglages.opaciteEtagere,
+            enCouleur: reglages.eteintesEnCouleur
+        )
+    }
+
+    /// Branche une barre (à la création de sa fenêtre) : le fond passé du clair au sombre, ou l'inverse, recolore
+    /// ses pastilles, puis ses repères changent de teinte avec elles.
+    func suivreApparence(_ vue: BarreVue, identifiant: String) {
+        let pastilles = vue.fond.apparenceChangee
+        vue.fond.apparenceChangee = { [weak self] in
+            pastilles?()
+            self?.poserReperes(identifiant)
+        }
+    }
+
+    /// Bureaux unifiés : les pastilles des autres écrans à l'opacité du réglage, les autres pleines. Celle d'un bureau
+    /// qui va se fermer s'estompe d'un bloc, comme les logos des fenêtres qui vont se fermer.
+    func estomperPastilles(_ barre: Barre) {
         for contenu in barre.contenus {
-            guard let fond = barre.panel.vue.calques(du: contenu.bureau)?.fond else { continue }
-            let opacite: Float = contenu.ecranAutre == nil ? 1 : Float(reglages.opaciteAutresEcrans)
-            if fond.opacity != opacite {
-                fond.opacity = opacite
+            guard let calques = barre.panel.vue.calques(du: contenu.bureau) else { continue }
+            var opacite: Float = contenu.ecranAutre == nil ? 1 : Float(reglages.opaciteAutresEcrans)
+            if fermetures.bureauxEstompes.contains(contenu.bureau) {
+                opacite *= FermeturesEnAttente.opacite
             }
+            if calques.fond.opacity != opacite {
+                calques.fond.opacity = opacite
+            }
+            estomperLogos(contenu, calques)
         }
     }
 
@@ -141,15 +162,16 @@ extension BarresController {
 
     /// Bureau courant d'un écran : celui de départ pendant un survol (le bureau visité n'est que montré),
     /// sinon le bureau affiché. Les logos des autres bureaux sont inertes (sauf réglage), et les aperçus
-    /// prennent les réglages « Autres bureaux ».
-    func bureauCourant(_ identifiant: String) -> UInt64? {
+    /// prennent les réglages « Autres bureaux ». `espaces` : les bureaux déjà lus, sinon lus ici.
+    func bureauCourant(_ identifiant: String, espaces: [BureauxEcran]? = nil) -> UInt64? {
         if let survol, survol.ecran == identifiant {
             return survol.origine
         }
         if let visite = visiteAutreEcran, visite.ecran == identifiant {
             return visite.origine
         }
-        return dependances.espaces.lire().pour(identifiant).map { bureauAffiche(identifiant, actif: $0.actif) }
+        let espaces = espaces ?? dependances.espaces.lire()
+        return espaces.pour(identifiant).map { bureauAffiche(identifiant, actif: $0.actif) }
     }
 
     /// Bureau affiché d'un écran : une demande récente (retour ou clic), peut-être pas encore arrivée,

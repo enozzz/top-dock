@@ -12,6 +12,8 @@ extension BarresController {
         (survol == nil || survol?.ecran == identifiant) && reglages.extensionAuSurvol && !gesteEnCours
             && !tirageEnCours && !menuOuvert && selection.contenu.fenetres.isEmpty
             && !glissementFenetreEnCours() && !operationExclusive && !survolSousMissionControl
+            // Bouton enfoncé sur une pastille ou un logo : ce qu'il a saisi ne bouge pas sous la souris.
+            && !geste.decideur.attendRelachement
     }
 
     /// La souris a quitté une barre défilée sans survol en cours : personne d'autre ne la ramène au repos.
@@ -27,7 +29,7 @@ extension BarresController {
         guard defilementPermis(identifiant), var barre = barres[identifiant], barre.visible else { return }
         // L'inertie d'un trackpad continue d'arriver à la vue une fois la souris partie : la barre défilée
         // resterait de travers, en partie hors de sa place, jusqu'au prochain survol.
-        guard Self.contient(barre.panel.frame, dependances.ecrans.souris) else { return }
+        guard Self.contient(barre.panel.frame, dependances.ecrans.souris), !molette.ignore(a: horloge()) else { return }
         let devoiles = devoilerElementsCaches(&barre)
         guard let disposition = barre.disposition else { return }
         let parametres = parametresMiseEnPage(de: identifiant)
@@ -96,9 +98,12 @@ extension BarresController {
         barreDefilee = identifiant
         actualiserFondus()
         barreDevoilee = identifiant
-        guard let devoiles = elementsDevoiles(barre) else { return false }
-        // Une fois par survol : la place des pastilles des autres écrans ne se retient que si elles y sont toutes.
-        barre.panel.vue.resize.regles.nombreEcrans = contenusAutresEcrans(ecran: identifiant, survol: true).count
+        // Une fois par survol : des bureaux lus à l'instant, pas ceux gardés depuis son début.
+        let espaces = dependances.espaces.lire()
+        guard let devoiles = elementsDevoiles(barre, espaces: espaces) else { return false }
+        // La place des pastilles des autres écrans ne se retient que si elles y sont toutes.
+        let ailleurs = contenusAutresEcrans(ecran: identifiant, survol: true, espaces: espaces)
+        barre.panel.vue.resize.regles.nombreEcrans = ailleurs.count
         barre.contenus = devoiles.contenus
         barre.disposition = devoiles.disposition
         if devoiles.disposition.boutonAjout != nil {
@@ -111,18 +116,22 @@ extension BarresController {
     /// Ce que le survol seul n'a pas pu montrer (bureaux, pastilles des autres écrans, étagère, « + ») : le défilement
     /// peut tout déplacer, ils entrent donc à leur largeur minimale. Si la zone ne les tient pas tous, les derniers
     /// restent dehors. `nil` si rien n'entrerait.
-    func elementsDevoiles(_ barre: Barre) -> (contenus: [ContenuPastille], disposition: DispositionBarre)? {
+    func elementsDevoiles(
+        _ barre: Barre,
+        espaces: [BureauxEcran]
+    ) -> (contenus: [ContenuPastille], disposition: DispositionBarre)? {
         let identifiant = barre.ecran.identifiant
-        guard let disposition = barre.disposition,
-              let origine = survol?.origine ?? bureauCourant(identifiant)
+        let bureauCourant = bureauCourant(identifiant, espaces: espaces)
+        guard let disposition = barre.disposition, let origine = survol?.origine ?? bureauCourant
         else {
             return nil
         }
         let anciens = barre.contenus
-        var tous = elementsAttendus(barre, origine: origine)
+        var tous = elementsAttendus(barre, origine: origine, espaces: espaces)
         let meme = Self.memePastille
         let parametres = parametresMiseEnPage(de: identifiant)
         let zone = barre.ecran.zoneBarre(a: disposition.x)
+        let ordre = reglages(de: identifiant).importance
         while tous.count >= anciens.count {
             let rangs = tous.map { neuf in anciens.firstIndex { meme($0, neuf) } }
             let entrees = PastillesEntrantes(
@@ -137,7 +146,7 @@ extension BarresController {
                 return nouvelle != disposition || tous != anciens ? (tous, nouvelle) : nil
             }
             // Le moins important reste dehors, à égalité le plus loin du bureau courant.
-            let priorites = prioritesExtension(tous, ecran: identifiant)
+            let priorites = Self.priorites(tous, courant: bureauCourant, ordre: ordre)
             let courant = tous.firstIndex { !$0.horsRangee && $0.bureau == origine } ?? 0
             let distance: (Int) -> Int = { abs($0 - courant) }
             guard let dernier = rangs.indices.filter({ rangs[$0] == nil }).max(by: {
@@ -155,19 +164,24 @@ extension BarresController {
     }
 
     /// Tout ce que la barre peut montrer, dans l'ordre de ses pastilles ; ce qui est déjà là ne change pas.
-    private func elementsAttendus(_ barre: Barre, origine: UInt64) -> [ContenuPastille] {
+    private func elementsAttendus(
+        _ barre: Barre,
+        origine: UInt64,
+        espaces: [BureauxEcran]
+    ) -> [ContenuPastille] {
         let identifiant = barre.ecran.identifiant
         let anciens = barre.contenus
         var rangee = anciens.filter { !$0.horsRangee }
         if reglages(de: identifiant).bureauxMontres == .courantPuisTousAuSurvol || barre.repliee,
-           let bureaux = dependances.espaces.lire().pour(identifiant)
+           let bureaux = espaces.pour(identifiant)
         {
             rangee = contenus(bureaux, affiche: origine, tousLesBureaux: true, ecran: identifiant).map { neuf in
                 anciens.first { !$0.horsRangee && $0.bureau == neuf.bureau } ?? neuf
             }
         }
         let montres = anciens.filter { $0.ecranAutre != nil }
-        let autres = avecBadges(contenusAutresEcrans(ecran: identifiant, survol: true), affiche: origine).map { neuf in
+        let ailleurs = contenusAutresEcrans(ecran: identifiant, survol: true, espaces: espaces)
+        let autres = avecBadges(ailleurs, affiche: origine).map { neuf in
             montres.first { $0.ecranAutre == neuf.ecranAutre && $0.bureau == neuf.bureau } ?? neuf
         }
         let reunis = autres + montres.filter { ancien in

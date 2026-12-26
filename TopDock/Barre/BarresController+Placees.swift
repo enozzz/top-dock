@@ -109,6 +109,7 @@ extension BarresController {
     /// L'app au premier plan, puis « Nouvelle fenêtre » par son menu ; éteinte, elle est lancée.
     private func ouvrirFenetre(_ bundle: String, ecran: String) {
         guard let source = dependances.appsOuvertes else { return }
+        attendreOuverture(de: bundle)
         guard let pid = source.pid(de: bundle), let menusApps = dependances.menusApps else {
             source.ouvrir(bundle)
             return

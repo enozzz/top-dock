@@ -105,6 +105,26 @@ final class BarresReordreTests: BancGeste {
         XCTAssertNil(mt.barres.ligneReordre(), "geste fini")
     }
 
+    /// Une opération commencée pendant le geste n'empêche pas de ranger un logo dans sa pastille.
+    func testPendantUneOperation_leNouvelOrdreEstGarde() async throws {
+        let mt = monterPersonnalise()
+        var bips = 0
+        mt.barres.geste.bip = { bips += 1 }
+        let depart = try logo(mt, "A", f12, bureau: 1)
+        glisser([depart, vers(depart, dy: 6)])
+        let premier = try logo(mt, "A", f10, bureau: 1)
+        _ = interception.simuler(.glisse, en: vers(premier, dx: -10))
+        rangement.immediat = false
+        lancerFermeture(mt, 20, bureau: 2)
+        await attendreQue("fermeture en cours") { self.rangement.enCours }
+        relacher(vers(premier, dx: -10))
+        XCTAssertEqual(ids(mt), [12, 10, 11])
+        XCTAssertEqual(bips, 0)
+        rangement.finir()
+        await finRangement(mt)
+        XCTAssertEqual(ids(mt), [12, 10, 11])
+    }
+
     func testFenetreEntreDeuxAppsResteOuPosee_memeSousUnSurvol() throws {
         let mt = monterPersonnalise()
         // Survol en cours : la disposition est figée, le nouvel ordre doit quand même se voir.

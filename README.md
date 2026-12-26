@@ -67,6 +67,9 @@ Control, which you have to open. It is especially handy with the Dock hidden.
   right-click offers “Move To” as well (macOS 26.4 or later).
 - Drag an icon onto the trash and hold until its ring fills to close its window, or onto “Duplicate”
   to open a new one.
+- Middle-click an icon to close its window, like a tab; on a desktop's pill, it closes the desktop if it
+  has no windows, and on a shelf icon it quits the app. What will close fades first and closes once the
+  pointer leaves the bar and its previews; until then, clicking it again cancels it.
 - Drop an icon onto another to group their windows, like folders on iOS: one click brings the whole
   group to the front. Groups can be renamed and colored.
 - Create a desktop with the “+” that appears on hover, close one with a right-click on its pill.
@@ -76,7 +79,7 @@ Control, which you have to open. It is especially handy with the Dock hidden.
 
 **Fits your setup**
 
-- Hides automatically like the Dock if you want, with settings per display and a performance mode.
+- Hides automatically like the Dock if you want; many settings per display, and a performance mode.
 - No need to disable System Integrity Protection (SIP): Top Dock works with it turned on.
 - Works with VoiceOver, Reduce Motion, Reduce Transparency and Increase Contrast.
 - Available in English, French, Spanish, German and Italian.
@@ -124,12 +127,13 @@ are in `~/Library/Preferences/io.github.enozzz.topdock.plist` and its reports in
 ## Privacy
 
 - No account, no analytics, no tracking. This version makes no network request at all.
-- **Accessibility** is used to switch desktops, measure the menu bar, focus and close windows, receive
-  clicks on the bar itself, hold the pointer at the edge of the display while previews are cut off there
-  and, if you turn them on, place app icons on windows in Mission Control. The keyboard is only watched
-  for Esc, while you drag or select something in the bar, and Top Dock checks how long ago a key was last
-  pressed, never which one. The optional global shortcuts use the standard system hotkeys. Without this
-  permission, Top Dock shows your desktops but cannot switch between them.
+- **Accessibility** is used to switch desktops, measure the menu bar, focus and close windows, fit a
+  window you send to a smaller display, receive clicks on the bar itself, hold the pointer at the edge of
+  the display while previews are cut off there and, if you turn them on, place app icons on windows in
+  Mission Control. The keyboard is only watched for Esc, while you drag or select something in the bar,
+  and Top Dock checks how long ago a key was last pressed, never which one. The optional global shortcuts
+  use the standard system hotkeys. Without this permission, Top Dock shows your desktops but cannot
+  switch between them.
 - **Screen Recording** is used only for window previews and titles. Captures stay in memory and are
   never written to disk. macOS may briefly show its recording indicator while a preview is captured, and
   from macOS 15 on it asks from time to time to confirm this permission. Without it, there are no

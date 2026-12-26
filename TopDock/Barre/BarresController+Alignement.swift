@@ -21,6 +21,8 @@ extension BarresController {
             return nil
         }
         let aLEcran = { (cadre: CGRect) in panel.convertToScreen(vue.convert(cadre, to: nil)) }
+        let pleine = calques.calqueLogos.opacity
+            * (fermetures.bureauxEstompes.contains(bureau) ? FermeturesEnAttente.opacite : 1)
         let logos = calques.montrees.compactMap { montree -> LogoAligne? in
             guard let image = calques.logos[montree.fenetre.id],
                   let cadre = vue.cadreReposLogo(montree.fenetre.id, bureau: bureau)
@@ -34,7 +36,7 @@ extension BarresController {
                 bundle: montree.fenetre.bundle,
                 affiche: vue.cadreAfficheLogo(montree.fenetre.id, bureau: bureau).map(aLEcran),
                 vise: vue.cadreLogo(montree.fenetre.id, bureau: bureau).map(aLEcran),
-                opacite: calques.calqueLogos.opacity * calques.opacite(de: montree.fenetre.id)
+                opacite: pleine * calques.opacite(de: montree.fenetre.id)
             )
         }
         guard !logos.isEmpty else { return nil }

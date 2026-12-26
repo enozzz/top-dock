@@ -25,9 +25,9 @@ final class EnteteGroupeApercu {
     private(set) var visible = false
     /// Le crayon est montré (pas pour un bureau réduit).
     private(set) var avecCrayon = true
-    /// Place de la légende sous le cadre commun, et celle qu'elle a (sous les fenêtres écartées).
-    private var cadreLegende = CGRect.null
-    private var cadreLegendeActuel = CGRect.null
+
+    /// Texte de l'infobulle du crayon : AppKit ne le retient pas, il doit vivre aussi longtemps qu'elle.
+    let infobulle = EnteteGroupeApercu.libelle as NSString
 
     static let coteCrayon: CGFloat = 16
     nonisolated static let libelle = String(
@@ -89,8 +89,6 @@ final class EnteteGroupeApercu {
             // Groupe en miniatures côte à côte : seulement le crayon, dans l'en-tête à son nom.
             visible = true
             legendeParDefaut = texte
-            cadreLegende = .null
-            cadreLegendeActuel = .null
             changerCalques(anime: false) {
                 fondCommun.opacity = 0
                 legende.opacity = 0
@@ -108,14 +106,18 @@ final class EnteteGroupeApercu {
             fondCommun.borderColor = CGColor(gray: sombre ? 1 : 0, alpha: contraste ? 0.6 : 0.18)
             fondCommun.opacity = 1
             legende.frame = cadreLegende
-            self.cadreLegende = cadreLegende
-            cadreLegendeActuel = cadreLegende
             legende.contentsScale = echelle
             legende.string = texte
             legende.foregroundColor = CGColor(gray: sombre ? 1 : 0, alpha: contraste ? 1 : 0.85)
             legende.opacity = 1
             poserCrayon(largeur: largeur, apparence: apparence)
         }
+    }
+
+    /// Nouvelle densité de l'écran, pour la légende et le crayon.
+    func changerEchelle(_ echelle: CGFloat) {
+        legende.contentsScale = echelle
+        crayon.contentsScale = echelle
     }
 
     /// Le crayon à droite de l'en-tête, pour cette largeur du panneau.
@@ -130,23 +132,6 @@ final class EnteteGroupeApercu {
         crayon.contentsScale = apparence.echelle
         crayon.contents = Self.imageCrayon(sombre: apparence.sombre, contraste: apparence.contraste)
         crayon.opacity = 1
-    }
-
-    /// La légende passe sous les fenêtres écartées (`bas` : leur bas), ou revient sous le cadre commun.
-    func placerLegende(sous bas: CGFloat?) {
-        guard visible, !cadreLegende.isNull else { return }
-        var cadre = cadreLegende
-        if let bas {
-            cadre.origin.y = max(cadreLegende.minY, bas + 6)
-        }
-        guard cadre != cadreLegendeActuel else { return }
-        cadreLegendeActuel = cadre
-        changerCalques(anime: true) { legende.frame = cadre }
-    }
-
-    /// Bas de la légende, à sa place d'arrivée (`nil` sans légende).
-    var basLegende: CGFloat? {
-        visible && !cadreLegendeActuel.isNull ? cadreLegendeActuel.maxY : nil
     }
 
     /// Souris sur le crayon : un fond discret le met en évidence.
@@ -168,6 +153,13 @@ final class EnteteGroupeApercu {
         }
     }
 
+    /// Le bureau réduit va se fermer : son fond s'estompe.
+    func estomper(_ estompe: Bool, anime: Bool) {
+        let voulue = estompe ? FermeturesEnAttente.opacite : 1
+        guard fondCommun.opacity > 0, fondCommun.opacity != voulue else { return }
+        changerCalques(anime: anime) { fondCommun.opacity = voulue }
+    }
+
     /// Bouton « Modifier le groupe » montré ou non (bureau réduit).
     func montrerCrayon(_ montre: Bool) {
         avecCrayon = montre
@@ -176,8 +168,6 @@ final class EnteteGroupeApercu {
 
     func cacher() {
         visible = false
-        cadreLegende = .null
-        cadreLegendeActuel = .null
         fondCommun.contents = nil
         crayon.backgroundColor = nil
         changerCalques(anime: false) {
@@ -271,7 +261,7 @@ extension ApercusVue {
         groupe.montrerCrayon(contenuPanneau.edition)
         removeAllToolTips()
         if let zone = groupe.zoneCrayon {
-            addToolTip(zone, owner: EnteteGroupeApercu.libelle as NSString, userData: nil)
+            addToolTip(zone, owner: groupe.infobulle, userData: nil)
         }
     }
 

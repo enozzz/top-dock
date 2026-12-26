@@ -60,6 +60,19 @@ extension Reglages {
     }
 }
 
+extension Reglages {
+    /// Réglages des modules qui agissent hors de la barre, pendant une pause : la souris, le clavier et Mission
+    /// Control sont rendus à macOS. Restent les raccourcis qui ne touchent pas aux bureaux, dont celui qui
+    /// reprend.
+    var enPause: Reglages {
+        var reglages = self
+        reglages.focusEntreEcrans = false
+        reglages.iconesMissionControl = false
+        reglages.raccourcis = raccourcis.filter { ActionRaccourci(rawValue: $0.key)?.numeroBureau == nil }
+        return reglages
+    }
+}
+
 extension Reglages.FondFlou {
     /// Le flou ne sert plus que là où il garde la barre lisible.
     var econome: Self {
@@ -68,11 +81,6 @@ extension Reglages.FondFlou {
 }
 
 extension SurchargesEcran {
-    /// Cet écran remplace un réglage que le mode performance change.
-    var toucheeParPerformance: Bool {
-        survol != nil || loupe != nil || apercus != nil || fondFlou == .toujours
-    }
-
     /// Le mode performance l'emporte sur ce qu'un écran remplace.
     var econome: SurchargesEcran {
         var surcharges = self

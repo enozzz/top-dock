@@ -71,13 +71,18 @@ extension Coordinateur {
         [focusEcrans.ligne(), iconesMissionControl.ligne()]
     }
 
-    /// Raccourcis globaux, focus entre écrans et icônes de Mission Control, à chaque changement de réglages.
-    func appliquerModulesSysteme(_ reglages: Reglages) {
+    /// Raccourcis globaux, focus entre écrans et icônes de Mission Control, à chaque changement de réglages, à la
+    /// pause et à la reprise.
+    func appliquerModulesSysteme() {
+        let reglages = enPause ? reglages.effectifs.enPause : reglages.effectifs
         appliquerRaccourcis(reglages)
         brancherBadges()
         focusEcrans.delai = TimeInterval(reglages.delaiFocusEcrans)
         focusEcrans.activer(reglages.focusEntreEcrans)
         appliquerIconesMissionControl(reglages)
-        indexFenetres.modeSecondaires = reglages.fenetresSecondaires
+        // Changé, il relit les fenêtres : rien n'est lu en pause.
+        if !enPause {
+            indexFenetres.modeSecondaires = reglages.fenetresSecondaires
+        }
     }
 }

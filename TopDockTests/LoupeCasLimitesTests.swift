@@ -120,6 +120,25 @@ extension LoupeSurLaBarreTests {
         }
     }
 
+    /// Une pastille agrandie sous une fenêtre glissée, ou qui bat en attendant son bureau, ne change pas de place :
+    /// le verre n'est pas recalculé à chaque image, la pulsation durant tant que le bureau n'est pas là.
+    func testPastilleAgrandieOuEnRoute_neBougePasPourLeVerre() throws {
+        let mt = monter(logos: [1: 2, 2: 2, 3: 2], etroite: false)
+        let vue = try XCTUnwrap(mt.barres.barres["E0"]?.panel.vue)
+        let bureau = try XCTUnwrap(mt.barres.barres["E0"]?.contenus.first?.bureau)
+        // L'arrivée des pastilles, elle, bouge : on part d'une barre posée.
+        vue.rangee.removeAllAnimations()
+        for calques in vue.pastilles.values {
+            calques.fond.removeAllAnimations()
+            calques.forme.removeAllAnimations()
+        }
+        XCTAssertFalse(vue.formesAffichees().bougent)
+        vue.agrandirPourGlissement(bureau: bureau, true, animationsReduites: false)
+        vue.marquerEnRoute(bureau: bureau, true, animationsReduites: false)
+        XCTAssertEqual(vue.calques(du: bureau)?.fond.animationKeys()?.count, 2)
+        XCTAssertFalse(vue.formesAffichees().bougent)
+    }
+
     /// Constaté : un bord de verre dépassait de la barre, sans pastille au-dessus, pendant un menu ouvert sur une
     /// icône. La loupe venait de sauter d'une pastille à l'autre sans animation, et le verre avait été posé sur les
     /// formes affichées, que le changement en cours n'avait pas encore atteintes : il gardait l'ancienne forme. Les

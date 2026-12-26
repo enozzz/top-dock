@@ -136,8 +136,35 @@ final class CalquesPastille {
         (logos[id]?.opacity ?? 0) * calqueLogos.opacity
     }
 
+    /// Opacités propres à certains logos (étagère, icônes placées sans fenêtre), qui s'ajoutent à celle de la
+    /// pastille : la sélection ne les met ni en avant ni en retrait.
+    private var opacitesPropres: [CGWindowID: Float] = [:]
+
+    /// Donne à un logo son opacité propre : elle tient quand les autres changent la leur.
+    func poserOpacitePropre(_ opacite: Float, pour id: CGWindowID) {
+        opacitesPropres[id] = opacite
+        logos[id]?.opacity = self.opacite(de: id)
+    }
+
+    /// Logos de fenêtres qui vont se fermer (`FermeturesEnAttente`) : la part de leur opacité qu'ils gardent.
+    var fermetures: [CGWindowID: Float] = [:] {
+        didSet {
+            if fermetures != oldValue {
+                poserOpacites()
+            }
+        }
+    }
+
     /// Opacité d'un logo dans le calque des logos.
     func opacite(de id: CGWindowID) -> Float {
+        (fermetures[id] ?? 1) * opaciteOuverte(de: id)
+    }
+
+    private func opaciteOuverte(de id: CGWindowID) -> Float {
+        if let propre = opacitesPropres[id] {
+            // Pendant une sélection, le calque des logos est plein : chacun porte alors l'opacité de la pastille.
+            return enAvant.isEmpty ? propre : propre * opaciteLogos
+        }
         let base: Float = enAvant.isEmpty || enAvant.contains(id) ? 1 : opaciteLogos
         return reduites.contains(id) ? base * MarqueReduite.opacite : base
     }
@@ -240,6 +267,7 @@ final class CalquesPastille {
             logos[id] = nil
             badges[id] = nil
             images[id] = nil
+            opacitesPropres[id] = nil
         }
         // Ajoutés de droite à gauche : le plus récent (à gauche) passe dessus.
         for (rang, fenetre) in montrees.enumerated().reversed() {

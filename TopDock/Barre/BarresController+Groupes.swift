@@ -130,8 +130,7 @@ extension BarresController {
         dependances.groupes?.retirer(ids)
     }
 
-    /// Branche une barre (à la création de sa fenêtre) : VoiceOver, nom du groupe dans la bulle de la
-    /// loupe, et trait reposé au changement de thème.
+    /// Branche une barre (à la création de sa fenêtre) : VoiceOver, et nom du groupe dans la bulle de la loupe.
     func brancherGroupes(_ vue: BarreVue, identifiant: String) {
         guard dependances.groupes != nil else { return }
         vue.accessibilite.groupe = { [weak self] id in self?.etatGroupes.groupe(de: id)?.nom }
@@ -143,11 +142,6 @@ extension BarresController {
             let texte = titre?(fenetre) ?? fenetre.bundle
             guard let nom = self?.etatGroupes.groupe(de: fenetre.id)?.nom else { return texte }
             return "\(texte) · \(nom)"
-        }
-        let apparenceChangee = vue.fond.apparenceChangee
-        vue.fond.apparenceChangee = { [weak self] in
-            apparenceChangee?()
-            self?.marquerGroupes(identifiant)
         }
     }
 
@@ -412,7 +406,7 @@ extension BarresController {
     func apercuGroupe(_ fenetre: CGWindowID, barre: Barre) -> ApercuGroupe? {
         guard let groupe = etatGroupes.groupe(de: fenetre) else { return nil }
         let fenetres = barre.contenus.flatMap { contenu in
-            contenu.fenetres.filter { groupe.contient($0.id) }
+            contenu.toutesLesFenetres.filter { groupe.contient($0.id) }
                 .map { FenetreDuGroupe(fenetre: $0, bureau: contenu.bureau) }
         }
         guard fenetres.count > 1 else { return nil }

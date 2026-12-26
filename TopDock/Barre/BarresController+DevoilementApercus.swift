@@ -16,18 +16,26 @@ extension BarresController {
             return []
         }
         let ici = logo.contenu
-        let profil = reglages.reglagesApercus(courant: pastilleCourante(identifiant, ici))
-        guard profil.ou != .bureau, let devoiles = elementsDevoiles(barre) else { return [] }
+        // Demandé à chaque ouverture des aperçus : les bureaux gardés pour le survol, sans relire le système.
+        let espaces = espacesDuSurvol()
+        let profil = reglages.reglagesApercus(courant: pastilleCourante(identifiant, ici, espaces: espaces))
+        guard profil.ou != .bureau, let devoiles = elementsDevoiles(barre, espaces: espaces) else { return [] }
         let possibles = fenetresAilleurs(
             logo.fenetre,
             contenu: ici,
             ecran: identifiant,
             profil: profil,
             pastilles: devoiles.contenus,
-            app: logo.appVisee
+            app: logo.appVisee,
+            espaces: { espaces }
         )
         let connues = Set(logo.ailleurs.map(\.fenetre.id))
-        let avant = ailleursAvant(possibles, bureau: ici.bureau, ecran: ici.ecranAutre ?? identifiant)
+        let avant = ailleursAvant(
+            possibles,
+            bureau: ici.bureau,
+            ecran: ici.ecranAutre ?? identifiant,
+            espaces: { espaces }
+        )
         return Set(possibles.enumerated().filter { !connues.contains($0.element.fenetre.id) }.map {
             $0.offset < avant ? CoteBord.gauche : .droite
         })
@@ -88,7 +96,7 @@ extension BarresController {
     }
 
     /// Le logo des aperçus ouverts, avec ce que la barre montre maintenant.
-    private func logoElargi(_ ouverts: LogoSurvole, barre: Barre) -> LogoSurvole? {
+    func logoElargi(_ ouverts: LogoSurvole, barre: Barre) -> LogoSurvole? {
         let identifiant = barre.ecran.identifiant
         guard let contenu = barre.contenus.first(where: { Self.memePastille($0, ouverts.contenu) }) else { return nil }
         var logo = ouverts
@@ -103,12 +111,22 @@ extension BarresController {
         guard profil.mode == .bureau || ouverts.fenetre.estBureauVide,
               reglages(de: identifiant).contenu != .iconesSeules
         else {
-            logo.groupe = profil.quoi == .toutes ? nil : apercuGroupe(ouverts.fenetre.id, barre: barre)
+            // La fenêtre du logo vient d'être fermée : une autre de son app en tient lieu.
+            if !contenu.toutesLesFenetres.contains(logo.fenetre), !logo.fenetre.estBureauVide {
+                guard let autre = contenu.toutesLesFenetres.first(where: { $0.bundle == ouverts.fenetre.bundle }) else {
+                    return nil
+                }
+                logo.fenetre = autre
+            }
+            logo.groupe = profil.quoi == .toutes ? nil : apercuGroupe(logo.fenetre.id, barre: barre)
             rangerAilleurs(&logo, barre: barre, profil: profil)
             return logo
         }
         guard let apercu = apercuBureau(contenu, vide: profil.bureauxVides) else { return nil }
         logo.groupe = apercu
+        if !apercu.fenetres.contains(where: { $0.fenetre == logo.fenetre }), let premiere = apercu.fenetres.first {
+            logo.fenetre = premiere.fenetre
+        }
         logo.quoi = .memeApp
         mettreCoteACote(&logo, identifiant: identifiant, profil: profil)
         return logo

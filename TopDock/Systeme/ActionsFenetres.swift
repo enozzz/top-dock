@@ -62,6 +62,9 @@ protocol ActionsFenetres {
     func nomPaquet(_ bundle: String) -> String?
     /// Rouvre une fenêtre réduite sans l'activer : macOS la remet sur son bureau sans changer de bureau.
     func rouvrirSurPlace(_ fenetre: Fenetre)
+    /// Dans la file, après les actions déjà demandées : ramène la fenêtre dans la zone utile de `cible`, plus
+    /// petite si elle n'y tient pas, déplacée juste assez pour y entrer (`CadreDansEcran`).
+    func ramener(_ fenetre: Fenetre, vers cible: EcranCible) async -> AjustementFenetre
 }
 
 extension ActionsFenetres {

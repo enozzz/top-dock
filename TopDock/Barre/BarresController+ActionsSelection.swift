@@ -86,8 +86,8 @@ extension BarresController {
         groupesBarres.optionAuDebut = optionTenue
         guard let emportees = localiserEmportees(prise) else {
             // Icône réunie : toutes ses fenêtres (⌥ au début : sa plus récente seule).
-            if case let .logo(ecran, index, _, fenetre) = prise {
-                let nombre = fenetresPrises(fenetre, ecran: ecran, index: index).count
+            if case let .logo(ecran, _, bureau, fenetre) = prise {
+                let nombre = fenetresPrises(fenetre, ecran: ecran, bureau: bureau).count
                 geste.fantome?.montrerNombre(nombre > 1 ? nombre : nil)
             }
             return
@@ -234,7 +234,7 @@ extension BarresController {
                 bulle: true
             )
         }
-        if let nom, bilan.reussis == bilan.total {
+        if let nom, bilan.reussis == bilan.total || bilan.total == 1 {
             return messageFermeture(bilan, nom: nom)
         }
         if bilan.reussis == bilan.total, !bilan.annule {

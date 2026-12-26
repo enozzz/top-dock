@@ -71,7 +71,7 @@ struct ApercuGroupe: Equatable {
     /// Fenêtres encore dans les pastilles de l'écran (avec leur bureau actuel), dans le même ordre.
     func restantes(dans contenus: [ContenuPastille]) -> [FenetreDuGroupe] {
         fenetres.compactMap { membre in
-            contenus.first { $0.fenetres.contains { $0.id == membre.fenetre.id } }
+            contenus.first { $0.toutesLesFenetres.contains { $0.id == membre.fenetre.id } }
                 .map { FenetreDuGroupe(fenetre: membre.fenetre, bureau: $0.bureau) }
         }
     }

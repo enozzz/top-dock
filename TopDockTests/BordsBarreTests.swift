@@ -227,6 +227,21 @@ final class BordsBarreTests: XCTestCase {
         mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: bord + 59, y: 10), phase: .relache))
     }
 
+    /// Un côté dégagé sur l'autre écran attend encore d'être rendu : un tirage ici ne l'oublie pas.
+    func testTirage_gardeLAttenteDUnAutreEcranDegage() throws {
+        let mt = monter()
+        mt.barres.etatZones.degagees = ["A": .gauche, "B": .droite]
+        let sortie = Task<Void, Never> {}
+        mt.barres.etatZones.sortie = sortie
+        let bord = try cadre(mt).maxX
+        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: bord - 1, y: 10)))
+        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: bord + 59, y: 10), phase: .glisse))
+        XCTAssertEqual(mt.barres.etatZones.degagees, ["B": .droite])
+        XCTAssertFalse(sortie.isCancelled)
+        XCTAssertNotNil(mt.barres.etatZones.sortie)
+        mt.barres.recevoir(ClicIntercepte(bouton: .gauche, point: CGPoint(x: bord + 59, y: 10), phase: .relache))
+    }
+
     func testPasDeBandeExterieure_surUnCoteRecouvert() throws {
         let mt = monter()
         mt.barres.etatZones.recouverts["A"] = (10, 0)

@@ -126,4 +126,21 @@ final class MenuAutreEcranTests: XCTestCase {
         let titres = try titres(menu(mt, ecran: "A", bureau: 7, fenetre: 70))
         XCTAssertTrue(titres.contains("Aller au bureau"))
     }
+
+    /// B montre un bureau survolé depuis la barre de A : une fermeture lancée là ramène B au bureau d'avant la
+    /// visite, pas à celui qu'elle montrait.
+    func testFermeturePendantUneVisite_retourAuBureauDAvant() async throws {
+        let rangement = RangementFactice()
+        let mt = Montage(depot: DependancesDepot(rangement: rangement, echap: EchapFactice()))
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.index.fenetresParBureau = [8: [Fenetre(id: 80, pid: 8, bundle: "e")]]
+        mt.espaces.ecrans = [Fabrique.bureaux("A", [1, 2, 3], actif: 1), Fabrique.bureaux("B", [7, 8, 9], actif: 9)]
+        mt.barres.visiteAutreEcran = .init(source: "A", ecran: "B", origine: 7, vu: 9)
+        let fenetre = try XCTUnwrap(mt.index.fenetresParBureau[8]?.first)
+        mt.barres.fermerFenetres([fenetre], bureau: 8)
+        await attendreQue("fermeture finie") { !mt.barres.operationEnCours }
+        XCTAssertEqual(rangement.demandes, [.fermer([fenetre], bureau: 8, ecran: "B", retour: 7)])
+        XCTAssertNil(mt.barres.visiteAutreEcran, "le rangement ramène l'écran")
+        XCTAssertFalse(mt.bascule.demandes.contains { $0 == (7, "B") }, "pas de second changement de bureau")
+    }
 }

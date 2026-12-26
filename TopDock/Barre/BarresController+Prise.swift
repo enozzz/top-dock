@@ -31,7 +31,7 @@ extension BarresController {
     /// est relâchée sur elle-même (un de ses logos compris), sinon rien.
     func cliquerPastilleBougee(_ prise: PriseGeste, depart: CGPoint, relache point: CGPoint) {
         let relachee = self.prise(en: point)
-        guard relachee?.ecran == prise.ecran, relachee?.index == prise.index else {
+        guard relachee?.ecran == prise.ecran, relachee?.bureau == prise.bureau else {
             geste.journal.noter("pastille relâchée hors d'elle : rien")
             // Comme un logo revenu : la souris partie de la barre ramène au bureau de départ, restée
             // sur la barre, rien n'y est prévisualisé avant d'en sortir.

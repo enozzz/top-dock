@@ -100,7 +100,7 @@ final class SurveillanceSelectionTests: XCTestCase {
         var activations: [Bool] = []
         let surveillance = EchapCGEventTap { cree in
             etat = cree
-            return { activations.append($0) }
+            return TapSurveillance(activer: { activations.append($0) }, actif: { true }, fermer: {})
         }
         var recus: [EvenementSurveille] = []
         surveillance.demarrer { recus.append($0) }
@@ -113,6 +113,39 @@ final class SurveillanceSelectionTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         XCTAssertEqual(recus, [.echap], "le nouveau démarrage livre")
         XCTAssertEqual(activations, [true, false, true])
+        surveillance.arreter()
+    }
+
+    /// Tap invalidé par macOS entre deux gestes : refait au suivant, une seule fois, et l'ancien est retiré.
+    @MainActor
+    func testTapInvalide_refaitAuGesteSuivant() {
+        var etats: [EtatSurveillance] = []
+        var vivants: [Bool] = []
+        var fermes: [Int] = []
+        let surveillance = EchapCGEventTap { cree in
+            let rang = etats.count
+            etats.append(cree)
+            vivants.append(true)
+            return TapSurveillance(activer: { _ in }, actif: { vivants[rang] }, fermer: { fermes.append(rang) })
+        }
+        let zones = [CGRect(x: 0, y: 0, width: 10, height: 10)]
+        surveillance.definirZones(zones)
+        surveillance.demarrer { _ in }
+        surveillance.arreter()
+        surveillance.demarrer { _ in }
+        surveillance.arreter()
+        XCTAssertEqual(etats.count, 1, "vivant : gardé d'un geste à l'autre")
+
+        vivants[0] = false
+        var recus: [EvenementSurveille] = []
+        surveillance.demarrer { recus.append($0) }
+        XCTAssertEqual(etats.count, 2)
+        XCTAssertEqual(fermes, [0])
+        XCTAssertTrue(surveillance.active)
+        XCTAssertEqual(etats.last?.zones, zones, "les zones suivent")
+        etats.last?.signaler(.echap)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(recus, [.echap])
         surveillance.arreter()
     }
 }

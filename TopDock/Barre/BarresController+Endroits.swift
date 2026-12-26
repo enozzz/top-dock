@@ -357,12 +357,14 @@ extension BarresController {
     private func debuterTirage(_ tirage: TirageEndroit) {
         let identifiant = tirage.ecran
         etatZones.degagees[identifiant] = nil
-        etatZones.sortie?.cancel()
-        etatZones.sortie = nil
+        // Le côté dégagé d'un autre écran attend encore d'être rendu.
+        if etatZones.degagees.isEmpty {
+            etatZones.sortie?.cancel()
+            etatZones.sortie = nil
+        }
         etatZones.entree?.cancel()
         etatZones.entree = nil
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
+        oublierEntreeDifferee()
         outilsBureaux.apparitionAjout?.cancel()
         outilsBureaux.apparitionAjout = nil
         if let survol, tirage.etalee == nil {

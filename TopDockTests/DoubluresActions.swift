@@ -69,6 +69,13 @@ final class ActionsFactices: ActionsFenetres {
         }
     }
 
+    /// Fenêtres réduites rouvertes sur leur bureau, sans y aller.
+    private(set) var rouvertes: [CGWindowID] = []
+
+    func rouvrirSurPlace(_ fenetre: Fenetre) {
+        rouvertes.append(fenetre.id)
+    }
+
     /// Fait les actions en attente, dans l'ordre.
     func executer() {
         let actions = enAttente
@@ -221,5 +228,64 @@ final class ActionsFactices: ActionsFenetres {
     func nomPaquet(_ bundle: String) -> String? {
         lecturesPaquet += 1
         return nomsPaquets[bundle]
+    }
+
+    /// Une fenêtre ramenée dans un écran, et la zone donnée.
+    struct Ramenee: Equatable {
+        let id: CGWindowID
+        let zone: CGRect
+    }
+
+    /// Fenêtres ramenées dans un écran (`ramener`), dans l'ordre.
+    private(set) var ramenees: [Ramenee] = []
+    /// Vraie place de chaque fenêtre que l'accessibilité donne (coordonnées du haut) : `ramener` l'ajuste comme
+    /// la vraie file ; une fenêtre absente est inaccessible (bureau caché).
+    var cadresAX: [CGWindowID: CGRect] = [:]
+    /// Où son app croit une fenêtre que macOS a déplacée sans le lui dire ; absente, à sa vraie place.
+    var croyances: [CGWindowID: CGRect] = [:]
+    /// Cadre que l'app impose à la fenêtre aussitôt ramenée (elle la replace après coup).
+    var replacees: [CGWindowID: CGRect] = [:]
+    /// Fenêtres dont l'app refuse tout changement de position et de taille.
+    var figees: Set<CGWindowID> = []
+    /// `ramener` attend `relacherRamener` : l'essai reste en cours (app lente, file occupée).
+    var retenirRamener = false
+    private var ramenerRetenus: [CheckedContinuation<Void, Never>] = []
+
+    /// Laisse finir les essais retenus, dans l'ordre.
+    func relacherRamener() {
+        let retenus = ramenerRetenus
+        ramenerRetenus.removeAll()
+        retenus.forEach { $0.resume() }
+    }
+
+    func ramener(_ fenetre: Fenetre, vers cible: EcranCible) async -> AjustementFenetre {
+        ramenees.append(Ramenee(id: fenetre.id, zone: cible.zone))
+        if retenirRamener {
+            await withCheckedContinuation { ramenerRetenus.append($0) }
+        }
+        let id = fenetre.id
+        guard cadresAX[id] != nil else { return .inaccessible }
+        let resultat = FenetrePosable(
+            place: { self.cadresAX[id] },
+            crue: { self.croyances[id] ?? self.cadresAX[id] },
+            poserPosition: { position in self.poser(id) { $0.origin = position } },
+            poserTaille: { taille in self.poser(id) { $0.size = taille } }
+        ).ramener(vers: cible)
+        if case .ajustee = resultat, let replacee = replacees[id] {
+            cadresAX[id] = replacee
+            croyances[id] = nil
+        }
+        return resultat
+    }
+
+    /// Comme une app : elle change le cadre qu'elle croit celui de sa fenêtre, et ne fait rien s'il ne change
+    /// pas.
+    private func poser(_ id: CGWindowID, _ changer: (inout CGRect) -> Void) {
+        guard !figees.contains(id), let cru = croyances[id] ?? cadresAX[id] else { return }
+        var voulu = cru
+        changer(&voulu)
+        guard voulu != cru else { return }
+        cadresAX[id] = voulu
+        croyances[id] = nil
     }
 }

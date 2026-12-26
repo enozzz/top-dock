@@ -51,6 +51,10 @@ final class ReglagesApercusHierarchieTests: XCTestCase {
         XCTAssertNil(reglages.manque(pour: .bureauxDeLEcran), "au survol suffit")
         reglages.iconesDe = .bureauCourant
         XCTAssertEqual(reglages.manque(pour: .bureauxDeLEcran), .autresBureaux)
+        XCTAssertEqual(reglages.manque(pour: .bureauxAffiches), .autresEcrans)
+        reglages.porteeBureaux = .unifie
+        XCTAssertNil(reglages.manque(pour: .bureauxAffiches), "chaque bureau affiché a ses icônes")
+        XCTAssertEqual(reglages.manque(pour: .tousLesBureaux), .autresBureaux)
     }
 
     func testMontrerIcones_auSurvolSansToucherAuReste() {

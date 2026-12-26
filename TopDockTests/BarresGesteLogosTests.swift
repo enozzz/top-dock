@@ -206,4 +206,113 @@ final class BarresGesteLogosTests: BancGeste {
         mt.barres.entrer(identifiant: "A", index: 2)
         XCTAssertTrue(mt.demandes.isEmpty, "pas de bascule vers le bureau 3")
     }
+
+    /// « Icônes seules » : la pastille unique mêle les bureaux, la fenêtre est fermée sur le sien.
+    func testIconesSeules_poubelle_fermeSurLeBureauDeLaFenetre() async throws {
+        let mt = monter()
+        mt.barres.reglages.contenu = .iconesSeules
+        mt.barres.rafraichir(force: true)
+        mt.barres.publierZones()
+        let bureau = try XCTUnwrap(mt.barres.barres["A"]?.contenus.first?.bureau)
+        let depart = try logo(mt, "A", f20, bureau: bureau)
+        try relacher(glisserSur(mt, depart, .poubelle))
+        await finRangement(mt)
+        XCTAssertEqual(rangement.demandes, [.fermer([f20], bureau: 2, ecran: "A", retour: 1)])
+    }
+
+    /// Les fenêtres de deux bureaux d'un coup : chacune sur le sien.
+    func testIconesSeules_menu_fermeChaqueFenetreSurSonBureau() async {
+        let mt = monter()
+        mt.barres.reglages.contenu = .iconesSeules
+        mt.barres.rafraichir(force: true)
+        mt.barres.fermerFenetres([f10, f20], bureau: 1)
+        await finRangement(mt)
+        XCTAssertEqual(rangement.demandes, [
+            .fermer([f10], bureau: 1, ecran: "A", retour: nil),
+            .fermer([f20], bureau: 2, ecran: "A", retour: 1),
+        ])
+        XCTAssertTrue(mt.actions.fermees.isEmpty)
+    }
+
+    /// Unifiées, elles mêlent aussi les autres écrans : une fenêtre d'un bureau caché du B y est fermée, et l'écran B
+    /// revient à son bureau.
+    func testIconesSeulesUnifiees_fenetreDUnAutreEcran_fermeeSurSonBureau() async throws {
+        let mt = monter()
+        let f80 = Fenetre(id: 80, pid: 7, bundle: "app.d")
+        mt.index.fenetresParBureau[8] = [f80]
+        mt.barres.reglages.contenu = .iconesSeules
+        mt.barres.reglages.porteeIconesSeules = .unifie
+        mt.barres.rafraichir(force: true)
+        mt.barres.publierZones()
+        let depart = try logo(mt, "A", f80, bureau: 1)
+        try relacher(glisserSur(mt, depart, .poubelle))
+        await finRangement(mt)
+        XCTAssertEqual(rangement.demandes, [.fermer([f80], bureau: 8, ecran: "B", retour: 7)])
+
+        let deja = rangement.demandes.count
+        mt.barres.fermerFenetres([f10, f80, f20], bureau: 1)
+        await finRangement(mt)
+        XCTAssertEqual(Array(rangement.demandes.dropFirst(deja)), [
+            .fermer([f10], bureau: 1, ecran: "A", retour: nil),
+            .fermer([f20], bureau: 2, ecran: "A", retour: 1),
+            .fermer([f80], bureau: 8, ecran: "B", retour: 7),
+        ])
+        XCTAssertTrue(mt.actions.fermees.isEmpty)
+    }
+
+    /// Une fenêtre seule pas fermée : au singulier.
+    func testMessageDeFermeture_uneSeuleFenetre() {
+        let echec = BarresController.messageFermetureGroupee(BilanRangement(total: 1), attente: nil, nom: "Notes")
+        XCTAssertEqual(echec.texte, "La fenêtre n'a pas pu être fermée")
+        let deux = BarresController.messageFermetureGroupee(BilanRangement(total: 2), attente: nil, nom: "Notes")
+        XCTAssertEqual(deux.texte, "Les fenêtres n'ont pas pu être fermées")
+    }
+
+    /// Une opération a commencé pendant le geste (bureau créé, fermeture au clavier) : le dépôt n'en lance pas une
+    /// seconde, l'objet revient.
+    func testDepotPendantUneOperation_rien() async throws {
+        let mt = monter()
+        var bips = 0
+        mt.barres.geste.bip = { bips += 1 }
+        let depart = try logo(mt, "A", f20, bureau: 2)
+        let poubelle = try glisserSur(mt, depart, .poubelle)
+        rangement.immediat = false
+        lancerFermeture(mt)
+        await attendreQue("fermeture en cours") { self.rangement.enCours }
+        let demandes = rangement.demandes
+        relacher(poubelle)
+        XCTAssertEqual(rangement.demandes, demandes)
+        XCTAssertEqual(bips, 1)
+        rangement.finir()
+        await finRangement(mt)
+        XCTAssertEqual(rangement.demandes, demandes)
+    }
+
+    /// Survol en attente de son délai : l'appui le remplace, le bureau ne change pas sous la main.
+    func testAppuiPendantLeDelaiDuSurvol_leBureauNeChangePas() async throws {
+        let mt = monter()
+        mt.barres.reglages.survol = .basculeInstantanee
+        mt.barres.reglages.delaiSurvolPastille = 0.3
+        try mt.sourisSurLaBarre("A")
+        mt.barres.entrer(identifiant: "A", index: 1)
+        XCTAssertNotNil(mt.barres.entreeDifferee)
+        let depart = try logo(mt, "A", f20, bureau: 2)
+        XCTAssertTrue(interception.simuler(.appui(.gauche), en: depart))
+        await attente.avancer(.milliseconds(400))
+        XCTAssertEqual(mt.demandes, [])
+        XCTAssertNil(mt.barres.entreeDifferee)
+    }
+
+    /// « Aller au bureau 3 » tapé pendant le délai du survol : la pastille sous la souris ne reprend pas l'écran.
+    func testRaccourciPendantLeDelaiDuSurvol_onResteSurLeBureauDemande() async throws {
+        let mt = monter()
+        mt.barres.reglages.survol = .basculeInstantanee
+        mt.barres.reglages.delaiSurvolPastille = 0.3
+        try mt.sourisSurLaBarre("A")
+        mt.barres.entrer(identifiant: "A", index: 1)
+        XCTAssertNotNil(mt.barres.entreeDifferee)
+        mt.barres.allerAuBureau(numero: 3)
+        await attente.avancer(.milliseconds(400))
+        XCTAssertEqual(mt.demandes, [3])
+    }
 }

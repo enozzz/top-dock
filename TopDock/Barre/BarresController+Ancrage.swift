@@ -4,10 +4,12 @@ import AppKit
 
 extension BarresController {
     /// Pendant un survol de cette barre, l'élément sous la souris garde son abscisse (`Ancrage`) : la
-    /// nouvelle disposition est translatée d'autant. Rend le cadre de la barre, ancré ou non.
+    /// nouvelle disposition est translatée d'autant. Rend le cadre de la barre, ancré ou non. De même sans survol,
+    /// pour une fenêtre ouverte depuis la barre qui y entre sous la souris.
     func ancrer(_ barre: inout Barre, vers cadre: NSRect) -> NSRect {
         let souris = dependances.ecrans.souris
-        guard survol?.ecran == barre.ecran.identifiant, let disposition = barre.disposition,
+        let visee = survol.map { $0.ecran == barre.ecran.identifiant } ?? ouvertures.enPose
+        guard visee, let disposition = barre.disposition,
               Self.contient(barre.panel.frame, souris)
         else {
             return cadre
@@ -29,10 +31,10 @@ extension BarresController {
         if let reste = resultat.reste {
             suiviVise.noter(ecran: barre.ecran.identifiant, deplacement: reste)
             // La barre bute sur le bord de sa zone : l'élément tenu en place, pour un rapport.
-            if reste > 1, let visee = resultat.cible {
+            if reste > 1, let cible = resultat.cible {
                 noter(
                     .survol,
-                    "\(barre.ecran.identifiant) : \(visee) visé déplacé de \(Int(reste.rounded())) pt (bord)"
+                    "\(barre.ecran.identifiant) : \(cible) visé déplacé de \(Int(reste.rounded())) pt (bord)"
                 )
             }
         }

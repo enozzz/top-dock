@@ -4,6 +4,18 @@ import AppKit
 
 /// Entrée sur une pastille, sortie de la barre et clics.
 extension BarresController {
+    struct Survol: Equatable {
+        /// Bureau de départ (avant le premier survol).
+        var origine: UInt64
+        let ecran: String
+        var vu: UInt64
+        /// Un bureau de cet écran a été montré au survol : la sortie y ramène `origine`. Faux en « clic seulement »
+        /// (le survol révèle sans changer de bureau), et pour un survol commencé sur l'étagère ou la pastille d'un
+        /// autre écran tant qu'aucune pastille de cet écran n'a changé de bureau (le délai de survol vaut alors
+        /// encore).
+        var bascule = true
+    }
+
     var enSurvol: Bool {
         survol != nil
     }
@@ -47,6 +59,7 @@ extension BarresController {
         // (repasser sur la pastille du bureau affiché n'annule rien).
         if cible != affiche {
             dependances.actions.annulerPremiersPlansEnAttente()
+            apercus?.arreterRelais()
         }
         verificationSortie?.cancel()
         verificationSortie = nil
@@ -123,9 +136,7 @@ extension BarresController {
     /// Sortie d'une pastille : si la souris a quitté la barre, retour immédiat au bureau de départ ;
     /// si elle est passée sur la pastille voisine, rien ; dans le doute, on revérifie peu après.
     func quitterPastille() {
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
-        outilsBureaux.entreeSuspendue = nil
+        oublierEntreeDifferee()
         if ignorerJusquaSortie {
             apres(.milliseconds(50)) { [weak self] in
                 guard let self, !sourisSurUneBarre() else { return }
@@ -174,15 +185,19 @@ extension BarresController {
 
     /// Fin du survol `survol` à la sortie de la barre : retour au bureau de départ.
     func terminerSortie(_ survol: Survol) {
+        noter(.survol, "sortie de la barre : retour au bureau \(survol.origine) de \(survol.ecran)")
+        let ramene = fermerAvantLeRetour(survol)
         self.survol = nil
         barreDefilee = nil
-        noter(.survol, "sortie de la barre : retour au bureau \(survol.origine) de \(survol.ecran)")
-        ramenerAuDepart(survol)
+        if !ramene {
+            ramenerAuDepart(survol)
+        }
         // Retour à la taille normale à la sortie, sans recouvrir les icônes qui ont grandi sous la
         // barre étendue (les sonder attend la fin du survol ; l'icône de Top Dock, elle, se lit tout de suite).
         dependances.miseEnPage.prendreBorneIcones()
         rafraichir()
         finSurvol?()
+        suivreFermetures()
     }
 
     func sourisSurUneBarre() -> Bool {
@@ -240,7 +255,7 @@ extension BarresController {
     /// Le filet ne tourne que parce qu'un clic attend la sortie de la souris.
     var filetSeulementPourLeClic: Bool {
         ignorerJusquaSortie && survol == nil && visiteAutreEcran == nil && apercus?.ouvert != true && !selectionFigee
-            && !loupeOuverteQuelquePart
+            && !loupeOuverteQuelquePart && !fermetures.aSuivre
     }
 
     /// Les zones des barres ont changé : le filet d'après un clic repart pour 2 s (la barre a pu bouger
@@ -256,6 +271,7 @@ extension BarresController {
     /// barre déplacée sous une souris immobile) → retour en moins de 0,5 s, et les entrées sont de
     /// nouveau acceptées.
     func verifierSouris() {
+        defer { suivreFermetures() }
         finirVisiteAutreEcranSiPartie()
         fermerLoupesOubliees()
         // Sans moniteur, ou le passage venu sous une souris immobile : elle y est vue ici (et l'écoute qui aurait
@@ -296,6 +312,7 @@ extension BarresController {
         groupesBarres.decisionClic = nil
         let cible = barre.contenus[index].bureau
         noter(.clic, "pastille \(index) de \(identifiant) : bureau \(cible)")
+        noterClicAvantFermetures()
         // Les mises au premier plan en attente sont abandonnées, ainsi que le focus différé d'un clic
         // précédent ; celle d'un clic sur un logo est demandée juste après, avec le jeton lu ici.
         dependances.actions.annulerPremiersPlansEnAttente()
@@ -358,12 +375,10 @@ extension BarresController {
             contenu.fenetres.first { $0.id == id }.map(ouvrirDepuisEtagere)
             return
         }
+        // Une fenêtre de l'app est demandée : l'app, qui attendait d'être quittée depuis l'étagère, sert encore.
+        annulerFermeture(app: app)
         if let icone = contenu.placees[id] {
             ouvrirPlacee(icone, identifiant: identifiant, index: index)
-            return
-        }
-        if contenu.ecranAutre != nil {
-            contenu.fenetres.first { $0.id == id }.map { rejoindreEtAfficher($0, bureau: contenu.bureau) }
             return
         }
         // Fenêtre réduite, « Rester ici » : rouverte sur son bureau sans y aller (le survol revient au départ).
@@ -373,6 +388,10 @@ extension BarresController {
             dependances.actions.rouvrirSurPlace(fenetre)
             return
         }
+        if contenu.ecranAutre != nil {
+            contenu.fenetres.first { $0.id == id }.map { rejoindreEtAfficher($0, bureau: contenu.bureau) }
+            return
+        }
         // « Logos des autres bureaux actifs » : un clic amène la fenêtre de n'importe quelle pastille ;
         // sinon, seulement celle du bureau courant (le bureau visité par le survol n'en fait pas partie).
         let cliquable = contenu.bureau == bureauCourant(identifiant) || reglages.logosAutresBureauxActifs
@@ -380,7 +399,9 @@ extension BarresController {
             cliquer(identifiant: identifiant, index: index)
             return
         }
-        if let membres = contenu.cycle(de: fenetre), etatGroupes.groupe(de: fenetre.id) == nil {
+        if let membres = contenu.cycle(de: fenetre, sans: fermetures.estompees),
+           etatGroupes.groupe(de: fenetre.id) == nil
+        {
             cyclerReunie(fenetre, membres: membres, identifiant: identifiant, index: index)
             return
         }

@@ -32,6 +32,8 @@ extension BarresController {
         // ⌥ figé au début du geste pour un logo groupé (sans ⌥ tout son groupe, avec ⌥ lui seul) : il
         // décide des cibles.
         groupesBarres.optionAuDebut = optionTenue
+        let prises = fenetresPrises(fenetre, ecran: ecran, bureau: bureau).map(\.id)
+        geste.annulation = annulerFermetures(Set(prises + (groupeEmporte(prise)?.ids ?? [])))
         ouvrirCibles(prise, ecran: ecran, index: index, bureau: bureau)
         geste.geometrie = geometrieGeste(prise, fenetre: fenetre)
         creerFantome(prise, barre: barre, point: point)
@@ -291,7 +293,7 @@ extension BarresController {
     func suivreOption(_ prise: PriseGeste) {
         // Un logo de la sélection emporte toute la sélection ; pour un logo groupé, ⌥ (figé au début du
         // geste) veut dire tout son groupe, jamais les fenêtres de son app.
-        guard case let .logo(ecran, index, _, fenetre) = prise, fenetresEmportees(prise) == nil,
+        guard case let .logo(ecran, _, bureau, fenetre) = prise, fenetresEmportees(prise) == nil,
               groupePris(prise) == nil
         else {
             return
@@ -299,7 +301,7 @@ extension BarresController {
         let option = optionTenue
         guard option != geste.option else { return }
         geste.option = option
-        let nombre = fenetresPrises(fenetre, ecran: ecran, index: index).count
+        let nombre = fenetresPrises(fenetre, ecran: ecran, bureau: bureau).count
         geste.fantome?.montrerNombre(nombre > 1 ? nombre : nil)
         // L'étiquette dit combien de fenêtres partent : sur la poubelle ou sur la pastille d'un autre bureau.
         if geste.cible == .cible(.poubelle) || geste.cible.bureauVise != nil {
@@ -352,15 +354,15 @@ extension BarresController {
         if let selection = nombreSelection(prise) {
             return selection
         }
-        guard case let .logo(ecran, index, _, fenetre) = prise else { return nil }
-        let nombre = fenetresPrises(fenetre, ecran: ecran, index: index).count
+        guard case let .logo(ecran, _, bureau, fenetre) = prise else { return nil }
+        let nombre = fenetresPrises(fenetre, ecran: ecran, bureau: bureau).count
         return nombre > 1 ? nombre : nil
     }
 
     /// « Grouper avec <App> » sur un logo seul (un groupe visé dit « Entrer dans Travail »).
     func etiquetteGrouper(avec id: CGWindowID, prise: PriseGeste) -> String {
-        guard let fenetre = barres[prise.ecran]?.contenus[safe: prise.index]?.fenetres.first(where: { $0.id == id })
-        else {
+        let pastille = barres[prise.ecran]?.contenus.first { $0.bureau == prise.bureau && !$0.horsRangee }
+        guard let fenetre = pastille?.fenetres.first(where: { $0.id == id }) else {
             return String(localized: "Grouper", comment: "Drop caption: group with the targeted logo")
         }
         let app = dependances.actions.nomApp(fenetre.pid) ?? fenetre.bundle
@@ -458,9 +460,9 @@ extension BarresController {
 
     /// La fenêtre prise, ou avec ⌥ toutes les fenêtres de son app sur ce bureau. Une icône réunie
     /// prend toutes ses fenêtres, sauf avec ⌥ tenu au début du geste : sa plus récente seule.
-    func fenetresPrises(_ fenetre: Fenetre, ecran: String, index: Int) -> [Fenetre] {
-        guard let contenus = barres[ecran]?.contenus, contenus.indices.contains(index) else { return [fenetre] }
-        let contenu = contenus[index]
+    func fenetresPrises(_ fenetre: Fenetre, ecran: String, bureau: UInt64) -> [Fenetre] {
+        // Retrouvée par son bureau : le rang a pu changer depuis l'appui.
+        guard let contenu = barres[ecran]?.contenus.first(where: { $0.bureau == bureau }) else { return [fenetre] }
         if let reunie = contenu.reunies[fenetre.id] {
             return groupesBarres.optionAuDebut ? [fenetre] : reunie
         }

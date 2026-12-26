@@ -445,7 +445,10 @@ extension PlusReactifTests {
         mt.barres.barres["A"]?.ignorerJusqua = .distantPast
         let vue = try vue(mt)
         let derniere = mt.barres.barres["A"]?.contenus.last?.bureau
-        let bordAvant = try XCTUnwrap(vue.rangeeAffichee(bordDe: derniere).bordPastille)
+        let calques = try XCTUnwrap(derniere.flatMap { vue.calques(du: $0) })
+        // Validée, la rangée est affichée telle que posée (sans cela, la présentation est celle d'avant le montage).
+        CATransaction.flush()
+        let bordAvant = (calques.fond.presentation() ?? calques.fond).frame.maxX
         try mt.sourisSurLaBarre("A")
         mt.barres.entrer(identifiant: "A", index: 2)
         XCTAssertTrue(vue.boutonAjout.visible, "le « + » vient avec l'extension")

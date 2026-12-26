@@ -4,6 +4,57 @@ Toutes les versions de Top Dock, la plus récente en haut.
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-26
+
+Sixième bêta : le clic du milieu ferme sans surprise, à la fin du survol, et quitte une app de l'étagère ;
+une fenêtre envoyée sur un écran plus petit s'y adapte ; et le début du survol se fait en un seul mouvement.
+
+- Nouveau : un clic du milieu (la molette) ne ferme plus aussitôt ce qu'il vise. La fenêtre, l'icône ou le
+  bureau s'estompe, et un autre clic dessus (clic du milieu ou clic gauche) l'annule ; tout se ferme quand
+  la souris quitte la barre et les aperçus. Au choix dans Préférences › Clics et raccourcis, réglage
+  « Moment de la fermeture » : « À la fin du survol », ou « Tout de suite », qui ferme aussitôt, sans
+  estomper.
+- Nouveau : un clic du milieu sur une icône de l'étagère quitte l'app, à la fin du survol ou tout de suite
+  selon ce même réglage.
+- Avec « À la fin du survol », le réglage par défaut, une fenêtre fermée alors que les aperçus la montrent
+  garde son icône, estompée comme son aperçu, jusqu'à ce que la souris quitte la barre et les aperçus :
+  l'icône ne disparaît plus en revenant sur la barre.
+- La molette est ignorée un court instant après un clic du milieu : fermer une fenêtre ainsi ne fait plus
+  défiler les aperçus ni la barre par mégarde.
+- Une fenêtre envoyée depuis la barre (macOS 26.4 ou plus) sur un bureau d'un écran plus petit s'adapte à
+  cet écran : elle est rapetissée et replacée pour y tenir en entier, sous la barre de menus et au-dessus
+  du Dock, au lieu de dépasser par le haut. Ramenée ensuite sur le grand écran, elle ne dépasse pas non
+  plus. Envoyée sur un bureau qui n'est pas affiché, elle s'adapte dès qu'il l'est.
+- Au début du survol, tout se fait en un seul mouvement : la loupe monte sur la même courbe que les
+  pastilles qui apparaissent, au lieu de filer puis de s'arrêter net, et le « + » arrive en même temps
+  qu'elles, au lieu de faire repartir la barre juste après. Il sort du bord de la dernière pastille et y
+  reste collé : il ne paraît plus sortir du milieu de cette pastille.
+- Une fenêtre ouverte depuis la barre (une app de l'étagère, une icône gardée, « Nouvelle fenêtre ») prend
+  aussitôt sa place dans la pastille de son bureau et dans les aperçus ouverts, sans attendre que la souris
+  en sorte.
+- Une icône glissée vers la pastille d'un autre bureau passe d'une pastille à l'autre sans revenir un
+  instant au bord de sa pastille de départ.
+- Une fenêtre choisie dans les aperçus (d'un clic ou en mode sans clic) pendant qu'elle est montrée en
+  taille réelle reste à sa place : elle ne disparaît plus un instant avant de revenir au premier plan.
+- « Pause » arrête désormais aussi le focus entre écrans, les icônes dans Mission Control et les raccourcis
+  « Aller au bureau N », qui continuaient. Tout revient à la reprise.
+- Les pastilles d'un autre écran, dans une barre, montrent les mêmes icônes que sur leur écran : fenêtres
+  réduites et icônes gardées comprises.
+- Un raccourci « Aller au bureau N » tapé pendant un survol de la barre est respecté : la sortie de la
+  barre ne ramène plus au bureau d'avant. Il vise aussi le bon écran quand les écrans n'ont pas la même
+  hauteur.
+- « Icônes seules » : jeter sur la poubelle une fenêtre d'un autre bureau, ou fermer d'un coup celles de
+  plusieurs bureaux, marche désormais : chaque fenêtre est fermée sur son bureau.
+- VoiceOver : activer une app de l'étagère ou une icône sans fenêtre l'ouvre, comme un clic ; la pastille
+  d'un bureau d'un autre écran est lue avec son écran (« Écran 2 · Bureau 1 »).
+- Corrections : les badges de l'étagère ne disparaissent plus pendant le survol quand il révèle des apps
+  gardées ; dans le menu de l'icône de Top Dock, dans la barre de menus, la liste des bureaux ne montre
+  plus l'étagère comme un bureau et compte toutes leurs fenêtres ; dans Préférences › Clics et raccourcis,
+  un seul champ de raccourci attend une combinaison à la fois ; une barre déplacée au bout d'un très grand
+  écran (plus de 3000 points) y reste.
+- macOS 14 ou plus, puce Apple ou Intel. Cette version n'est pas notarisée par Apple et ne se met pas encore
+  à jour toute seule.
+
 ## [0.5.0] - 2026-12-15
 
 Cinquième bêta : en option, une loupe et un assombrissement pour les bureaux en miniature ; une force

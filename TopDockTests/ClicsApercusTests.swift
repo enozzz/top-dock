@@ -62,7 +62,7 @@ final class ClicsApercusTests: XCTestCase {
         let (_, apercus) = try monter()
         let vue = apercus.panel.vue
         let boutons = vue.boutons
-        vue.estomper([0])
+        vue.estomper([0.35, 1], fermees: [true, false])
         let lus = try XCTUnwrap(vue.accessibilityChildren())
         XCTAssertFalse(lus.contains { $0 as AnyObject === boutons[0] }, "son appui ne ferait rien")
         XCTAssertTrue(lus.contains { $0 as AnyObject === boutons[1] })

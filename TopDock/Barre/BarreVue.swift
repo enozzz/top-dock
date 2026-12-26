@@ -18,7 +18,10 @@ final class BarreVue: NSView {
     var clic: ((Int) -> Void)?
     /// Clic sur un logo : (pastille, fenêtre).
     var clicLogo: ((Int, CGWindowID) -> Void)?
-    var clicBordHaut: ((Int) -> Bool)? // Clic en haut (`bandeBureauHaut`) ; faux : clic ordinaire.
+    /// Clic traité avant tout autre : (pastille, logo, tout en haut de la barre). Sur ce qui va se fermer, il l'annule
+    /// ;
+    /// tout en haut (`bandeBureauHaut`), il vise le bureau. Faux : clic ordinaire.
+    var clicPrioritaire: ((Int, CGWindowID?, Bool) -> Bool)?
     /// Clic droit : (pastille, fenêtre sous la souris s'il y en a une, événement).
     var clicDroit: ((Int, CGWindowID?, NSEvent) -> Void)?
     /// Les zones des clics ont changé (disposition, décalage, loupe).
@@ -101,6 +104,11 @@ final class BarreVue: NSView {
     var lissageLoupe = LissageLoupe()
     /// Loupe adoucie (posé par le contrôleur) ; sinon elle suit la souris à la lettre.
     var loupeLissee = false
+    /// Horloge de la loupe adoucie (les tests la font avancer image par image).
+    var horlogeLoupe: () -> CFTimeInterval = { CACurrentMediaTime() }
+    /// Images de la montée en cours de la loupe adoucie, et son bilan pour le journal (posé par le contrôleur).
+    var imagesMontee: ImagesMontee?
+    var monteeLoupe: ((String) -> Void)?
     /// Bords de la fenêtre (repère de la vue) retenus par la loupe au dernier mouvement.
     var bordsLoupe: ClosedRange<CGFloat>?
     /// Titres et largeurs de bulle déjà calculés pendant ce survol de la loupe (écrits seulement par
@@ -247,10 +255,6 @@ final class BarreVue: NSView {
         guard disposition.valide(pour: contenus.count) else { return }
         fond.frame = NSRect(x: 0, y: 0, width: bounds.width, height: hauteurBarre)
         poserVerticale(verticale, parametres: parametres, echelle: echelle)
-        // Rangée affichée avant le changement, pour le « + » qui sort de la pastille qu'il suit : lue après, elle
-        // donne l'arrivée.
-        let suivie = disposition.boutonAjout.flatMap { contenus[safe: $0.apres] }
-        let affichee = rangeeAffichee(bordDe: suivie?.bureau)
 
         parametresRangee = parametres
         changerCalques(anime: anime) {
@@ -263,7 +267,8 @@ final class BarreVue: NSView {
         fond.placer(etendueRangee.frame, anime: anime && !ressorts.animationsReduites)
 
         placerPastilles(disposition, contenus: contenus, parametres: parametres, anime: anime)
-        placerBoutonsAjout(disposition, contenus: contenus, parametres: parametres, affichee: affichee, anime: anime)
+        // Après les pastilles : le « + » qui apparaît reprend les glissements de celle qu'il suit, ceux-ci compris.
+        placerBoutonsAjout(disposition, contenus: contenus, parametres: parametres, anime: anime)
 
         let ecart = parametres.ecartPastilles
         zones = Self.zones(

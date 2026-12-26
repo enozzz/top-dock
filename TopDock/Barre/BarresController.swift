@@ -34,6 +34,11 @@ struct DependancesBarres {
     /// Envoi d'une fenêtre sur un autre bureau (sans lui, ou indisponible sur ce macOS : ni dépôt sur une
     /// autre pastille, ni « Déplacer vers »).
     var deplacement: DeplacementFenetres?
+    /// Cadre visible d'un écran (sans le Dock), en coordonnées d'AppKit.
+    var cadreVisible: @MainActor (Ecran) -> CGRect = { ecran in
+        NSScreen.screens.first { $0.frame == ecran.cadre }?.visibleFrame ?? ecran.cadre
+    }
+
     /// Fenêtre qui a le focus, pour le repère « Fenêtre au premier plan ».
     var focus: SuiviFocus?
     /// Ordre personnalisé des icônes et apps gardées (données, pas réglages).
@@ -93,18 +98,6 @@ final class BarresController {
         var partiesRepos: [PartiePlacee] = []
     }
 
-    struct Survol: Equatable {
-        /// Bureau de départ (avant le premier survol).
-        var origine: UInt64
-        let ecran: String
-        var vu: UInt64
-        /// Un bureau de cet écran a été montré au survol : la sortie y ramène `origine`. Faux en « clic seulement »
-        /// (le survol révèle sans changer de bureau), et pour un survol commencé sur l'étagère ou la pastille d'un
-        /// autre écran tant qu'aucune pastille de cet écran n'a changé de bureau (le délai de survol vaut alors
-        /// encore).
-        var bascule = true
-    }
-
     let dependances: DependancesBarres
     var barres: [String: Barre] = [:]
     var pastilleSurvolee: PastilleSurvolee?
@@ -116,6 +109,7 @@ final class BarresController {
             surveillerSouris()
             arreterApparitionAjout()
             survolChange(depuis: oldValue)
+            relancerAjustementsApresSurvol(si: survol == nil && oldValue != nil)
             if survol == nil {
                 gardeesRevelees = nil
             } else if oldValue == nil {
@@ -201,10 +195,16 @@ final class BarresController {
     /// Fenêtres de l'index dont les captures ont été gardées (`actualiserApercus`).
     var capturesGardees: Set<CGWindowID>?
     /// Écran passé sur un autre bureau le temps d'un aperçu en taille réelle, et son bureau de départ.
-    var visiteApercu: (ecran: String, origine: UInt64)?
+    var visiteApercu: (ecran: String, origine: UInt64)? {
+        didSet { relancerAjustementsApresSurvol(si: visiteApercu == nil && oldValue != nil) }
+    }
+
     /// Autre écran montrant le bureau d'une pastille survolée dans une barre.
     var visiteAutreEcran: VisiteAutreEcran? {
-        didSet { surveillerSouris() }
+        didSet {
+            surveillerSouris()
+            relancerAjustementsApresSurvol(si: visiteAutreEcran == nil && oldValue != nil)
+        }
     }
 
     var actif = false
@@ -258,6 +258,8 @@ final class BarresController {
     var finSurvol: (() -> Void)?
     /// Miniatures des fenêtres au survol d'un logo (`BarresController+Apercus`).
     var apercus: Apercus?
+    /// Molette ignorée juste après un clic du milieu, ici et dans les aperçus.
+    let molette = MoletteApresClic()
     /// Bureaux lus pour les aperçus pendant le survol des logos (`EspacesSurvol`).
     var espacesSurvol = EspacesSurvol()
     /// Fenêtre glissée sur les pastilles (voir `BarresController+Glissement`).
@@ -274,6 +276,17 @@ final class BarresController {
     var reordre: ReordreGeste?
     /// Fenêtre attendue par une icône placée dans un groupe (voir `BarresController+Placees`).
     var attentePlacee: AttentePlacee?
+    /// Fenêtres demandées depuis la barre (voir `BarresController+Ouvertures`).
+    var ouvertures = EtatOuvertures()
+    /// Ce qui se fermera à la fin du survol (voir `BarresController+FermeturesEnAttente`).
+    var fermetures = FermeturesEnAttente() {
+        didSet {
+            if fermetures != oldValue {
+                fermeturesChangees()
+            }
+        }
+    }
+
     var reordreTente = -1
     /// Zones de la barre de menus, recouvrement et dégagement (voir `BarresController+Zones`).
     var etatZones = EtatZones()
@@ -334,10 +347,13 @@ final class BarresController {
         echeanceRetenu = nil
         taches.values.forEach { $0.cancel() }
         taches.removeAll()
+        oublierRelecturesAjustement()
+        ouvertures.oublier()
+        // Rien ne se ferme après coup, barres cachées.
+        fermetures.oublier()
         focusDiffere?.cancel()
         focusDiffere = nil
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
+        oublierEntreeDifferee()
         survol = nil
         visiteAutreEcran = nil
         pastilleSurvolee = nil
@@ -351,6 +367,7 @@ final class BarresController {
         masquage.oublier()
         observerVoiceOver(false)
         fermerApercus()
+        apercus?.arreterRelais()
         arreterGlissements()
         arreterGeste()
         for barre in barres.values {
@@ -363,128 +380,5 @@ final class BarresController {
         }
         barres.removeAll()
         publierZones()
-    }
-}
-
-// MARK: - Disposition
-
-extension BarresController {
-    /// Redispose les barres si quelque chose a changé ; pendant un survol, seules les couleurs changent
-    /// (et les logos des fenêtres fermées s'en vont). `deFond` : changement venu de macOS (fenêtres,
-    /// bureaux, focus, mesures) ou de la suite d'un clic, pas d'une action dans la barre ; il attend que
-    /// la souris quitte les barres et les aperçus. `malgreSelection` : même pendant une sélection (des bureaux
-    /// rangés depuis la barre, dont les pastilles sont déjà là où la disposition les met).
-    func rafraichir(force: Bool = false, deFond: Bool = false, malgreSelection: Bool = false) {
-        guard actif else { return }
-        // Bureaux, fenêtres ou mesures ont pu changer : les aperçus prennent les bureaux lus ici, ou les relisent.
-        espacesSurvol.oublier()
-        oublierEnvoisArrives()
-        // Dans tous les cas, disposition figée comprise : une barre nouvelle naît cachée, une barre quittée se cache.
-        defer { actualiserMasquage() }
-        ressorts.animationsReduites = animationsReduites
-        ressorts.modePerformance = reglages.modePerformance
-        if survol != nil, !menuOuvert, !sourisSurUneBarre() {
-            sortir()
-        }
-        guard !ecransInstables else { return }
-        // Écrans masqués dans les Préférences : pas de barre, comme un écran débranché.
-        let tous = dependances.ecrans.ecrans
-        noterEcransMasquage(tous)
-        let ecrans = tous.filter { reglages.barreAffichee(sur: $0.identifiant) }
-        retirerBarres(horsDe: ecrans)
-        // Pendant un survol, un glissement, une sélection faite à la souris, ou un changement de fond la
-        // souris sur une barre ou les aperçus : disposition figée.
-        guard survol == nil, !(deFond && retenirSousLaSouris(force: force)), !glissementFenetreEnCours(), !gesteEnCours,
-              !selectionFigee || malgreSelection
-        else {
-            retirerLogosFermes()
-            let espaces = dependances.espaces.lire()
-            espacesSurvol.poser(espaces, maintenant: horloge())
-            suivreBureauSansBascule(espaces)
-            cacherSansBarreMenus(ecrans)
-            // Pendant un survol aussi : sinon la barre disparaît sur le bureau visité.
-            verifierRattachements(espaces: espaces)
-            colorer(espaces: espaces)
-            actualiserFondus()
-            return
-        }
-        if force || forceDifferee {
-            dependances.miseEnPage.prendrePlaceEnAttente()
-        }
-        dispositionDifferee = false
-        forceDifferee = false
-        // Redisposée, la barre n'est plus défilée : ce qui en est sorti pourra y entrer de nouveau.
-        barreDefilee = nil
-        let espaces = dependances.espaces.lire()
-        espacesSurvol.poser(espaces, maintenant: horloge())
-        for ecran in ecrans {
-            disposer(ecran: ecran, bureaux: espaces.pour(ecran.identifiant))
-        }
-        verifierRattachements(espaces: espaces)
-        colorer(espaces: espaces)
-        demanderZones()
-        verifierAttentePlacee()
-        actualiserFondus()
-        suivreSourisZones()
-    }
-
-    func disposer(ecran: Ecran, bureaux: BureauxEcran?) {
-        if let raison = raisonDeCacher(ecran, bureaux: bureaux) {
-            masquerBarre(ecran, raison: raison)
-            return
-        }
-        guard let bureaux else { return }
-        // Un retour (ou un clic) pas encore arrivé : on dispose déjà pour le bureau demandé
-        // (sinon deux glissements de suite).
-        let affiche = bureauAffiche(ecran.identifiant, actif: bureaux.actif)
-        let tous = contenus(bureaux, affiche: affiche, ecran: ecran.identifiant)
-        let place = placeRecouvrante(tous, affiche: affiche, ecran: ecran)
-        guard let rangee = rangee(tous, affiche: affiche, place: place, ecran: ecran.identifiant) else {
-            masquerBarre(ecran, raison: raisonSansPlace(ecran.identifiant))
-            return
-        }
-        placeTrouvee(ecran.identifiant)
-        let (contenus, disposition) = rangeeComplete(rangee, affiche: affiche, place: place, ecran: ecran)
-
-        let cadre = Self.cadre(disposition, ecran: ecran)
-        noterRecouvertsFondu(ecran.identifiant, cadre: cadre, ecran: ecran)
-        // Fenêtre créée directement à sa place, sur son écran (voir `BarrePanel`).
-        var barre = barres[ecran.identifiant] ?? nouvelleBarre(ecran, cadre: cadre)
-        barre.ecran = ecran
-        barre.cadreRepos = cadre
-        noterParties(&barre, contenus: contenus, disposition: disposition, repliee: rangee.repliee)
-        noterRepli(&barre, repliee: rangee.repliee)
-        defer { barres[ecran.identifiant] = barre }
-        guard !barre.visible || barre.disposition != disposition || barre.contenus != contenus
-            || barre.cadre != cadre
-        else {
-            // Fenêtre déplacée par macOS (écran reconfiguré, réveil) : remise à sa place.
-            if barre.finAnimation == nil, barre.glissement == nil {
-                // Sans cadre à changer, le dégradé peut changer : la zone libre suit l'app au premier plan.
-                placerFenetre(barre)
-            }
-            return
-        }
-        // Cachée par le masquage automatique : posée d'un coup, rien ne s'anime sur une fenêtre transparente.
-        let cachee = barre.visible && phaseMasquage(ecran.identifiant) == .cachee
-        let anime = barre.visible && !cachee
-        barre.disposition = disposition
-        barre.contenus = contenus
-        barre.cadre = cadre
-        barre.finAnimation?.cancel()
-        let tiree = etatZones.tirage.map { $0.commence && $0.ecran == ecran.identifiant && $0.etalee == nil }
-        if tiree == true, barre.visible {
-            suivreTirage(&barre)
-        } else if anime {
-            animer(&barre, vers: cadre)
-        } else if cachee {
-            poserSansAnimation(&barre)
-        } else {
-            montrer(&barre)
-        }
-    }
-
-    private func nouvelleBarre(_ ecran: Ecran, cadre: NSRect) -> Barre {
-        Barre(panel: nouveauPanneau(ecran.identifiant, cadre: cadre), ecran: ecran)
     }
 }

@@ -375,9 +375,16 @@ final class GlissementsCGEventTap: GlissementsFenetres {
         guard bandes != self.bandes else { return }
         self.bandes = bandes
         etat?.bandes = bandes
+        if port != nil, !vivante() {
+            demarrer()
+        }
     }
 
+    /// Installe l'écoute, ou en refait une si macOS a invalidé la sienne (Accessibilité retirée puis rendue).
     func demarrer() {
+        if port != nil, !vivante() {
+            retirer()
+        }
         installer()
         guard port == nil, filet == nil else { return }
         filet = Task { [weak self] in
@@ -396,10 +403,24 @@ final class GlissementsCGEventTap: GlissementsFenetres {
     func arreter() {
         filet?.cancel()
         filet = nil
+        retirer()
+    }
+
+    private func retirer() {
         port?.fermer()
         port = nil
         etat?.port = nil
         etat = nil
+    }
+
+    /// Écoute en marche, relancée au besoin ; faux si elle ne se rallume plus. Vue aux changements des
+    /// barres, sans filet permanent.
+    private func vivante() -> Bool {
+        guard let port else { return false }
+        if !port.actif {
+            port.activer()
+        }
+        return port.actif
     }
 
     /// Étape reçue sur le fil principal.
@@ -430,69 +451,4 @@ final class GlissementsCGEventTap: GlissementsFenetres {
         self.etat = etat
         self.port = port
     }
-}
-
-/// Port de l'écoute des glissements : CGEventTap en écoute seule, qui ne peut rien avaler.
-final class PortEcouteGlissements: PortInterception, @unchecked Sendable {
-    private let fil: FilPort
-
-    /// Écoute seule : un relâchement ne peut être ni avalé ni transformé.
-    static let options: CGEventTapOptions = .listenOnly
-    /// Après les autres interceptions : un appui avalé sur une pastille n'est pas vu.
-    static let place: CGEventTapPlacement = .tailAppendEventTap
-    static let types: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
-
-    private init(fil: FilPort) {
-        self.fil = fil
-    }
-
-    static func creer(_ etat: EtatGlissements) -> PortInterception? {
-        let masque = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
-        guard let port = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: place,
-            options: options,
-            eventsOfInterest: masque,
-            callback: rappelGlissements,
-            userInfo: Unmanaged.passUnretained(etat).toOpaque()
-        ),
-            let fil = FilPort(port: port, retenu: etat, nom: "Top Dock — écoute des glissements de fenêtres")
-        else {
-            return nil
-        }
-        CGEvent.tapEnable(tap: port, enable: true)
-        return PortEcouteGlissements(fil: fil)
-    }
-
-    var actif: Bool {
-        CGEvent.tapIsEnabled(tap: fil.port)
-    }
-
-    func activer() {
-        CGEvent.tapEnable(tap: fil.port, enable: true)
-    }
-
-    func fermer() {
-        CGEvent.tapEnable(tap: fil.port, enable: false)
-        fil.fermer()
-    }
-}
-
-/// Appelé par macOS sur le fil de l'écoute : l'événement continue toujours son chemin.
-private func rappelGlissements(
-    _: CGEventTapProxy,
-    type: CGEventType,
-    evenement: CGEvent,
-    reference: UnsafeMutableRawPointer?
-) -> Unmanaged<CGEvent>? {
-    if let reference {
-        let etat = Unmanaged<EtatGlissements>.fromOpaque(reference).takeUnretainedValue()
-        etat.traiter(
-            type,
-            en: evenement.location,
-            fenetre: Int(evenement.getIntegerValueField(.mouseEventWindowUnderMousePointer)),
-            instant: ProcessInfo.processInfo.systemUptime
-        )
-    }
-    return Unmanaged.passUnretained(evenement)
 }

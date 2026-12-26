@@ -11,7 +11,7 @@ extension Apercus {
         let realigner = logosAlignes != nil && iconesAlignees.alignement != nil
         desaligner(anime: false)
         repere.cacher()
-        disparues = []
+        repartirDeLInstant()
         let logo = hautGarde(survole)
         let choisies = fenetresChoisies(logo)
         retenirAilleurs(logo)
@@ -23,8 +23,7 @@ extension Apercus {
                 : groupe.derriereDevant(plafonnees)
         } ?? GroupesInclusApercus.ordonner(plafonnees, groupes: logo.groupesInclus, superposes: !groupesCoteACote)
         toutes = choisies.map(\.id)
-        // Une seule lecture de CGWindowList pour les cadres et les titres.
-        let lues = dependances.fenetres.descriptionsEtTitres(fenetres.map(\.id))
+        let lues = lireFenetres(fenetres.map(\.id))
         cadres = lues.mapValues(\.cadre)
         let nomVide = logo.fenetre.estBureauVide ? logo.groupesInclus.first?.nom : nil
         let nomApp = logo.groupe?.nom ?? nomVide ?? dependances.actions.nomApp(logo.fenetre.pid) ?? logo.fenetre.bundle
@@ -34,8 +33,7 @@ extension Apercus {
         ouverts = logo
         cacherReel()
         oublierSansClic()
-        tacheMaintien?.cancel()
-        tacheMaintien = nil
+        oublierMaintien()
         oublierLanguette()
         preparerLanguettes(logo)
         panneauDeBase = disposition.panneau
@@ -48,6 +46,7 @@ extension Apercus {
             deploiement: premiere
         )
         poserFondsCases(logo)
+        montrerFermetures(anime: false)
         panel.vue.marquer(self.logo.flatMap { survole in
             survole.marque ? elements.firstIndex { $0.fenetre.id == survole.fenetre.id } : nil
         })
@@ -149,7 +148,7 @@ extension Apercus {
 
     /// Fenêtres d'un aperçu : celles du groupe ; sinon celles du bureau du logo parmi celles d'ailleurs,
     /// dans l'ordre réel des bureaux.
-    private func fenetresChoisies(_ logo: LogoSurvole) -> [Fenetre] {
+    func fenetresChoisies(_ logo: LogoSurvole) -> [Fenetre] {
         logo.groupe.map { $0.fenetres.map(\.fenetre) } ?? ChoixApercus.dansLOrdreDesBureaux(
             ici: logo.fenetresIci ?? ChoixApercus.fenetres(de: logo.fenetre, dans: logo.contenu, quoi: logo.quoi),
             ailleurs: logo.ailleurs.map(\.fenetre),
@@ -329,7 +328,9 @@ extension Apercus {
         let visibles = Set(panel.vue.disposition?.visibles ?? Array(elements.indices))
         let choisis = elements.enumerated().filter { visibles.contains($0.offset) }
         let enTete = choisis.filter { dAbord.contains($0.offset) } + choisis.filter { !dAbord.contains($0.offset) }
-        let demandes = enTete.map(\.element).filter { !$0.fenetre.estBureauVide }.map { element in
+        let demandes = enTete.map(\.element).filter {
+            !$0.fenetre.estBureauVide && !disparues.contains($0.fenetre.id)
+        }.map { element in
             let id = element.fenetre.id
             let bureau = bureauDe[id] ?? ouverts.contenu.bureau
             // Une fenêtre d'un autre écran : le bureau affiché de son écran.

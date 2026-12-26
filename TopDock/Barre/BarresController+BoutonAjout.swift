@@ -95,10 +95,8 @@ extension BarresController {
     /// Ajoute le « + » à la barre survolée, après les bureaux de l'écran survolé (ce qui les suit glisse de sa
     /// place ; la pastille sous la souris ne bouge pas).
     func montrerBoutonAjout(identifiant: String) {
-        // Pendant un geste, un tirage ou une pastille tenue, la disposition et les cibles restent figées.
-        guard survol?.ecran == identifiant, !gesteEnCours, !tirageEnCours, geste.demandeCibles == nil,
-              let barre = barres[identifiant], barre.visible,
-              let disposition = barre.disposition, disposition.boutonAjout == nil,
+        guard let barre = barres[identifiant], let disposition = barre.disposition,
+              plusAvecLeSurvol(identifiant: identifiant, disposition: disposition),
               let rang = rangAjout(barre.contenus, barre: identifiant),
               let etendue = parametresMiseEnPage(de: identifiant).etendre(
                   disposition,
@@ -115,6 +113,39 @@ extension BarresController {
         }
         appliquerExtension(etendue, identifiant: identifiant)
         recollerApercus(identifiant: identifiant)
+    }
+
+    /// Le survol révèle des pastilles (bureaux, autres écrans, étagère) sans logos à étendre : elles glissent à leur
+    /// place et le « + », s'il est proposé, vient avec, dans le même glissement. Arrivé après la pause, il relançait la
+    /// barre qui ralentissait déjà, un à-coup. Sans place pour lui, il attend la pause, comme sans révélation.
+    func appliquerRevelation(_ disposition: DispositionBarre, identifiant: String, ancre: Int, bouton: Int?) {
+        guard let barre = barres[identifiant] else { return }
+        let zone = barre.ecran.zoneBarre(a: disposition.x)
+        let avecBouton = bouton.flatMap { rang in
+            plusAvecLeSurvol(identifiant: identifiant, disposition: disposition)
+                ? parametresMiseEnPage(de: identifiant).etendre(
+                    disposition,
+                    logos: barre.contenus.map(\.fenetres.count),
+                    ancre: ancre,
+                    largeurEcran: zone.upperBound,
+                    debut: zone.lowerBound,
+                    boutonAjout: rang,
+                    logosEntiers: false,
+                    priorites: prioritesExtension(barre.contenus, ecran: identifiant)
+                ) : nil
+        }
+        appliquerExtension(avecBouton ?? disposition, identifiant: identifiant)
+        if avecBouton == nil, bouton != nil {
+            differerBoutonAjout(identifiant: identifiant)
+        }
+    }
+
+    /// Le « + » peut s'ajouter à `disposition`, celle de la barre `identifiant` : survol de cet écran, barre visible,
+    /// pas encore de « + ». Pendant un geste, un tirage ou une pastille tenue, la disposition et les cibles restent
+    /// figées.
+    func plusAvecLeSurvol(identifiant: String, disposition: DispositionBarre) -> Bool {
+        survol?.ecran == identifiant && !gesteEnCours && !tirageEnCours && geste.demandeCibles == nil
+            && barres[identifiant]?.visible == true && disposition.boutonAjout == nil
     }
 
     /// Grisé quand l'écran de ses bureaux en a 16 (macOS n'en crée pas davantage) ou pendant une opération.

@@ -172,7 +172,7 @@ final class MiseEnPage: ServiceMiseEnPage {
             // CGWindowList n'est lu que si la borne changerait quelque chose (l'icône de Top Dock bouge
             // chaque seconde avec Stats ou l'horloge) : pendant Mission Control, rien n'est retenu.
             let grandirait = ecrans.ecrans.contains { ecran in
-                borneIcones(pour: ecran).map { $0 > icones.debut[ecran.identifiant] ?? 0 } ?? false
+                icones.borneChangerait(borneIcones(pour: ecran), ecran: ecran.identifiant)
             }
             guard grandirait, !fenetres.lireAffichage().missionControl else { return false }
             var noteeUneFois = false

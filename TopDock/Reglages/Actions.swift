@@ -35,6 +35,19 @@ extension Reglages {
         case clic, optionClic, clicMilieu
     }
 
+    /// Quand se ferme ce qu'un clic réglé pour fermer a visé.
+    enum MomentFermeture: String, Codable, CaseIterable, Sendable {
+        /// Estompé d'abord, fermé quand la souris quitte la barre et les aperçus : un autre clic dessus l'annule.
+        case finDuSurvol
+        /// Fermé au clic, et retiré aussitôt de la barre et des aperçus.
+        case aussitot
+    }
+
+    /// Un geste de la souris ferme une fenêtre ou un bureau (`momentFermeture` compte).
+    var unClicFerme: Bool {
+        GesteSouris.allCases.contains { actionLogo($0) == .fermerFenetre || actionPastille($0) == .fermerSiVide }
+    }
+
     /// Ce qu'un raccourci global déclenche.
     enum ActionRaccourci: String, Codable, CaseIterable, Sendable {
         case bureau1, bureau2, bureau3, bureau4, bureau5, bureau6, bureau7, bureau8, bureau9

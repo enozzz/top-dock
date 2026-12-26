@@ -346,6 +346,9 @@ extension BarresEnvoiTests {
     /// de nouveau là où l'index la montre, et le menu montre le bureau où la barre la montrait.
     func testRenvoiAvantQueLIndexLeVoie_revientSansCorrection() async throws {
         let mt = try monterGroupes()
+        // Sans glissement : l'appui prend ce qui est affiché, pas un logo encore en route vers sa nouvelle pastille.
+        mt.apparence.animationsReduites = true
+        mt.barres.ressorts.animationsReduites = true
         let vue = try vue(mt)
         try relacher(emmener(mt, f10, vers: 2))
         await finRangement(mt)
@@ -381,5 +384,29 @@ extension BarresEnvoiTests {
         XCTAssertNil(mt.barres.geste.envoyees[10], "oublié")
         await attendreQue("logo revenu là où l'index le montre") { vue.cadreLogo(10, bureau: 1) != nil }
         XCTAssertNil(vue.cadreLogo(10, bureau: 2))
+    }
+}
+
+// MARK: - D'une pastille à l'autre
+
+extension BarresEnvoiTests {
+    /// D'une pastille à la suivante, point par point : une fois hors de sa pastille, l'objet suit la souris sans
+    /// jamais revenir à elle, et une pastille est toujours visée.
+    func testDUnePastilleALaSuivante_leFantomeNeRevientPasASaPastille() throws {
+        let mt = try monterGroupes()
+        let depart = try emmener(mt, f10, vers: 2)
+        let arrivee = try centre(mt, "A", bureau: 3)
+        XCTAssertGreaterThan(arrivee.x, depart.x)
+        var vises: [UInt64] = []
+        for x in stride(from: depart.x, through: arrivee.x, by: 1) {
+            let point = CGPoint(x: x, y: arrivee.y)
+            _ = interception.simuler(.glisse, en: point)
+            XCTAssertEqual(mt.barres.pointFantome(point), point, "à \(x), l'objet reste sous la souris")
+            let vise = try XCTUnwrap(mt.barres.geste.cible.bureauVise, "à \(x), une pastille est visée")
+            if vises.last != vise {
+                vises.append(vise)
+            }
+        }
+        XCTAssertEqual(vises, [2, 3])
     }
 }

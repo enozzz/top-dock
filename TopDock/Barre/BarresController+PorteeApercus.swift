@@ -180,14 +180,15 @@ extension BarresController {
         guard let contenu = barres[ecran]?.contenus.first(where: { $0.bureau == bureau && !$0.etagere }) else {
             return lues
         }
-        let presentes = Set(lues.map(\.id))
+        // Fermées pendant ce survol, elles gardent leur place, estompées.
+        let presentes = Set(lues.map(\.id)).union(fermetures.parties)
         let rangees = contenu.toutesLesFenetres.filter { contenu.placees[$0.id] == nil && presentes.contains($0.id) }
         let vues = Set(rangees.map(\.id))
         return rangees + lues.filter { !vues.contains($0.id) }
     }
 
     /// « Bureau 3 », ou « Écran 2 · Bureau 1 » pour un autre écran.
-    static func libelleAilleurs(bureau: Int, ecran: Int?) -> String {
+    nonisolated static func libelleAilleurs(bureau: Int, ecran: Int?) -> String {
         let surBureau = String(localized: "Bureau \(bureau)", comment: "Menu section: desktop number")
         guard let ecran else { return surBureau }
         return String(
@@ -201,8 +202,11 @@ extension BarresController {
         guard !refuserPendantOperation(),
               let ecran = dependances.espaces.lire().first(where: { $0.numerotes.contains { $0.id == bureau } })
         else {
+            apercus?.arreterRelais()
             return
         }
+        annulerFermeture(app: fenetre.bundle)
+        noterClicAvantFermetures()
         finirVisiteAutreEcran(resteSur: ecran.identifiant)
         retenir(bureau, ecran: ecran.identifiant)
         dependances.bascule.aller(vers: bureau, ecran: ecran.identifiant)

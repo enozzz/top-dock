@@ -22,12 +22,13 @@ extension BarresController {
         let lus = bureauxLus(ids)
         let bureau = affiche ?? (lus.count == 1 ? lus.first ?? bureau : bureau)
         let liste = fenetres.map { String($0.id) }.joined(separator: ", ")
-        guard let ecran = espaces.first(where: { $0.tous.contains { $0.id == bureau } })?.identifiant,
-              !espaces.contains(where: { $0.actif == bureau })
-        else {
+        let ecran = espaces.first { $0.tous.contains { $0.id == bureau } }?.identifiant
+        let parBureau = lus.count > 1 && affiche == nil && dependances.depot != nil
+            ? ecran.flatMap { fermetureParBureau(fenetres, ecran: $0) } : nil
+        guard let ecran, parBureau != nil || !espaces.contains(where: { $0.actif == bureau }) else {
             noter(.operation, "fermeture des fenêtres \(liste) du bureau affiché \(bureau)")
             fenetres.forEach(dependances.actions.fermer)
-            apres(.milliseconds(300)) { [weak self] in self?.dependances.index.rafraichir() }
+            relireIndexApresFermeture()
             return
         }
         guard dependances.depot != nil else { return }
@@ -38,9 +39,39 @@ extension BarresController {
         if let ailleurs = survol?.ecran, ailleurs != ecran {
             quitterSurvolPourBureaux(ailleurs)
         }
-        lancer(ecran: ecran, fenetres: fenetres.count) { rangement, retour in
+        lancer(ecran: ecran, fenetres: fenetres.count, parBureau ?? { rangement, retour in
             let bilan = await rangement.fermer(fenetres, bureau: bureau, ecran: ecran, retour: retour)
             return Self.messageFermeture(bilan, nom: nom)
+        })
+    }
+
+    /// Une fenêtre se ferme souvent en moins d'un dixième de seconde, parfois après une animation : lue deux fois.
+    func relireIndexApresFermeture() {
+        for delai in [100, 300] {
+            apres(.milliseconds(delai)) { [weak self] in self?.dependances.index.rafraichir() }
         }
+    }
+
+    /// « Icônes seules » : la pastille unique mêle les fenêtres de tous les bureaux de l'écran, et de ceux des autres
+    /// écrans si le réglage les réunit. Chacune est fermée sur le sien, le bureau affiché d'abord. `nil` ailleurs, ou
+    /// si toutes sont sur le bureau affiché.
+    func fermetureParBureau(_ fenetres: [Fenetre], ecran: String) -> OperationRangement? {
+        let espaces = dependances.espaces.lire()
+        guard reglages(de: ecran).contenu == .iconesSeules, let affiche = espaces.strictementPour(ecran)?.actif else {
+            return nil
+        }
+        let ecrans = [ecran] + espaces.map(\.identifiant).filter { $0 != ecran }
+        // Sur le bureau affiché et sur d'autres (« Tous les bureaux ») : fermée ici.
+        let ici = Set(fenetresAvecReduites(affiche).map(\.id))
+        let localisees = fenetres.map { fenetre in
+            for candidat in ecrans where !ici.contains(fenetre.id) {
+                if let bureau = bureauDe(fenetre.id, ecran: candidat, espaces: espaces) {
+                    return FenetreLocalisee(fenetre: fenetre, bureau: bureau, ecran: candidat)
+                }
+            }
+            return FenetreLocalisee(fenetre: fenetre, bureau: affiche, ecran: ecran)
+        }
+        guard localisees.contains(where: { $0.bureau != affiche }) else { return nil }
+        return fermeture(localisees, ecranPrincipal: ecran)
     }
 }

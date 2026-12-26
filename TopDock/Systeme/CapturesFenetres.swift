@@ -47,6 +47,8 @@ protocol CapturesFenetres: AnyObject {
     func verifierAutorisation() -> Bool
     /// macOS vient de refuser une capture : les aperçus se ferment.
     var refusee: (() -> Void)? { get set }
+    /// Un refus de macOS suspend encore les captures.
+    var suspendues: Bool { get }
     /// Dernière capture connue, sans rien capturer.
     func connue(_ fenetre: CGWindowID, qualite: QualiteCapture) -> CaptureFenetre?
     /// Remplace les demandes en attente de cette qualité (dans l'ordre voulu ; vide : les jette).
@@ -153,16 +155,23 @@ final class CapturesEnCache: CapturesFenetres {
         travail != nil
     }
 
+    var suspendues: Bool {
+        refus != nil && refusTient(autorise())
+    }
+
+    /// Faux si l'autorisation, `lue`, a changé depuis le refus (retirée puis accordée de nouveau), ou si le
+    /// refus date : on réessaie (une redemande de macOS refusée ne coupe pas jusqu'au redémarrage).
+    private func refusTient(_ lue: Bool) -> Bool {
+        guard let refus else { return false }
+        return lue == refus.autorisation && horloge().timeIntervalSince(refus.date) < Self.dureeRefus
+    }
+
     func verifierAutorisation() -> Bool {
         let lue = autorise()
-        if let refus {
-            // L'autorisation a changé depuis le refus (retirée puis accordée de nouveau), ou le refus
-            // date : on réessaie (une redemande de macOS refusée ne coupe pas jusqu'au redémarrage).
-            guard lue != refus.autorisation || horloge().timeIntervalSince(refus.date) >= Self.dureeRefus else {
-                return false
-            }
-            self.refus = nil
+        if refusTient(lue) {
+            return false
         }
+        refus = nil
         if !lue {
             vider()
         }

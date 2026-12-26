@@ -117,9 +117,13 @@ final class BarresReunionTests: BancGroupes {
         XCTAssertEqual(contenu.reunies[10]?.map(\.id), [10, 11])
         let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
         XCTAssertTrue(vue.titre?(f10).hasSuffix("2 fenêtres") == true, "« app, 2 fenêtres »")
-        XCTAssertEqual(mt.barres.fenetresPrises(f10, ecran: "A", index: 0).map(\.id), [10, 11], "toutes ses fenêtres")
+        XCTAssertEqual(mt.barres.fenetresPrises(f10, ecran: "A", bureau: 1).map(\.id), [10, 11], "toutes ses fenêtres")
         mt.barres.groupesBarres.optionAuDebut = true
-        XCTAssertEqual(mt.barres.fenetresPrises(f10, ecran: "A", index: 0).map(\.id), [10], "⌥ : la plus récente seule")
+        XCTAssertEqual(
+            mt.barres.fenetresPrises(f10, ecran: "A", bureau: 1).map(\.id),
+            [10],
+            "⌥ : la plus récente seule"
+        )
     }
 
     func testSelection_iconeReunieDepliee() throws {

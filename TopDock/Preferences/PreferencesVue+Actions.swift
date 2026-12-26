@@ -17,13 +17,23 @@ extension PreferencesVue {
                 Text("Sur le bureau courant, ce clic vise l'icône sous la souris.")
             }
             .disabled(!modele.reglages.margeHautBureau)
+            if modele.reglages.unClicFerme {
+                Picker(selection: $modele.reglages.momentFermeture) {
+                    ForEach(Reglages.MomentFermeture.allCases, id: \.self) { moment in
+                        Text(Self.titre(moment)).tag(moment)
+                    }
+                } label: {
+                    Text("Moment de la fermeture")
+                    Text(Self.explication(modele.reglages.momentFermeture))
+                }
+            }
         } header: {
             Text("Clics de la souris")
         } footer: {
             aide("""
             Le clic droit ouvre toujours le menu (Ctrl + clic aussi). Par défaut, le clic du milieu ferme, comme \
             un onglet : la fenêtre d'une icône (ou d'une miniature des aperçus), le bureau d'une pastille s'il \
-            n'a aucune fenêtre.
+            n'a aucune fenêtre. Sur une icône de l'étagère, il quitte l'app.
             """)
         }
     }
@@ -85,6 +95,9 @@ extension PreferencesVue {
                     EnregistreurRaccourci(raccourci: Binding(
                         get: { modele.reglages.raccourcis[action.rawValue] },
                         set: { modele.reglages.raccourcis[action.rawValue] = $0 }
+                    ), arme: Binding(
+                        get: { modele.raccourciArme == action },
+                        set: { modele.armer(action, $0) }
                     ))
                 } label: {
                     Text(Self.titre(action))
@@ -108,6 +121,24 @@ extension PreferencesVue {
         case .clic: "Clic"
         case .optionClic: "⌥ + clic"
         case .clicMilieu: "Clic du milieu"
+        }
+    }
+
+    static func titre(_ moment: Reglages.MomentFermeture) -> LocalizedStringKey {
+        switch moment {
+        case .finDuSurvol: "À la fin du survol"
+        case .aussitot: "Tout de suite"
+        }
+    }
+
+    static func explication(_ moment: Reglages.MomentFermeture) -> LocalizedStringKey {
+        switch moment {
+        case .finDuSurvol:
+            """
+            Ce qui va se fermer s'estompe, et se ferme quand la souris quitte la barre et les aperçus. D'ici là, \
+            un autre clic dessus l'annule.
+            """
+        case .aussitot: "Le clic ferme aussitôt, et retire ce qu'il ferme de la barre et des aperçus."
         }
     }
 
@@ -142,17 +173,17 @@ extension PreferencesVue {
 }
 
 /// Champ qui enregistre une combinaison de touches : un clic l'arme, la combinaison suivante est gardée
-/// (Échap annule, ⌫ efface).
+/// (Échap annule, ⌫ efface). Désarmé par un autre champ armé, ou quand la fenêtre n'a plus le clavier.
 struct EnregistreurRaccourci: View {
     @Binding var raccourci: Reglages.Raccourci?
-    @State private var enregistrement = false
+    @Binding var arme: Bool
     @State private var ecoute: Any?
 
     var body: some View {
         Button {
-            enregistrement ? arreter() : commencer()
+            arme.toggle()
         } label: {
-            if enregistrement {
+            if arme {
                 Text("Tapez la combinaison…")
             } else if let raccourci {
                 Text(verbatim: raccourci.texte)
@@ -160,18 +191,27 @@ struct EnregistreurRaccourci: View {
                 Text("Aucun")
             }
         }
-        .onDisappear(perform: arreter)
+        .onChange(of: arme) { _, arme in
+            arme ? ecouter() : cesserDEcouter()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            arme = false
+        }
+        .onDisappear {
+            arme = false
+            cesserDEcouter()
+        }
     }
 
-    private func commencer() {
-        enregistrement = true
+    private func ecouter() {
+        cesserDEcouter()
         ecoute = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { evenement in
             switch Int(evenement.keyCode) {
             case kVK_Escape:
-                arreter()
+                arme = false
             case kVK_Delete, kVK_ForwardDelete:
                 raccourci = nil
-                arreter()
+                arme = false
             default:
                 let lu = Reglages.Raccourci(
                     code: UInt32(evenement.keyCode),
@@ -179,14 +219,13 @@ struct EnregistreurRaccourci: View {
                 )
                 guard lu.valide else { return nil }
                 raccourci = lu
-                arreter()
+                arme = false
             }
             return nil
         }
     }
 
-    private func arreter() {
-        enregistrement = false
+    private func cesserDEcouter() {
         ecoute.map(NSEvent.removeMonitor)
         ecoute = nil
     }

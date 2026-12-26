@@ -161,11 +161,29 @@ final class MesureMissionControlTests: XCTestCase {
         let mt = monter()
         mt.service.cadreIconeTopDock = { CGRect(x: 4400, y: 1056, width: 24, height: 24) }
         // La première prise élargit le grand écran (sans icône mesurée) ; les suivantes ne changent plus rien.
-        mt.service.prendreBorneIcones()
+        _ = mt.service.prendreBorneIcones()
         let lectures = mt.fenetres.autresLectures.affichees
         XCTAssertFalse(mt.service.prendreBorneIcones())
-        XCTAssertFalse(mt.service.prendreBorneIcones())
+        // Un point ou deux plus à gauche, avec ses voisines : toujours rien.
+        for decalage in [CGFloat(0), 1, 2] {
+            mt.service.cadreIconeTopDock = { CGRect(x: 4400 - decalage, y: 1056, width: 24, height: 24) }
+            XCTAssertFalse(mt.service.prendreBorneIcones(), "\(decalage) pt")
+        }
         XCTAssertEqual(mt.fenetres.autresLectures.affichees, lectures)
+    }
+
+    /// L'icône de Top Dock bouge d'un point ou deux avec ses voisines : rien à prendre, ni rien à lire. Au-delà de
+    /// la tolérance des mesures, la borne est prise.
+    func testBorneDeLIcone_memeToleranceQueLesMesures() {
+        let icones = MesureIcones(accessibilite: AccessibiliteFactice(), horloge: { Date() })
+        XCTAssertTrue(icones.borneChangerait(300, ecran: "A"), "largeur inconnue")
+        XCTAssertTrue(icones.noterBorne(300, ecran: "A"))
+        for (borne, change) in [(280, false), (300, false), (303, false), (305, true)] as [(CGFloat, Bool)] {
+            XCTAssertEqual(icones.borneChangerait(borne, ecran: "A"), change, "\(borne)")
+        }
+        XCTAssertFalse(icones.borneChangerait(nil, ecran: "A"))
+        XCTAssertFalse(icones.noterBorne(303, ecran: "A"))
+        XCTAssertTrue(icones.noterBorne(305, ecran: "A"))
     }
 
     /// Seul un élément de WindowManager ou du Dock dans la hauteur de la barre de menus est la bande des

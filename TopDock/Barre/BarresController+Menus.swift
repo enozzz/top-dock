@@ -174,9 +174,7 @@ extension BarresController {
         verificationSortie = nil
         // Une entrée qui attendait son délai ne part pas sous le menu (changement de bureau, barre étendue) : la
         // vue n'en verra pas la sortie. Le prochain mouvement sur la pastille, après le menu, la relance.
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
-        outilsBureaux.entreeSuspendue = nil
+        oublierEntreeDifferee()
         menuOuvert = true
         // Pas d'interception pendant le menu : un clic sur une pastille le ferme, comme ailleurs.
         publierZones()
@@ -197,6 +195,7 @@ extension BarresController {
         }
         // Sans survol, rien d'autre ne reprend ce qui a changé de fond sous le menu.
         appliquerDispositionDifferee()
+        montrerOuverturesApresMenu()
         ramenerBarreDefilee()
         // Sélection vidée à l'ouverture (sans redisposer) et menu fermé sans choix qui redispose : la
         // barre étendue pour la sélection reprend sa disposition.

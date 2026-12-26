@@ -232,6 +232,8 @@ final class SourceSourisTests: XCTestCase {
 
     private final class Recues {
         var points: [String] = []
+        /// Abonné que la livraison du premier retire.
+        var aRetirer = 0
     }
 
     private let ouvertures = Ouvertures()
@@ -269,12 +271,11 @@ final class SourceSourisTests: XCTestCase {
     func testDesabonnePendantLaLivraisonNeRecoitPlusRien() {
         let source = SourceSouris(ouverture: ouvertures.ouverture)
         let recues = Recues()
-        var second = 0
         _ = source.abonner { _ in
             recues.points.append("loupe")
-            source.desabonner(second)
+            source.desabonner(recues.aRetirer)
         }
-        second = source.abonner { _ in recues.points.append("passage") }
+        recues.aRetirer = source.abonner { _ in recues.points.append("passage") }
 
         ouvertures.taps[0].recevoir(.mouseMoved, CGPoint(x: 1, y: 1))
         viderFilePrincipale()

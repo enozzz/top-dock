@@ -123,6 +123,47 @@ final class AutresEcransTests: XCTestCase {
         XCTAssertFalse(mt.bascule.demandes.contains { $0.1 == "B" })
     }
 
+    // MARK: Mêmes icônes que sur leur écran
+
+    private func pastille(_ mt: Montage, _ bureau: UInt64, dans ecran: String) -> ContenuPastille? {
+        mt.barres.barres[ecran]?.contenus.first { $0.bureau == bureau && !$0.etagere }
+    }
+
+    func testPastilleAutreEcran_montreAussiSesFenetresReduites() throws {
+        let mt = monter { $0.porteeBureaux = .unifie }
+        mt.index.fenetresReduites[7] = [Fenetre(id: 71, pid: 8, bundle: "e")]
+        mt.barres.rafraichir(force: true)
+        let surSonEcran = try XCTUnwrap(pastille(mt, 7, dans: "B"))
+        let ailleurs = try XCTUnwrap(pastille(mt, 7, dans: "A"))
+        XCTAssertEqual(surSonEcran.fenetres.map(\.id), [70, 71])
+        XCTAssertEqual(ailleurs.fenetres.map(\.id), [70, 71])
+        XCTAssertEqual(ailleurs.reduites, [71], "avec la marque d'une fenêtre réduite")
+    }
+
+    func testPastilleAutreEcran_iconesDuBureauCourantSeul() {
+        let mt = monter {
+            $0.porteeBureaux = .unifie
+            $0.iconesDe = .bureauCourant
+        }
+        mt.index.fenetresParBureau[8] = [Fenetre(id: 80, pid: 8, bundle: "e")]
+        mt.barres.rafraichir(force: true)
+        XCTAssertEqual(pastille(mt, 7, dans: "A")?.fenetres.map(\.id), [70], "le bureau affiché de son écran")
+        XCTAssertEqual(pastille(mt, 8, dans: "A")?.fenetres.map(\.id), [])
+    }
+
+    /// « Rester ici » : une fenêtre réduite se rouvre sur son bureau, son écran ne change pas de bureau.
+    func testLogoReduitDUnAutreEcran_resterIci() {
+        let mt = monter {
+            $0.porteeBureaux = .unifie
+            $0.rouvrirReduite = .resterIci
+        }
+        mt.index.fenetresReduites[8] = [Fenetre(id: 80, pid: 8, bundle: "e")]
+        mt.barres.rafraichir(force: true)
+        mt.barres.cliquerLogo(identifiant: "A", index: 4, fenetre: 80)
+        XCTAssertEqual(mt.actions.rouvertes, [80])
+        XCTAssertFalse(mt.bascule.demandes.contains { $0.1 == "B" })
+    }
+
     func testIconesSeulesUnifiees_lesFenetresDesAutresEcrans() {
         let mt = monter {
             $0.contenu = .iconesSeules

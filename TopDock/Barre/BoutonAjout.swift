@@ -34,7 +34,8 @@ final class BoutonAjout {
     weak var vue: NSView?
     private var infobulle: NSView.ToolTipTag?
     /// Zone et texte de l'infobulle posée : reposée seulement s'ils changent (pas à chaque image de la loupe).
-    private(set) var infobullePosee: (zone: CGRect, texte: String)?
+    /// AppKit ne retient pas le texte qu'on lui donne : gardé ici, il vit aussi longtemps qu'elle.
+    private(set) var infobullePosee: (zone: CGRect, texte: NSString)?
     /// Rang de la pastille que la souris vient de quitter pour le « + » et qui reste survolée
     /// (`BarreVue.pastilleGardeeSurLePlus`) ; `nil` ailleurs. Changé par `garder`.
     private(set) var gardee: Int?
@@ -160,9 +161,9 @@ final class BoutonAjout {
     }
 
     /// Place le bouton d'après la disposition de la barre : il apparaît (en sortant de derrière la
-    /// pastille qu'il suit, `suivie`, telle qu'elle était affichée avant ce changement, `affichee`) ou
-    /// disparaît en fondu. Passé aux bureaux d'un autre écran, il réapparaît derrière leur dernière pastille, et
-    /// son texte nomme cet écran.
+    /// pastille qu'il suit, `suivie`, collé à son bord tel qu'il est affiché, dont `bordSuivi` donne les glissements
+    /// en cours, `BarreVue.glissementsBord` ; sans `bordSuivi`, à sa place, en fondu) ou disparaît en fondu. Passé aux
+    /// bureaux d'un autre écran, il réapparaît derrière leur dernière pastille, et son texte nomme cet écran.
     ///
     /// Un « + » prend la place d'un autre (`PlusGardes`) : `depuis`, ce que montrait celui qu'il remplace à sa
     /// nouvelle place, d'où il part sans apparition (et glisse avec sa pastille si elle glisse) ; `cede`, un autre
@@ -171,7 +172,7 @@ final class BoutonAjout {
         _ disposition: DispositionBarre,
         suivie pastille: ContenuPastille?,
         parametres: ParametresMiseEnPage,
-        affichee rangeeAffichee: (largeur: CGFloat, bordPastille: CGFloat?),
+        bordSuivi: (() -> [CABasicAnimation])? = nil,
         anime: Bool,
         depuis relais: RelaisPlus? = nil,
         cede: Bool = false
@@ -220,7 +221,7 @@ final class BoutonAjout {
             return
         }
         if ancienne == nil {
-            apparaitre(depuis: rangeeAffichee, decoupe: cadreDecoupe, cadre: cadre, x: place.x)
+            apparaitre(bordSuivi: bordSuivi?(), decoupe: cadreDecoupe, cadre: cadre)
         }
         changerCalques(anime: anime) {
             decoupe.frame = cadreDecoupe
@@ -232,31 +233,26 @@ final class BoutonAjout {
         fondre(vers: estompe ? 0 : 1, anime: anime, depuis: ancienne == nil ? 0 : nil)
     }
 
-    /// Départ derrière la pastille qu'il suit telle qu'elle est affichée (donc coupé) : il en sort au lieu d'apparaître
-    /// au loin. La découpe part du bord affiché de cette pastille et glisse avec elle (extension des logos : la
-    /// pastille s'élargit en même temps). Venu d'ailleurs, il repart de zéro. `x` : sa place dans la rangée.
-    private func apparaitre(
-        depuis rangeeAffichee: (largeur: CGFloat, bordPastille: CGFloat?),
-        decoupe cadreDecoupe: CGRect,
-        cadre: CGRect,
-        x: CGFloat
-    ) {
-        let bord = ParametresMiseEnPage.bordInterieur
-        let affichee = rangeeAffichee.largeur
-        let departDecoupe = cadreDecoupe.offsetBy(
-            dx: (rangeeAffichee.bordPastille ?? cadreDecoupe.minX) - cadreDecoupe.minX,
-            dy: 0
-        )
-        let bordSuivie = min(rangeeAffichee.bordPastille ?? affichee - bord, affichee - bord)
-        let depart = min(x, bordSuivie - cadre.width) - departDecoupe.minX
+    /// Départ derrière la pastille qu'il suit : il en sort au lieu d'apparaître au loin. Sa découpe est posée au bord
+    /// de cette pastille à l'arrivée et reprend ses glissements en cours (`glissements`) : elle reste sur son bord
+    /// affiché pendant tout le chemin, que la pastille glisse en même temps (barre étendue au début du survol, autres
+    /// écrans révélés, extension des logos) ou déjà avant. Le « + » y part caché sous la pastille et glisse jusqu'à sa
+    /// place à mesure que la rangée lui fait de la place. Sans `glissements` (un « + » gardé, `PlusGardes`, qui ne
+    /// passe pas `bordSuivi`), il est posé à sa place et n'apparaît qu'en fondu. Venu d'ailleurs, il repart de zéro.
+    private func apparaitre(bordSuivi glissements: [CABasicAnimation]?, decoupe cadreDecoupe: CGRect, cadre: CGRect) {
+        let depart = glissements == nil ? cadre.minX : -cadre.width
         oublierGlissements()
         survole = false
         oublierTeinte()
         changerCalques(anime: false) {
             fond.opacity = 0
-            decoupe.frame = departDecoupe
+            decoupe.frame = cadreDecoupe
             fond.frame = cadre.offsetBy(dx: depart - cadre.minX, dy: 0)
             placerTraits(largeur: cadre.width, hauteur: cadre.height)
+        }
+        // Sans animation (« Réduire les animations », mode performance), la pastille ne glisse pas : rien à reprendre.
+        for glissement in glissements ?? [] {
+            decoupe.add(glissement, forKey: "glissement.position.\(UUID().uuidString)")
         }
         colorer(anime: false)
     }
@@ -461,7 +457,7 @@ extension BoutonAjout {
 
     /// Infobulle « Nouveau bureau » (`texte`) sur la zone du bouton (après chaque changement des zones).
     func placerInfobulle(hauteur: CGFloat) {
-        let voulue = vue == nil ? nil : zone(hauteur: hauteur).map { (zone: $0, texte: texte) }
+        let voulue = vue == nil ? nil : zone(hauteur: hauteur).map { (zone: $0, texte: texte as NSString) }
         if let voulue, let posee = infobullePosee, infobulle != nil, posee.zone == voulue.zone,
            posee.texte == voulue.texte
         {
@@ -473,7 +469,7 @@ extension BoutonAjout {
         }
         infobullePosee = voulue
         guard let vue, let voulue else { return }
-        infobulle = vue.addToolTip(voulue.zone, owner: voulue.texte as NSString, userData: nil)
+        infobulle = vue.addToolTip(voulue.zone, owner: voulue.texte, userData: nil)
     }
 
     /// Vrai si `point` (coordonnées de la vue) est sur le bouton, bord haut compris.

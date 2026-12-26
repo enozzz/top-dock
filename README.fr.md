@@ -70,6 +70,10 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
   restant où vous êtes ; le clic droit propose aussi « Déplacer vers » (macOS 26.4 ou plus).
 - Glissez un logo sur la poubelle et maintenez jusqu'à ce que l'anneau se remplisse pour fermer sa
   fenêtre, ou sur « Dupliquer » pour en ouvrir une nouvelle.
+- Un clic du milieu (la molette) sur un logo ferme sa fenêtre, comme un onglet ; sur la pastille d'un
+  bureau, il ferme ce bureau s'il n'a aucune fenêtre, et sur une icône de l'étagère, il quitte l'app. Ce
+  qui va se fermer s'estompe d'abord et se ferme quand la souris quitte la barre et les aperçus ; d'ici
+  là, un autre clic dessus l'annule.
 - Lâchez un logo sur un autre pour grouper leurs fenêtres, comme les dossiers d'iOS : un clic amène tout
   le groupe devant. Un groupe se renomme et prend une couleur.
 - Créez un bureau avec le « + » qui apparaît au survol, fermez-en un par un clic droit sur sa pastille.
@@ -80,7 +84,8 @@ Control, qu'il faut ouvrir. Il est particulièrement utile avec le Dock masqué.
 
 **S'adapte à votre Mac**
 
-- Masquage automatique comme le Dock si vous le voulez, préférences par écran et mode performance.
+- Masquage automatique comme le Dock si vous le voulez ; beaucoup de préférences par écran, et un mode
+  performance.
 - Pas besoin de désactiver la protection de l'intégrité du système (SIP) : Top Dock fonctionne avec
   elle activée.
 - Fonctionne avec VoiceOver, « Réduire les animations », « Réduire la transparence » et « Augmenter le
@@ -134,12 +139,12 @@ rapports dans `~/Library/Logs/Top Dock` (dans le Finder, **Aller › Aller au do
 
 - Pas de compte, pas de statistiques, pas de pistage. Cette version ne fait aucune requête réseau.
 - **Accessibilité** : changer de bureau, mesurer la barre de menus, donner le focus, fermer des fenêtres,
-  recevoir les clics sur la barre, retenir la souris au bord de l'écran quand des aperçus y sont coupés
-  et, si vous les activez, poser les icônes des apps sur les fenêtres de Mission Control. Le clavier
-  n'est écouté que pour Échap, pendant un glisser ou une sélection dans la barre, et Top Dock regarde
-  depuis quand une touche a été pressée, jamais laquelle. Les raccourcis globaux facultatifs passent par
-  les raccourcis standard du système. Sans cette autorisation, Top Dock montre les bureaux mais ne permet
-  pas d'en changer.
+  ajuster une fenêtre envoyée sur un écran plus petit, recevoir les clics sur la barre, retenir la souris
+  au bord de l'écran quand des aperçus y sont coupés et, si vous les activez, poser les icônes des apps
+  sur les fenêtres de Mission Control. Le clavier n'est écouté que pour Échap, pendant un glisser ou une
+  sélection dans la barre, et Top Dock regarde depuis quand une touche a été pressée, jamais laquelle.
+  Les raccourcis globaux facultatifs passent par les raccourcis standard du système. Sans cette
+  autorisation, Top Dock montre les bureaux mais ne permet pas d'en changer.
 - **Enregistrement de l'écran** : seulement pour les aperçus et les titres des fenêtres. Les captures
   restent en mémoire et ne sont jamais écrites sur le disque. macOS peut afficher un instant son
   indicateur d'enregistrement pendant la capture d'un aperçu, et à partir de macOS 15 il demande de

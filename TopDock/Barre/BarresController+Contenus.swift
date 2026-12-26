@@ -49,7 +49,7 @@ extension BarresController {
     }
 
     /// Les logos de fenêtres réduites de la pastille, pour leur état propre (`CalquesPastille`).
-    private func marquerReduites(_ contenu: ContenuPastille) -> ContenuPastille {
+    func marquerReduites(_ contenu: ContenuPastille) -> ContenuPastille {
         guard reglages.fenetresReduites else { return contenu }
         let reduites = Set(dependances.index.fenetresReduites.values.joined().map(\.id))
         guard !reduites.isEmpty else { return contenu }
@@ -138,10 +138,14 @@ extension BarresController {
     }
 
     /// Bureau de cet écran où se trouve une fenêtre (« Icônes seules » : sa pastille unique mêle tous
-    /// les bureaux), `nil` si elle n'y est pas.
-    func bureauDe(_ fenetre: CGWindowID, ecran identifiant: String) -> UInt64? {
+    /// les bureaux), `nil` si elle n'y est pas. `espaces` : les bureaux déjà lus, sinon lus ici.
+    func bureauDe(
+        _ fenetre: CGWindowID,
+        ecran identifiant: String,
+        espaces: [BureauxEcran]? = nil
+    ) -> UInt64? {
         let secondaires = dependances.index.secondaires
-        return dependances.espaces.lire().pour(identifiant)?.numerotes.first { bureau in
+        return (espaces ?? dependances.espaces.lire()).pour(identifiant)?.numerotes.first { bureau in
             fenetresAvecReduites(bureau.id).contains { logo in
                 logo.id == fenetre || secondaires[logo.id]?.contains { $0.id == fenetre } == true
             }

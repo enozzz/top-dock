@@ -34,8 +34,8 @@ extension ApercusVue {
             return bouton
         }
         construireBoutonsBureaux(elements)
-        let crayon = groupe.crayon.frame
-        groupe.bouton.cadreLu = { [weak self] in self?.cadreEcran(crayon) ?? .zero }
+        // Lu à chaque demande : le crayon suit le bord droit du panneau.
+        groupe.bouton.cadreLu = { [weak self] in self.map { $0.cadreEcran($0.groupe.crayon.frame) } ?? .zero }
         if reste > 0 {
             setAccessibilityHelp(TextesApercus.autresFenetres(reste))
         } else {

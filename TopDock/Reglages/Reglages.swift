@@ -14,8 +14,6 @@ struct Reglages: Codable, Equatable, Sendable {
         case clicSeulement
     }
 
-    typealias ModeApercus = ReglagesApercus.Mode
-
     /// Ordre des logos dans une pastille.
     enum OrdreLogos: String, Codable, CaseIterable, Sendable {
         /// La fenêtre la plus récemment utilisée d'abord (défaut).
@@ -139,6 +137,8 @@ struct Reglages: Codable, Equatable, Sendable {
     /// `margeHautSaufCourant` : sur le bureau courant, ce clic reste celui du logo dessous.
     var margeHautBureau = true
     var margeHautSaufCourant = true
+    /// Un clic réglé pour fermer (clic du milieu par défaut) ferme à la fin du survol, ou tout de suite.
+    var momentFermeture: MomentFermeture = .finDuSurvol
     var raccourcis: [String: Raccourci] = [:]
     /// Module « Focus entre écrans » (`FocusEntreEcrans`) : la souris qui change d'écran donne le focus à
     /// la fenêtre la plus en avant de cet écran, après `delaiFocusEcrans` secondes.
@@ -334,7 +334,7 @@ struct Reglages: Codable, Equatable, Sendable {
         case actionClicPastille, actionOptionClicPastille
         case actionClicMilieuPastille = "clicMilieuPastille"
         case raccourcis
-        case margeHautBureau, margeHautSaufCourant
+        case margeHautBureau, margeHautSaufCourant, momentFermeture
         case modePerformance, lancementALOuverture, autorisationsAuDemarrage, zones
     }
 
@@ -476,21 +476,11 @@ extension Reglages {
         etagereAuSurvol = lire(.etagereAuSurvol, defaut.etagereAuSurvol)
         opaciteEtagere = lire(.opaciteEtagere, defaut.opaciteEtagere)
         eteintesEnCouleur = lire(.eteintesEnCouleur, defaut.eteintesEnCouleur)
-        // Ancien réglage « Fenêtres de l'app montrées » (une seule dimension) : repris s'il est seul.
         porteeBureaux = lire(.porteeBureaux, defaut.porteeBureaux)
         autresEcransAuSurvol = lire(.autresEcransAuSurvol, defaut.autresEcransAuSurvol)
         porteeIconesSeules = lire(.porteeIconesSeules, defaut.porteeIconesSeules)
         porteeEtagere = lire(.porteeEtagere, defaut.porteeEtagere)
-        actionClicLogo = lire(.actionClicLogo, defaut.actionClicLogo)
-        actionOptionClicLogo = lire(.actionOptionClicLogo, defaut.actionOptionClicLogo)
-        let ancienClic = Self.clicMilieuAncien(decoder)
-        actionClicMilieuLogo = lire(.actionClicMilieuLogo, ancienClic.logo ?? defaut.actionClicMilieuLogo)
-        actionClicPastille = lire(.actionClicPastille, defaut.actionClicPastille)
-        actionOptionClicPastille = lire(.actionOptionClicPastille, defaut.actionOptionClicPastille)
-        actionClicMilieuPastille =
-            lire(.actionClicMilieuPastille, ancienClic.pastille ?? defaut.actionClicMilieuPastille)
-        margeHautBureau = lire(.margeHautBureau, defaut.margeHautBureau)
-        margeHautSaufCourant = lire(.margeHautSaufCourant, defaut.margeHautSaufCourant)
+        lireActions(conteneur, decoder, defaut: defaut)
         raccourcis = lire(.raccourcis, defaut.raccourcis)
         zones = lire(.zones, defaut.zones)
     }

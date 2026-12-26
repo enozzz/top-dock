@@ -258,7 +258,7 @@ final class SurvolDuPlusTests: XCTestCase {
             XCTAssertEqual(bouton.infobullePosee?.zone, zone(), "infobulle sur la zone à \(x)")
         }
         XCTAssertTrue(deplacee, "la loupe a poussé le « + »")
-        XCTAssertEqual(bouton.infobullePosee?.texte, bouton.texte)
+        XCTAssertEqual(bouton.infobullePosee?.texte as String?, bouton.texte)
         mt.sourisAilleurs()
         mt.barres.sortir()
         mt.barres.finirGlissement("A")

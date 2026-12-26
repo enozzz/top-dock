@@ -140,4 +140,51 @@ final class SurvolPastilleTests: XCTestCase {
         let attenuation = try XCTUnwrap(vue.dernierEtat?.attenuation)
         XCTAssertEqual(attenuation, Couleurs.ecranInactif, accuracy: 0.001)
     }
+
+    /// Bureau créé pendant l'attente : la pastille survolée a changé de rang, c'est son bureau qui est montré.
+    func testDelaiDuSurvol_laPastilleRetrouveeParSonBureau() async throws {
+        let attente = AttenteFactice()
+        let mt = Montage(attente: attente)
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.barres.reglages.survol = .basculeInstantanee
+        mt.barres.reglages.delaiSurvolPastille = 0.3
+        try mt.sourisSurLaBarre("A")
+        mt.barres.entrer(identifiant: "A", index: 2)
+        XCTAssertEqual(mt.demandes, [])
+        mt.barres.barres["A"]?.contenus.swapAt(1, 2)
+        await attente.avancer(.milliseconds(310))
+        await attendreQue("bureau 3 montré, à son nouveau rang") { mt.demandes == [3] }
+    }
+
+    /// Bureau fermé pendant l'attente : rien n'est montré à sa place.
+    func testDelaiDuSurvol_bureauDisparu_rien() async throws {
+        let attente = AttenteFactice()
+        let mt = Montage(attente: attente)
+        addTeardownBlock { @MainActor in mt.barres.masquer() }
+        mt.barres.reglages.survol = .basculeInstantanee
+        mt.barres.reglages.delaiSurvolPastille = 0.3
+        try mt.sourisSurLaBarre("A")
+        mt.barres.entrer(identifiant: "A", index: 1)
+        mt.barres.barres["A"]?.contenus.remove(at: 1)
+        await attente.avancer(.milliseconds(500))
+        XCTAssertEqual(mt.demandes, [])
+        XCTAssertNil(mt.barres.survol)
+    }
+
+    /// Sortie puis retour aussitôt sur une pastille, délai réglé : la sortie n'est plus à vérifier.
+    func testDelaiDuSurvol_leRetourAnnuleLaVerificationDeLaSortie() throws {
+        let mt = monter {
+            $0.survol = .basculeInstantanee
+            $0.delaiSurvolPastille = 0.3
+        }
+        let vue = try XCTUnwrap(mt.barres.barres["A"]?.panel.vue)
+        try mt.sourisSurLaBarre("A")
+        let sortie = Task<Void, Never> {}
+        mt.barres.verificationSortie = sortie
+        vue.plusEstompes = true
+        mt.barres.entrer(identifiant: "A", index: 2)
+        XCTAssertTrue(sortie.isCancelled)
+        XCTAssertNil(mt.barres.verificationSortie)
+        XCTAssertFalse(vue.plusEstompes)
+    }
 }

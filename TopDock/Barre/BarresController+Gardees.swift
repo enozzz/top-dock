@@ -27,6 +27,11 @@ extension BarresController {
         }
     }
 
+    /// Se montrent-elles au survol de la barre ? Un autre écran les a alors aussi dans la barre survolée.
+    func gardeesAuSurvol(courant: Bool) -> Bool {
+        (courant ? reglages.gardeesCourant : reglages.gardeesAutres) == .auSurvol
+    }
+
     /// Révélation en cours sur cet écran, ou une neuve.
     private func revelation(_ identifiant: String) -> RevelationGardees {
         gardeesRevelees?.ecran == identifiant ? gardeesRevelees ?? RevelationGardees(ecran: identifiant)
@@ -72,35 +77,64 @@ extension BarresController {
         var revelees = revelation(identifiant)
         revelees.barre = true
         gardeesRevelees = revelees
-        var nouveaux = barre.contenus
+        // Comparées sans leurs badges, reposés ensuite sur toute la barre.
+        var nouveaux = Self.sansBadges(barre.contenus)
         var change = false
-        if pastilles, let bureaux = dependances.espaces.lire().pour(identifiant) {
-            let courant = survol?.origine ?? bureauCourant(identifiant) ?? bureaux.actif
-            let rangee = contenus(
-                bureaux,
-                affiche: courant,
-                tousLesBureaux: barre.contenus.count(where: { !$0.horsRangee }) > 1,
-                ecran: identifiant
-            )
-            let parametres = parametresMiseEnPage(de: identifiant)
-            for (rang, ancien) in barre.contenus.enumerated() where !ancien.horsRangee {
-                guard let neuf = rangee.first(where: { $0.bureau == ancien.bureau }), neuf != ancien else { continue }
-                nouveaux[rang] = neuf
-                disposition.pastilles[rang].logos = parametres.disposerLogos(
-                    neuf.fenetres.count,
-                    dans: disposition.pastilles[rang]
-                )
-                change = true
-            }
+        if pastilles {
+            change = revelerPlacees(&nouveaux, disposition: &disposition, ecran: identifiant)
         }
         if etagere {
             change = revelerEtagere(&nouveaux, disposition: &disposition, ecran: barre.ecran) || change
         }
         guard change, disposition.valide(pour: nouveaux.count) else { return false }
-        barre.contenus = nouveaux
+        barre.contenus = avecBadges(nouveaux, affiche: survol?.origine ?? bureauCourant(identifiant))
         barre.disposition = disposition
         barres[identifiant] = barre
         return true
+    }
+
+    private static func sansBadges(_ contenus: [ContenuPastille]) -> [ContenuPastille] {
+        contenus.map { contenu in
+            var contenu = contenu
+            contenu.badges = [:]
+            return contenu
+        }
+    }
+
+    /// Les pastilles des bureaux que la barre `identifiant` peut montrer, celles des autres écrans comprises, avec ce
+    /// que le survol révèle maintenant.
+    private func pastillesRevelees(_ identifiant: String, montrees: [ContenuPastille]) -> [ContenuPastille] {
+        let espaces = dependances.espaces.lire()
+        guard let bureaux = espaces.pour(identifiant) else { return [] }
+        return contenus(
+            bureaux,
+            affiche: survol?.origine ?? bureauCourant(identifiant, espaces: espaces) ?? bureaux.actif,
+            tousLesBureaux: montrees.count(where: { !$0.horsRangee }) > 1,
+            ecran: identifiant
+        ) + contenusAutresEcrans(ecran: identifiant, survol: true, espaces: espaces)
+    }
+
+    /// Les pastilles, celles des autres écrans comprises, avec leurs icônes placées « au survol », serrées dans la
+    /// largeur qu'elles ont.
+    private func revelerPlacees(
+        _ nouveaux: inout [ContenuPastille],
+        disposition: inout DispositionBarre,
+        ecran identifiant: String
+    ) -> Bool {
+        let revelees = pastillesRevelees(identifiant, montrees: nouveaux)
+        let parametres = parametresMiseEnPage(de: identifiant)
+        var change = false
+        for (rang, ancienne) in nouveaux.enumerated() where !ancienne.etagere {
+            guard let neuve = revelees.first(where: { Self.memePastille($0, ancienne) }), neuve != ancienne
+            else { continue }
+            nouveaux[rang] = neuve
+            disposition.pastilles[rang].logos = parametres.disposerLogos(
+                neuve.fenetres.count,
+                dans: disposition.pastilles[rang]
+            )
+            change = true
+        }
+        return change
     }
 
     /// L'étagère avec les apps gardées sans bureau « au survol », ou cachée au repos : mise à jour, ou ajoutée au
@@ -174,21 +208,20 @@ extension BarresController {
         guard [reglages.gardeesCourant, reglages.gardeesAutres].contains(.auSurvolPastille),
               !survolSousMissionControl,
               var barre = barres[identifiant], barre.visible, let ancien = barre.contenus[safe: index],
-              !ancien.horsRangee, let disposition = barre.disposition,
-              disposition.pastilles.count == barre.contenus.count,
-              let bureaux = dependances.espaces.lire().pour(identifiant)
+              !ancien.etagere, let disposition = barre.disposition,
+              disposition.pastilles.count == barre.contenus.count
         else {
             return
         }
-        let courant = survol?.origine ?? bureauCourant(identifiant) ?? bureaux.actif
+        // Le bureau affiché de son écran, qui n'est pas toujours celui de la barre.
+        let courant = bureauCourant(ancien.ecranAutre ?? identifiant)
         let visibilite = ancien.bureau == courant ? reglages.gardeesCourant : reglages.gardeesAutres
         var revelees = revelation(identifiant)
         guard visibilite == .auSurvolPastille, !revelees.bureaux.contains(ancien.bureau) else { return }
         revelees.bureaux.insert(ancien.bureau)
         gardeesRevelees = revelees
-        let multi = barre.contenus.count(where: { !$0.horsRangee }) > 1
-        guard let neuf = contenus(bureaux, affiche: courant, tousLesBureaux: multi, ecran: identifiant)
-            .first(where: { $0.bureau == ancien.bureau }),
+        guard let neuf = pastillesRevelees(identifiant, montrees: barre.contenus)
+            .first(where: { Self.memePastille($0, ancien) }),
             neuf.fenetres.count > ancien.fenetres.count,
             neuf.fenetres.prefix(ancien.fenetres.count).map(\.id) == ancien.fenetres.map(\.id),
             let elargie = parametresMiseEnPage(de: identifiant).ajouterLogos(
@@ -200,7 +233,9 @@ extension BarresController {
         else {
             return
         }
-        barre.contenus[index] = neuf
+        var contenus = Self.sansBadges(barre.contenus)
+        contenus[index] = neuf
+        barre.contenus = avecBadges(contenus, affiche: bureauCourant(identifiant))
         barre.disposition = elargie
         barres[identifiant] = barre
         appliquerExtension(elargie, identifiant: identifiant)

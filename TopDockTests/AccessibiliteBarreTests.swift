@@ -72,6 +72,37 @@ final class AccessibiliteBarreTests: XCTestCase {
         XCTAssertEqual(try vue.logoAccessible(12).accessibilityHelp(), "1 fenêtre")
     }
 
+    /// « Icônes seules » : une pastille pour tous les bureaux, elle n'est pas le « Bureau 0 ».
+    func testIconesSeules_pasDeNumeroDeBureau() throws {
+        let mt = montageAccessible(self)
+        mt.barres.reglages.contenu = .iconesSeules
+        mt.barres.rafraichir(force: true)
+        let libelles = try vue(mt).enfantsAccessibles.map { $0.accessibilityLabel() ?? "" }
+        XCTAssertFalse(libelles.contains { $0.contains("Bureau 0") }, "\(libelles)")
+        XCTAssertTrue(libelles.first?.hasSuffix("3 fenêtres : App 1, App 2") == true, "\(libelles)")
+    }
+
+    /// Bureaux de tous les écrans : deux « Bureau 1 » ne se distingueraient pas.
+    func testBureauDUnAutreEcran_ditSonEcran() throws {
+        let mt = montageAccessible(self)
+        mt.barres.reglages.porteeBureaux = .unifie
+        mt.barres.rafraichir(force: true)
+        let ailleurs = try XCTUnwrap(vue(mt).pastilleAccessible(7).accessibilityLabel())
+        XCTAssertTrue(ailleurs.hasPrefix("Écran 2 · Bureau 1, "), ailleurs)
+        XCTAssertTrue(try vue(mt).pastilleAccessible(2).accessibilityLabel()?.hasPrefix("Bureau 2, ") == true)
+    }
+
+    /// Une icône par app : le nombre reste celui des fenêtres.
+    func testIconesReunies_toutesLesFenetresComptees() throws {
+        let mt = montageAccessible(self)
+        mt.barres.reglages.regrouperParApp = true
+        mt.barres.rafraichir(force: true)
+        XCTAssertEqual(
+            try vue(mt).pastilleAccessible(2).accessibilityLabel(),
+            "Bureau 2, 3 fenêtres : App 1, App 2"
+        )
+    }
+
     /// « Affiché » est dans le libellé ; la sélection (`isAccessibilitySelected`) est celle du ⌘ + clic.
     func testBureauAffiche_ditDansLeLibelle_sansEtreSelectionne() throws {
         let mt = montageAccessible(self)

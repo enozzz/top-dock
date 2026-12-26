@@ -71,6 +71,91 @@ final class AppsGardeesTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(barre.disposition).valide(pour: barre.contenus.count))
     }
 
+    /// Pastille d'un autre écran : ses icônes placées suivent le même réglage que sur son écran.
+    func testAutreEcranAuSurvol_revelesAuDebutDuSurvol() throws {
+        let mt = monter {
+            $0.porteeBureaux = .unifie
+            $0.gardeesCourant = .auSurvol
+        }
+        donnees.placer(IconePlacee(bundle: "com.garde", lieu: .bureau(ecran: "B", numero: 1)))
+        mt.barres.rafraichir(force: true)
+        func logos() -> [String]? {
+            mt.barres.barres["A"]?.contenus.first { $0.bureau == 7 }?.fenetres.map(\.bundle)
+        }
+        XCTAssertFalse(try XCTUnwrap(logos()).contains("com.garde"), "au repos : cachée, comme sur son écran")
+        XCTAssertTrue(mt.barres.revelerGardees(identifiant: "A"))
+        XCTAssertTrue(try XCTUnwrap(logos()).contains("com.garde"), "au survol : révélée")
+        let barre = try XCTUnwrap(mt.barres.barres["A"])
+        XCTAssertTrue(try XCTUnwrap(barre.disposition).valide(pour: barre.contenus.count))
+    }
+
+    /// « Au survol de leur pastille », sur la pastille d'un autre écran : révélées en y entrant, dans cette barre
+    /// seule.
+    func testAutreEcranAuSurvolDeLeurPastille() throws {
+        let mt = monter {
+            $0.porteeBureaux = .unifie
+            $0.gardeesCourant = .auSurvolPastille
+            $0.survol = .clicSeulement
+        }
+        donnees.placer(IconePlacee(bundle: "com.garde", lieu: .bureau(ecran: "B", numero: 1)))
+        mt.barres.rafraichir(force: true)
+        func logos(_ barre: String) -> [String] {
+            mt.barres.barres[barre]?.contenus.first { $0.bureau == 7 }?.fenetres.map(\.bundle) ?? []
+        }
+        XCTAssertFalse(logos("A").contains("com.garde"), "au repos : cachée")
+        let rang = try XCTUnwrap(mt.barres.barres["A"]?.contenus.firstIndex { $0.bureau == 7 })
+        mt.barres.entrer(identifiant: "A", index: rang)
+        XCTAssertTrue(logos("A").contains("com.garde"), "la souris sur sa pastille : révélée")
+        XCTAssertFalse(logos("B").contains("com.garde"), "sur son écran, rien n'est survolé")
+        let barre = try XCTUnwrap(mt.barres.barres["A"])
+        XCTAssertTrue(try XCTUnwrap(barre.disposition).valide(pour: barre.contenus.count))
+    }
+
+    /// Clic droit sur une icône placée que le survol vient de révéler : le menu de son écran, où elle est cachée.
+    func testMenuDUneIconeRevelee_surSonEcran() throws {
+        let mt = monter {
+            $0.porteeBureaux = .unifie
+            $0.gardeesCourant = .auSurvol
+        }
+        donnees.placer(IconePlacee(bundle: "com.garde", lieu: .bureau(ecran: "B", numero: 1)))
+        mt.barres.rafraichir(force: true)
+        XCTAssertTrue(mt.barres.revelerGardees(identifiant: "A"))
+        let contenu = try XCTUnwrap(mt.barres.barres["A"]?.contenus.first { $0.bureau == 7 })
+        let id = try XCTUnwrap(contenu.placees.keys.first)
+        XCTAssertEqual(mt.barres.surSonEcran(contenu, fenetre: id)?.ecran, "B")
+    }
+
+    func testRevelationDeLEtagere_gardeLesBadges() throws {
+        let mt = monter {
+            $0.gardeesSansBureau = .auSurvol
+            $0.badgesApps = .toutes
+            $0.badgesSur = .toutes
+        }
+        donnees.garder("com.garde")
+        source.apps = [AppOuverte(bundle: "app.a", pid: 4), AppOuverte(bundle: "com.mail", pid: 9)]
+        donnees.garder("com.mail")
+        mt.barres.badgesApps = ["com.mail": "3"]
+        mt.barres.gardeesRevelees = nil
+        mt.barres.rafraichir(force: true)
+        XCTAssertTrue(mt.barres.revelerGardees(identifiant: "A"))
+        let etagere = try XCTUnwrap(mt.barres.barres["A"]?.contenus.first(where: \.etagere))
+        let mail = try XCTUnwrap(etagere.fenetres.first { $0.bundle == "com.mail" })
+        XCTAssertEqual(etagere.badges, [mail.id: "3"])
+    }
+
+    func testRevelation_gardeLesBadges() {
+        let mt = monter {
+            $0.gardeesCourant = .auSurvol
+            $0.badgesApps = .toutes
+        }
+        donnees.placer(IconePlacee(bundle: "com.garde", lieu: .bureau(ecran: "A", numero: 1)))
+        mt.barres.badgesApps = ["app.a": "3"]
+        mt.barres.rafraichir(force: true)
+        XCTAssertEqual(mt.barres.barres["A"]?.contenus.first?.badges, [10: "3"])
+        XCTAssertTrue(mt.barres.revelerGardees(identifiant: "A"))
+        XCTAssertEqual(mt.barres.barres["A"]?.contenus.first?.badges, [10: "3"])
+    }
+
     func testAuSurvolDeLeurPastille_lesLogosVisesNeBougentPas() throws {
         let mt = monter { $0.gardeesAutres = .auSurvolPastille }
         mt.index.fenetresParBureau[2] = [Fenetre(id: 20, pid: 6, bundle: "app.c")]

@@ -40,7 +40,8 @@ extension BarresController {
     /// ordinaire (pas une app en plein écran), et si quelque chose de pris peut partir (`aEnvoyer`). Ni
     /// l'étagère ni un bureau plein écran ; les voisines de la pastille d'origine (`pastille`, dans la barre
     /// `ecran`), un peu en retrait de son bord, et de toute la tolérance d'une cible à maintien de ce côté
-    /// (`cibles`) : la poubelle visée juste au-delà du bord reste la poubelle.
+    /// (`cibles`) : la poubelle visée juste au-delà du bord reste la poubelle. Deux pastilles qui se suivent se
+    /// partagent leur écart (`jointives`).
     func zonesBureaux(
         depuis bureau: UInt64,
         ecran: String,
@@ -55,7 +56,7 @@ extension BarresController {
         return barres.keys.sorted().flatMap { identifiant -> [GeometrieGeste.ZoneBureau] in
             guard let barre = barres[identifiant], barre.visible, !masqueeAuto(identifiant) else { return [] }
             let decalage = origineHaut(barre)
-            return barre.contenus.compactMap { contenu in
+            return ChoixCible.jointives(barre.contenus.map { contenu in
                 guard !contenu.etagere, contenu.bureau != bureau, ordinaires.contains(contenu.bureau),
                       let cadre = barre.panel.vue.cadrePastille(bureau: contenu.bureau)
                 else {
@@ -68,7 +69,7 @@ extension BarresController {
                     bureau: contenu.bureau,
                     zone: identifiant == ecran ? ChoixCible.zoneVoisine(zone, origine: origine, ecarts: ecarts) : zone
                 )
-            }
+            })
         }
     }
 

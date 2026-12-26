@@ -39,7 +39,7 @@ extension Apercus {
             guard let self else { return }
             tacheSansClic = nil
             enAttenteSansClic = nil
-            guard elements.indices.contains(rang), elements[rang].fenetre.id == fenetre, !disparue(rang) else {
+            guard elements.indices.contains(rang), elements[rang].fenetre.id == fenetre, !inerte(rang) else {
                 return
             }
             retenue = (rang, fenetre)
@@ -80,7 +80,7 @@ extension Apercus {
             return confirmerBureau(bureauRetenu)
         }
         guard let sansClic, let retenue, chuteSansClic == nil, elements.indices.contains(retenue.rang),
-              elements[retenue.rang].fenetre.id == retenue.fenetre, !disparue(retenue.rang), logo == nil, let ouverts
+              elements[retenue.rang].fenetre.id == retenue.fenetre, !inerte(retenue.rang), logo == nil, let ouverts
         else {
             return false
         }
@@ -147,6 +147,7 @@ extension Apercus {
         panel.vue.armer(nil)
         bureauRetenu = nil
         panel.vue.armerBureau(nil)
+        reprendreAccueil()
     }
 }
 

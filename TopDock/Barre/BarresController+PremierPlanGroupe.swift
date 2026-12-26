@@ -169,6 +169,7 @@ extension BarresController {
     /// Va sur le bureau de la fenêtre (s'il n'y est pas déjà) et la met au premier plan.
     func afficher(_ fenetre: Fenetre, identifiant: String, index: Int) {
         guard !refuserPendantOperation() else { return }
+        annulerFermeture(app: fenetre.bundle)
         cliquer(identifiant: identifiant, index: index, focus: false)
         let rejoint = rejoindreBureau(de: fenetre, identifiant: identifiant, index: index)
         let actions = dependances.actions

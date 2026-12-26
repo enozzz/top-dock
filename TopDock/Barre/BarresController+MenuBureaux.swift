@@ -22,16 +22,27 @@ extension BarresController {
                 : String(localized: "Bureaux", comment: "Menu section title: desktops (Spaces)")
             elements.append(.sectionHeader(title: titre))
             let affiche = espaces.pour(identifiant)?.actif
-            let titres = dependances.fenetres.titres(barre.contenus.flatMap(\.fenetres).map(\.id))
-            for contenu in barre.contenus {
+            let titres = dependances.fenetres.titres(barre.contenus.flatMap(\.vraiesFenetres).map(\.id))
+            // L'étagère n'est pas un bureau.
+            for contenu in barre.contenus where !contenu.etagere {
                 elements.append(elementBureau(contenu, identifiant: identifiant, affiche: affiche, titres: titres))
             }
         }
         return elements
     }
 
-    /// « Bureau 2 — 3 fenêtres » (coché s'il est affiché), avec son sous-menu : y aller, ses fenêtres,
-    /// puis créer et fermer un bureau.
+    /// « Bureau 2 — 3 fenêtres », ou « 3 fenêtres » pour la pastille sans numéro d'« Icônes seules ».
+    private func titreBureau(_ numero: Int, fenetres nombre: Int) -> String {
+        switch (numero > 0, nombre) {
+        case (false, 0): String(localized: "Aucune fenêtre")
+        case (false, _): TextesAccessibilite.nombreFenetres(nombre)
+        case (true, 0): String(localized: "Bureau \(numero) — aucune fenêtre", comment: "Menu item: desktop number")
+        case (true, _): String(localized: "Bureau \(numero) — \(nombre) fenêtres", comment: "Desktop number, count")
+        }
+    }
+
+    /// Le bureau (coché s'il est affiché), avec son sous-menu : y aller, ses fenêtres, puis créer et fermer un
+    /// bureau. « Icônes seules », une pastille pour tous les bureaux : ni y aller ni la fermer.
     private func elementBureau(
         _ contenu: ContenuPastille,
         identifiant: String,
@@ -39,19 +50,22 @@ extension BarresController {
         titres: [CGWindowID: String]
     ) -> NSMenuItem {
         let bureau = contenu.bureau
-        let nombre = contenu.fenetres.count
-        let titre = nombre == 0
-            ? String(localized: "Bureau \(contenu.numero) — aucune fenêtre", comment: "Menu item: desktop number")
-            : String(localized: "Bureau \(contenu.numero) — \(nombre) fenêtres", comment: "Desktop number, count")
+        // Toutes ses fenêtres, celles des icônes réunies comprises, sans les icônes placées (des apps sans fenêtre).
+        let fenetres = contenu.vraiesFenetres
+        let nombre = fenetres.count
+        let numerote = contenu.numero > 0
+        let titre = titreBureau(contenu.numero, fenetres: nombre)
         let element = NSMenuItem(title: titre, action: nil, keyEquivalent: "")
         element.state = bureau == affiche ? .on : .off
         let sousMenu = NSMenu(title: titre)
         sousMenu.autoenablesItems = false
-        sousMenu.addItem(ElementMenuBureaux(String(localized: "Aller au bureau \(contenu.numero)")) { [weak self] in
-            self?.allerAuBureau(bureau, identifiant: identifiant)
-        })
+        if numerote {
+            sousMenu.addItem(ElementMenuBureaux(String(localized: "Aller au bureau \(contenu.numero)")) { [weak self] in
+                self?.allerAuBureau(bureau, identifiant: identifiant)
+            })
+        }
         let actions = dependances.actions
-        for fenetre in contenu.fenetres {
+        for fenetre in fenetres {
             let nomApp = actions.nomApp(fenetre.pid) ?? fenetre.bundle
             let titre = titres[fenetre.id].flatMap { $0.isEmpty ? nil : MenusContextuels.titreDeListe($0) }
             let element = ElementMenuBureaux(titre.map { "\(nomApp) — \($0.libelle)" } ?? nomApp) { [weak self] in
@@ -62,18 +76,24 @@ extension BarresController {
         }
         if operationsBureaux.proposee {
             let offre = offreBureaux(bureau, ecran: identifiant)
-            sousMenu.addItem(.separator())
+            if sousMenu.numberOfItems > 0 {
+                sousMenu.addItem(.separator())
+            }
             let nouveau = ElementMenuBureaux(String(localized: "Nouveau bureau à la fin")) { [weak self] in
                 self?.creerBureau(identifiant: identifiant)
             }
             nouveau.isEnabled = offre.creationPossible
             nouveau.toolTip = offre.infobulleCreation
             sousMenu.addItem(nouveau)
+            guard numerote else {
+                element.submenu = sousMenu
+                return element
+            }
             let fermer = ElementMenuBureaux(String(localized: "Fermer le bureau \(contenu.numero)")) { [weak self] in
                 self?.fermerBureau(identifiant: identifiant, bureau: bureau)
             }
             fermer.isEnabled = offre.fermeturePossible
-            fermer.toolTip = offre.infobulleFermeture(fenetres: contenu.fenetres.count)
+            fermer.toolTip = offre.infobulleFermeture(fenetres: nombre)
             sousMenu.addItem(fermer)
         }
         element.submenu = sousMenu
@@ -88,6 +108,7 @@ extension BarresController {
         publierZones()
         // Ce qui a changé de fond pendant le menu (retenu, `retenirSousLaSouris`) est repris à sa fermeture.
         appliquerDispositionDifferee()
+        montrerOuverturesApresMenu()
     }
 
     /// Le chemin du clic sur la pastille de ce bureau.
@@ -100,7 +121,7 @@ extension BarresController {
     private func afficherDepuisMenu(_ fenetre: Fenetre, bureau: UInt64, identifiant: String) {
         guard let barre = barres[identifiant],
               let index = barre.contenus.firstIndex(where: { $0.bureau == bureau }),
-              barre.contenus[index].fenetres.contains(fenetre)
+              barre.contenus[index].vraiesFenetres.contains(fenetre)
         else {
             return
         }

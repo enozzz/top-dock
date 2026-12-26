@@ -46,8 +46,11 @@ extension ApercusVue {
     }
 
     func cliquerMilieu(a point: NSPoint) {
-        guard let rang = rangClic(a: point) else { return }
-        clicMilieu?(rang)
+        if let rang = rangClic(a: point) {
+            clicMilieu?(rang)
+        } else if let bureau = bureau(a: point) {
+            clicMilieuBureau?(bureau)
+        }
     }
 
     /// Miniature d'un clic : une icône encore en route vers sa miniature compte, le clic étant voulu.

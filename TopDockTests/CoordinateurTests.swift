@@ -1,4 +1,5 @@
 import AppKit
+import os
 import XCTest
 @testable import TopDock
 
@@ -68,7 +69,10 @@ final class CoordinateurTests: XCTestCase {
     private func monter(
         intention: Bool = false,
         etat: EtatLancement = .inactif,
-        arguments: [String] = ["TopDock"]
+        arguments: [String] = ["TopDock"],
+        ecrans: EcransFactices = EcransFactices(ecrans: []),
+        fenetres: FenetresFactices = FenetresFactices(),
+        ecransNommes: @escaping @Sendable () -> [EcranNomme] = { [EcranNomme(id: "A", nom: "Écran A")] }
     ) -> Coordinateur {
         var reglages = Reglages.standard
         reglages.lancementALOuverture = intention
@@ -78,15 +82,15 @@ final class CoordinateurTests: XCTestCase {
         let espaces = EspacesFactices()
         let coordinateur = Coordinateur(adaptateurs: AdaptateursSysteme(
             espaces: espaces,
-            fenetres: FenetresFactices(),
-            ecrans: EcransFactices(ecrans: []),
+            fenetres: fenetres,
+            ecrans: ecrans,
             accessibilite: accessibilite,
             actions: ActionsFactices(),
             commutateur: CommutateurFactice(),
             autorisations: AutorisationsAccordees(),
             magasin: magasin,
             lancement: lancement,
-            ecransNommes: { [EcranNomme(id: "A", nom: "Écran A")] },
+            ecransNommes: ecransNommes,
             notificationsEspace: notifications,
             interception: interception,
             observation: observation,
@@ -127,6 +131,40 @@ final class CoordinateurTests: XCTestCase {
         let avec = monter(arguments: ["TopDock", Diagnostic.optionMesurePlus])
         avec.lancer()
         XCTAssertTrue(avec.mesurePlusActive)
+    }
+
+    /// Lancée pendant Mission Control : la première mesure est écartée, et refaite sans attendre le filet.
+    func testLancementPendantMissionControl_laMesureEstRefaite() {
+        let fenetres = FenetresFactices()
+        fenetres.missionControl = true
+        let ecran = Fabrique.ecran("A", x: 50000, largeur: 2560)
+        let coordinateur = monter(ecrans: EcransFactices(ecrans: [ecran]), fenetres: fenetres)
+        coordinateur.lancer()
+        XCTAssertTrue(coordinateur.declencheurs.enAttente)
+    }
+
+    /// Écran branché pendant la pause : les Préférences ouvertes le montrent à la reprise.
+    func testReprise_lesPreferencesSuiventLesEcrans() throws {
+        let noms = OSAllocatedUnfairLock(initialState: [EcranNomme(id: "A", nom: "Écran A")])
+        let coordinateur = monter(ecransNommes: { noms.withLock { $0 } })
+        coordinateur.lancer()
+        let modele = try modele(coordinateur)
+        coordinateur.basculerPause()
+        noms.withLock { $0.append(EcranNomme(id: "B", nom: "Écran B")) }
+        coordinateur.basculerPause()
+        XCTAssertEqual(modele.ecrans.map(\.id), ["A", "B"])
+    }
+
+    /// Un seul champ de raccourci attend une combinaison : en armer un désarme l'autre.
+    func testRaccourcis_unSeulChampArme() throws {
+        let modele = try modele(monter())
+        modele.armer(.montrerCacher, true)
+        modele.armer(.rapport, true)
+        XCTAssertEqual(modele.raccourciArme, .rapport)
+        modele.armer(.montrerCacher, false)
+        XCTAssertEqual(modele.raccourciArme, .rapport, "l'autre champ, déjà désarmé, n'y touche pas")
+        modele.armer(.rapport, false)
+        XCTAssertNil(modele.raccourciArme)
     }
 
     func testDemarrage_neReappliquePasLIntention() {

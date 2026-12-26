@@ -95,8 +95,7 @@ extension BarresController {
         fermerApercus()
         outilsBureaux.apparitionAjout?.cancel()
         outilsBureaux.apparitionAjout = nil
-        entreeDifferee?.cancel()
-        entreeDifferee = nil
+        oublierEntreeDifferee()
         if let barre = barres[identifiant] {
             if barre.loupeOuverte || barre.panel.vue.loupeActive {
                 barre.panel.vue.fermerLoupe()

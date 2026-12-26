@@ -277,6 +277,11 @@ final class BlocsGroupesApercu {
         placer(groupes, anime: false)
     }
 
+    /// Nouvelle densité de l'écran, pour les noms.
+    func changerEchelle(_ echelle: CGFloat) {
+        blocs.forEach { $0.nom.contentsScale = echelle }
+    }
+
     /// Fonds et noms à la place des groupes (bande qui défile : avec elle).
     func placer(_ groupes: [GroupeInclus], anime: Bool) {
         changerCalques(anime: anime) {
@@ -308,6 +313,23 @@ final class BlocsGroupesApercu {
             let voulue = Float(groupe.bureau.flatMap { voiles[$0] } ?? 0)
             fondre(bloc.voile, vers: voulue, duree: duree)
         }
+    }
+
+    /// Case de chaque bureau qui va se fermer (`bureaux`), estompée avec son nom ; les autres, pleines.
+    func estomper(_ bureaux: Set<UInt64>, anime: Bool) {
+        for (bloc, groupe) in zip(blocs, groupes) {
+            let voulue = groupe.bureau.map(bureaux.contains) == true ? FermeturesEnAttente.opacite : 1
+            guard bloc.fond.opacity != voulue else { continue }
+            changerCalques(anime: anime) {
+                bloc.fond.opacity = voulue
+                bloc.nom.opacity = voulue
+            }
+        }
+    }
+
+    /// Bureaux dont la case est estompée (tests).
+    var bureauxEstompes: [UInt64] {
+        zip(blocs, groupes).compactMap { $0.fond.opacity < 1 ? $1.bureau : nil }
     }
 
     /// Opacité du voile de chaque bureau assombri (tests).

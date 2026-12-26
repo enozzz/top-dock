@@ -118,11 +118,6 @@ final class BulleMessage {
         vue.frame.width
     }
 
-    /// Bouton « Ouvrir Réglages Système » affiché (tests).
-    var boutonReglages: Bool {
-        !vue.bouton.isHidden
-    }
-
     /// Titre du bouton affiché (tests).
     var titreBouton: String? {
         vue.bouton.isHidden ? nil : vue.bouton.title

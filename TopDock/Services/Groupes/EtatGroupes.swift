@@ -72,11 +72,6 @@ struct GroupeFenetres: Equatable, Sendable, Identifiable {
     func contient(_ fenetre: CGWindowID) -> Bool {
         membres.contains { $0.id == fenetre }
     }
-
-    /// « 3 fenêtres ».
-    var texteNombre: String {
-        EtatGroupes.fenetres(membres.count)
-    }
 }
 
 /// Résultat de « Grouper » : un nouveau groupe, ou un groupe existant qui absorbe les autres fenêtres.

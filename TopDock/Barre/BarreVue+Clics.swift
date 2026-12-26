@@ -31,11 +31,10 @@ extension BarreVue {
             return
         }
         guard let index = vue ?? pastille(a: point) else { return }
-        if point.y < Self.bandeBureauHaut, clicBordHaut?(index) == true {
-            return
-        }
+        let fenetre = fenetre(a: point, pastille: index)
+        guard clicPrioritaire?(index, fenetre, point.y < Self.bandeBureauHaut) != true else { return }
         // Sous la barre de menus, le fond d'une pastille étendue par la loupe est encore la pastille.
-        if let fenetre = fenetre(a: point, pastille: index) {
+        if let fenetre {
             clicLogo?(index, fenetre)
         } else {
             clic?(index)
@@ -88,12 +87,12 @@ extension BarreVue {
     }
 
     /// Le « + » de la barre et ceux des bureaux qu'il a quittés (`PlusGardes`) : qui prend la place de l'autre le
-    /// fait d'un coup, sans que rien ne se voie. `affichee` : la rangée affichée avant ce changement.
+    /// fait d'un coup, sans que rien ne se voie. Appelé une fois les pastilles posées : le « + » qui apparaît glisse
+    /// avec celle qu'il suit (`glissementsBord`).
     func placerBoutonsAjout(
         _ disposition: DispositionBarre,
         contenus: [ContenuPastille],
         parametres: ParametresMiseEnPage,
-        affichee: (largeur: CGFloat, bordPastille: CGFloat?),
         anime: Bool
     ) {
         let suivie = disposition.boutonAjout.flatMap { contenus[safe: $0.apres] }
@@ -104,7 +103,7 @@ extension BarreVue {
             disposition,
             suivie: suivie,
             parametres: parametres,
-            affichee: affichee,
+            bordSuivi: { [weak self] in self?.glissementsBord(de: suivie?.bureau) ?? [] },
             anime: anime,
             depuis: suivie.flatMap { plusGardes.boutons[$0.bureau]?.relais },
             cede: ancien.map { gardes.contains($0.bureau) } ?? false

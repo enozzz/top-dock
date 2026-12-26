@@ -241,6 +241,10 @@ final class GroupesDuplicationTests: BancGroupes {
         let vue = try XCTUnwrap(mt.apercus?.panel.vue)
         let crayon = try XCTUnwrap(vue.groupe.zoneCrayon)
         XCTAssertLessThan(crayon.maxY, DispositionApercus.hauteurEntete + 8, "dans l'en-tête")
+        // VoiceOver le trouve là où il est, même déplacé avec le bord du panneau.
+        vue.groupe.recalerCrayon(largeur: 400)
+        XCTAssertEqual(vue.groupe.bouton.accessibilityFrame(), vue.cadreEcran(vue.groupe.crayon.frame))
+        vue.groupe.recalerCrayon(largeur: vue.bounds.width)
         vue.cliquer(a: CGPoint(x: crayon.midX, y: crayon.midY))
         XCTAssertEqual(demandes, [groupe.id])
         XCTAssertNil(mt.apercus?.ouverts, "le panneau laisse la place au renommage")
